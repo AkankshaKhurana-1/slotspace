@@ -56,6 +56,13 @@
         and are what the customer's 3D view and floor plan draw.
       </p>
 
+      <ul class="plan-legend" aria-label="What the colours mean">
+        <li><span class="swatch is-available"></span>Free today</li>
+        <li><span class="swatch is-held"></span>Held by a booking</li>
+        <li><span class="swatch is-pending"></span>Awaiting your answer</li>
+        <li><span class="swatch is-inactive"></span>Not offered</li>
+      </ul>
+
       <form id="layout-form" method="post"
             th:action="@{'/owner/warehouses/' + ${warehouseId} + '/layout'}">
         <div class="zone-stage" data-editor-panel="plan">

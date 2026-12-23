@@ -16,10 +16,8 @@
 .plan.editable .draggable:focus { outline: none; }
 .plan.editable .draggable rect { transition: none; }
 
-/* every zone the owner has is theirs to place, so they all read the same */
-.plan.editable .plan-zone rect { fill: #3B82F6; }
-.plan.editable .plan-zone.is-inactive rect { fill: #5A6B85; }
-.plan.editable .plan-zone.is-held rect { fill: #22C08A; }
+/* The editor keeps the state colours of the customer's plan and the 3D view, so
+   the owner can see which zones are already held before moving them. */
 
 .pick-grid { display: grid; gap: var(--sp-2);
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
@@ -33,3 +31,14 @@
   .editor-grid { grid-template-columns: 1fr; }
   .sticky-form { position: static; max-height: none; }
 }
+
+.plan-legend { display: flex; flex-wrap: wrap; gap: var(--sp-4);
+  list-style: none; margin: 0 0 var(--sp-4); padding: 0;
+  font-size: var(--step--1); color: var(--text-muted); }
+.plan-legend li { display: flex; align-items: center; gap: var(--sp-2); }
+.plan-legend .swatch { width: .85rem; height: .85rem; border-radius: 3px;
+  background: #5A6B85; flex: none; }
+.plan-legend .swatch.is-available { background: #22C08A; }
+.plan-legend .swatch.is-held      { background: #E05260; }
+.plan-legend .swatch.is-pending   { background: #F0A62E; }
+.plan-legend .swatch.is-inactive  { background: #44536B; }
