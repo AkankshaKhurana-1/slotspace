@@ -60,16 +60,19 @@ public class WarehouseDetailAssembler {
      * @param request null when the visitor has not said what they need
      * @param viewerHasBooking true once the viewer holds a confirmed booking here,
      *                         which is the only point at which the exact address is shown
+     * @param privilegedViewer the warehouse's own owner, or an administrator:
+     *                         they may see it before it is published, and see
+     *                         the exact address
      */
     @Transactional(readOnly = true)
     public WarehouseDetailView assemble(String slug, AllocationRequest request,
-                                        boolean viewerHasBooking, boolean viewerIsStaff) {
+                                        boolean viewerHasBooking, boolean privilegedViewer) {
 
         Warehouse w = warehouses.findBySlug(slug)
                 .orElseThrow(() -> new NotFoundException("Warehouse", slug));
 
         boolean visible = w.getStatus() == WarehouseStatus.VERIFIED;
-        if (!visible && !viewerIsStaff) {
+        if (!visible && !privilegedViewer) {
             throw new NotFoundException("Warehouse", slug);
         }
 
@@ -108,7 +111,7 @@ public class WarehouseDetailAssembler {
             zoneViews.add(toView(z, verdicts.get(z.getId()), held, pending, request));
         }
 
-        boolean showExact = viewerHasBooking || viewerIsStaff;
+        boolean showExact = viewerHasBooking || privilegedViewer;
         List<String> facilityNames = new ArrayList<>();
         List<String> securityNames = new ArrayList<>();
         for (Facility f : w.getFacilities()) {

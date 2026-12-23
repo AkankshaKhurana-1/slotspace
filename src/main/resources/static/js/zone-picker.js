@@ -19,6 +19,11 @@ const zones = readZones();
 let selectedId = null;
 
 /* ------------------------------------------------------------------ view switch */
+// The owner's editor shows the same scene under its own buttons, so the
+// starter is exposed rather than tied to one page's markup.
+window.slotspace = window.slotspace || {};
+window.slotspace.startZone3D = function () { startThree(); };
+
 const panels = document.querySelectorAll('[data-panel]');
 document.querySelectorAll('[data-zoneview]').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -56,6 +61,8 @@ document.querySelectorAll('[data-zone-row]').forEach(tr => {
 function renderDetail(z) {
   const empty = document.getElementById('zone-detail-empty');
   const body = document.getElementById('zone-detail-body');
+  // The owner's editor shows the same scene without this panel.
+  if (!empty || !body) return;
   if (!z) { empty.hidden = false; body.hidden = true; return; }
   empty.hidden = true;
   body.hidden = false;

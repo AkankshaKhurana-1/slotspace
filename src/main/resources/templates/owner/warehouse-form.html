@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head(${isNew} ? 'Add a warehouse' : 'Edit warehouse', 'Describe your warehouse.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell dash" style="max-width:860px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/owner">Dashboard</a><span aria-hidden="true">›</span>
+    <a href="/owner/warehouses">Warehouses</a><span aria-hidden="true">›</span>
+    <span th:text="${isNew} ? 'New' : 'Edit'">New</span>
+  </nav>
+
+  <h1 th:text="${isNew} ? 'Add a warehouse' : 'Edit this warehouse'">Add a warehouse</h1>
+  <p class="lede" th:if="${isNew}">
+    Describe the building here. You divide it into bookable zones in the next step.
+  </p>
+  <div class="alert alert-warn" th:unless="${isNew}">
+    <div>Editing a verified listing sends it back for review, so the verified
+      badge keeps describing what is actually on the page.</div>
+  </div>
+
+  <form th:action="@{/owner/warehouses/save}" th:object="${form}" method="post" novalidate data-guard>
+    <input type="hidden" th:field="*{id}">
+
+    <section class="card">
+      <h2 style="font-size:var(--step-1);margin-top:0">The building</h2>
+      <div class="field">
+        <label for="name">Name</label>
+        <input class="input" type="text" id="name" th:field="*{name}" placeholder="Focal Point Industrial Store">
+        <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+      </div>
+      <div class="field">
+        <label for="warehouseType">Type</label>
+        <select class="select" id="warehouseType" th:field="*{warehouseType}">
+          <option th:each="t : ${warehouseTypes}" th:value="${t}"
+                  th:text="${#strings.capitalizeWords(#strings.replace(t.name().toLowerCase(),'_',' '))}">General</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea class="textarea" id="description" th:field="*{description}" rows="4"
+                  placeholder="What the shed is like, how trucks reach it, what it suits."></textarea>
+        <span class="hint">Customers read this before they look at your zones.</span>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:var(--sp-4)">
+        <div class="field">
+          <label for="totalAreaSqft">Total floor area (sq ft)</label>
+          <input class="input" type="number" id="totalAreaSqft" th:field="*{totalAreaSqft}" min="1" step="any">
+          <span class="err" th:if="${#fields.hasErrors('totalAreaSqft')}" th:errors="*{totalAreaSqft}"></span>
+        </div>
+        <div class="field">
+          <label for="usableAreaSqft">Usable area (sq ft)</label>
+          <input class="input" type="number" id="usableAreaSqft" th:field="*{usableAreaSqft}" min="1" step="any">
+          <span class="hint">After aisles, racking and fire lanes.</span>
+          <span class="err" th:if="${#fields.hasErrors('usableAreaSqft')}" th:errors="*{usableAreaSqft}"></span>
+        </div>
+      </div>
+      <span class="err" th:if="${#fields.hasErrors('areaConsistent')}" th:errors="*{areaConsistent}"></span>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:var(--step-1);margin-top:0">Where it is</h2>
+      <div class="field">
+        <label for="addressLine1">Street address</label>
+        <input class="input" type="text" id="addressLine1" th:field="*{addressLine1}">
+        <span class="hint">Shown to a customer only once their booking is confirmed.</span>
+        <span class="err" th:if="${#fields.hasErrors('addressLine1')}" th:errors="*{addressLine1}"></span>
+      </div>
+      <div class="field">
+        <label for="addressLine2">Address line 2 <span class="muted">(optional)</span></label>
+        <input class="input" type="text" id="addressLine2" th:field="*{addressLine2}">
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:var(--sp-4)">
+        <div class="field">
+          <label for="locality">Locality</label>
+          <input class="input" type="text" id="locality" th:field="*{locality}">
+        </div>
+        <div class="field">
+          <label for="city">City</label>
+          <input class="input" type="text" id="city" th:field="*{city}">
+          <span class="err" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></span>
+        </div>
+        <div class="field">
+          <label for="state">State</label>
+          <input class="input" type="text" id="state" th:field="*{state}">
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:var(--sp-4)">
+        <div class="field">
+          <label for="pincode">PIN code</label>
+          <input class="input" type="text" id="pincode" th:field="*{pincode}" inputmode="numeric" maxlength="6">
+          <span class="err" th:if="${#fields.hasErrors('pincode')}" th:errors="*{pincode}"></span>
+        </div>
+        <div class="field">
+          <label for="latitude">Latitude</label>
+          <input class="input" type="number" id="latitude" th:field="*{latitude}" step="any">
+        </div>
+        <div class="field">
+          <label for="longitude">Longitude</label>
+          <input class="input" type="number" id="longitude" th:field="*{longitude}" step="any">
+        </div>
+      </div>
+      <p class="hint">Drag the pin to set the position. It is published as
+        approximate until an administrator confirms it against your documents.</p>
+      <div id="pick-map" class="side-map" style="height:300px;margin-top:var(--sp-3)"
+           th:attr="data-lat=*{latitude}, data-lng=*{longitude}"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:var(--step-1);margin-top:0">Facilities</h2>
+      <div class="pick-grid">
+        <label class="check" th:each="f : ${allFacilities}">
+          <input type="checkbox" th:field="*{facilityIds}" th:value="${f.id}">
+          <span th:text="${f.name}">Facility</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:var(--step-1);margin-top:0">Goods you accept</h2>
+      <p class="hint">A zone can narrow this further. Leaving a zone's list empty
+        means it accepts whatever the warehouse accepts.</p>
+      <div class="pick-grid">
+        <label class="check" th:each="g : ${allGoods}">
+          <input type="checkbox" th:field="*{goodsCategoryIds}" th:value="${g.id}">
+          <span th:text="${g.name}">Category</span>
+        </label>
+      </div>
+    </section>
+
+    <div class="row" style="margin-top:var(--sp-5)">
+      <button class="btn btn-lg" type="submit"
+              th:text="${isNew} ? 'Save and add zones' : 'Save changes'">Save</button>
+      <a class="btn btn-ghost" href="/owner/warehouses">Cancel</a>
+    </div>
+  </form>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/js/pick-location.js"></script>
+</body>
+</html>

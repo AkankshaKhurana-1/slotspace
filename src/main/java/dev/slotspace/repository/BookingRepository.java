@@ -116,4 +116,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
            """)
     BigDecimal sumPriceForOwner(@Param("ownerId") Long ownerId,
                                 @Param("statuses") Collection<BookingStatus> statuses);
+
+    /** The largest area any live booking holds in a zone, for shrink checks. */
+    @Query("""
+           select max(b.areaSqft) from Booking b
+           where b.zone.id = :zoneId and b.status in :statuses and b.endDate >= current_date
+           """)
+    BigDecimal largestHeldArea(@Param("zoneId") Long zoneId,
+                               @Param("statuses") Collection<BookingStatus> statuses);
+
+    /** How many live bookings still hold a zone, for delete checks. */
+    @Query("""
+           select count(b) from Booking b
+           where b.zone.id = :zoneId and b.status in :statuses and b.endDate >= current_date
+           """)
+    long countHoldingForZone(@Param("zoneId") Long zoneId,
+                             @Param("statuses") Collection<BookingStatus> statuses);
 }

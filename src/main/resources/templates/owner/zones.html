@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Zones · ' + ${w.name}, 'Divide your warehouse into bookable zones.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/warehouse.css">
+  <link rel="stylesheet" href="/css/layout-editor.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell shell-wide dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/owner">Dashboard</a><span aria-hidden="true">›</span>
+    <a href="/owner/warehouses">Warehouses</a><span aria-hidden="true">›</span>
+    <span th:text="${w.name}">Warehouse</span>
+  </nav>
+
+  <div class="dash-head">
+    <div>
+      <p class="eyebrow">Zones</p>
+      <h1 th:text="${w.name}">Warehouse</h1>
+      <p class="secondary" style="margin:0">
+        <span th:text="${w.zones.size()}">0</span> zones ·
+        <span th:text="${w.place()}">City</span>
+      </p>
+    </div>
+    <div class="row">
+      <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/edit'}">Edit details</a>
+      <form th:if="${warehouseStatus != 'VERIFIED'}" method="post"
+            th:action="@{'/owner/warehouses/' + ${warehouseId} + '/submit'}" data-guard>
+        <button class="btn" type="submit">Submit for verification</button>
+      </form>
+      <a class="btn btn-ghost" th:if="${warehouseStatus == 'VERIFIED'}"
+         th:href="@{'/warehouses/' + ${w.slug}}">View the public page</a>
+    </div>
+  </div>
+
+  <div class="editor-grid">
+
+    <!-- plan -->
+    <section>
+      <div class="row-between" style="margin-bottom:var(--sp-3)">
+        <h2 style="margin:0;font-size:var(--step-1)">Floor plan</h2>
+        <div class="row" style="gap:var(--sp-2)">
+          <button class="btn btn-ghost btn-sm" type="button" data-editorview="plan">Plan</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-editorview="three">3D preview</button>
+        </div>
+      </div>
+
+      <p class="hint" style="margin-bottom:var(--sp-3)">
+        Drag a zone to place it. Positions are in feet from the top-left corner,
+        and are what the customer's 3D view and floor plan draw.
+      </p>
+
+      <form id="layout-form" method="post"
+            th:action="@{'/owner/warehouses/' + ${warehouseId} + '/layout'}">
+        <div class="zone-stage" data-editor-panel="plan">
+          <svg id="layout" class="plan editable"
+               th:attr="viewBox='0 0 ' + ${w.planWidthFt} + ' ' + ${w.planDepthFt}"
+               preserveAspectRatio="xMidYMid meet" role="application"
+               aria-label="Drag zones to arrange the floor plan">
+            <defs>
+              <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(120,140,170,.22)" stroke-width="0.2"/>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" th:attr="width=${w.planWidthFt}, height=${w.planDepthFt}" fill="url(#grid)"></rect>
+            <rect class="plan-shell" x="0" y="0"
+                  th:attr="width=${w.planWidthFt}, height=${w.planDepthFt}"></rect>
+
+            <g th:each="z : ${w.zones}" class="plan-zone draggable"
+               th:classappend="'is-' + ${z.state.toLowerCase()}"
+               th:attr="data-zone=${z.id}, data-w=${z.lengthFt}, data-h=${z.widthFt},
+                        transform='translate(' + ${z.layoutX} + ',' + ${z.layoutY} + ')',
+                        tabindex='0', role='button',
+                        aria-label='Zone ' + ${z.code} + '. Arrow keys move it.'">
+              <rect x="0" y="0" th:attr="width=${z.lengthFt}, height=${z.widthFt}" rx="0.6"></rect>
+              <text th:attr="x=${z.lengthFt.doubleValue()/2}, y=${z.widthFt.doubleValue()/2}"
+                    text-anchor="middle" dominant-baseline="middle" th:text="${z.code}">A1</text>
+            </g>
+          </svg>
+          <input type="hidden" th:each="z : ${w.zones}"
+                 th:name="'x_' + ${z.id}" th:value="${z.layoutX}" th:id="'x_' + ${z.id}">
+          <input type="hidden" th:each="z : ${w.zones}"
+                 th:name="'y_' + ${z.id}" th:value="${z.layoutY}" th:id="'y_' + ${z.id}">
+        </div>
+
+        <div class="zone-stage" data-editor-panel="three" hidden>
+          <div id="zone3d" class="three-stage"
+               th:attr="data-zones=${zonesJson}, data-width=${w.planWidthFt}, data-depth=${w.planDepthFt}"></div>
+          <p class="hint" id="zone3d-fallback" hidden>
+            This browser cannot draw 3D graphics. The plan above shows the same zones.
+          </p>
+        </div>
+
+        <div class="row" style="margin-top:var(--sp-4)">
+          <button class="btn" type="submit" id="save-layout" disabled>Save the floor plan</button>
+          <span class="hint" id="layout-note">Drag a zone to enable saving.</span>
+        </div>
+      </form>
+
+      <!-- zone table -->
+      <h2 style="margin:var(--sp-7) 0 var(--sp-4);font-size:var(--step-1)">Your zones</h2>
+      <div class="card empty" th:if="${w.zones.isEmpty()}">
+        <h3>No zones yet</h3>
+        <p class="secondary">A warehouse is booked by the zone, so add at least one
+          before submitting for verification.</p>
+      </div>
+      <div class="table-wrap" th:unless="${w.zones.isEmpty()}">
+        <table class="data">
+          <thead><tr><th>Zone</th><th class="num">Size</th><th class="num">Area</th>
+                     <th class="num">Height</th><th class="num">₹/sq ft</th>
+                     <th>State</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="z : ${w.zones}">
+              <td><strong th:text="${z.code}">A1</strong>
+                  <div class="muted" th:text="${z.name}">Bay</div></td>
+              <td class="num" th:text="${z.dimensions() ?: '—'}">55 × 40 ft</td>
+              <td class="num" th:text="${#numbers.formatInteger(z.usableAreaSqft,0,'COMMA')}">2,200</td>
+              <td class="num" th:text="${#numbers.formatDecimal(z.heightFt,1,1)}">28.0</td>
+              <td class="num" th:text="${#numbers.formatDecimal(z.pricePerSqftMonth,1,2)}">16.00</td>
+              <td><span class="state" th:classappend="'is-' + ${z.state.toLowerCase()}"
+                        th:text="${z.stateLabel()}">Available</span></td>
+              <td class="num" style="white-space:nowrap">
+                <a class="btn btn-ghost btn-sm"
+                   th:href="@{'/owner/warehouses/' + ${warehouseId} + '/zones/' + ${z.id} + '/edit'}">Edit</a>
+                <form style="display:inline" method="post"
+                      th:action="@{'/owner/warehouses/' + ${warehouseId} + '/zones/' + ${z.id} + '/delete'}">
+                  <button class="btn btn-ghost btn-sm btn-danger" type="submit">Remove</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- zone form -->
+    <aside>
+      <div class="card sticky-form">
+        <h2 style="font-size:var(--step-1);margin-top:0"
+            th:text="${form.id == null} ? 'Add a zone' : 'Edit zone ' + ${form.code}">Add a zone</h2>
+
+        <form th:action="@{'/owner/warehouses/' + ${warehouseId} + '/zones'}"
+              th:object="${form}" method="post" novalidate data-guard>
+          <input type="hidden" th:field="*{id}">
+
+          <div class="two-up">
+            <div class="field">
+              <label for="code">Code</label>
+              <input class="input" type="text" id="code" th:field="*{code}" placeholder="A1" maxlength="24">
+              <span class="err" th:if="${#fields.hasErrors('code')}" th:errors="*{code}"></span>
+            </div>
+            <div class="field">
+              <label for="floorLevel">Floor</label>
+              <input class="input" type="number" id="floorLevel" th:field="*{floorLevel}" min="0" max="20">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="zname">Name</label>
+            <input class="input" type="text" id="zname" th:field="*{name}" placeholder="Bay A1, dock side">
+            <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+          </div>
+
+          <div class="two-up">
+            <div class="field">
+              <label for="lengthFt">Length (ft)</label>
+              <input class="input" type="number" id="lengthFt" th:field="*{lengthFt}" min="1" step="any">
+              <span class="err" th:if="${#fields.hasErrors('lengthFt')}" th:errors="*{lengthFt}"></span>
+            </div>
+            <div class="field">
+              <label for="widthFt">Width (ft)</label>
+              <input class="input" type="number" id="widthFt" th:field="*{widthFt}" min="1" step="any">
+              <span class="err" th:if="${#fields.hasErrors('widthFt')}" th:errors="*{widthFt}"></span>
+            </div>
+          </div>
+
+          <div class="two-up">
+            <div class="field">
+              <label for="heightFt">Clear height (ft)</label>
+              <input class="input" type="number" id="heightFt" th:field="*{heightFt}" min="1" step="any">
+              <span class="err" th:if="${#fields.hasErrors('heightFt')}" th:errors="*{heightFt}"></span>
+            </div>
+            <div class="field">
+              <label for="usableAreaSqft">Usable area (sq ft)</label>
+              <input class="input" type="number" id="usableAreaSqft" th:field="*{usableAreaSqft}" min="1" step="any">
+              <span class="hint" id="area-hint"></span>
+              <span class="err" th:if="${#fields.hasErrors('usableAreaSqft')}" th:errors="*{usableAreaSqft}"></span>
+            </div>
+          </div>
+          <span class="err" th:if="${#fields.hasErrors('areaWithinFootprint')}"
+                th:errors="*{areaWithinFootprint}"></span>
+
+          <div class="two-up">
+            <div class="field">
+              <label for="palletCapacity">Pallet capacity</label>
+              <input class="input" type="number" id="palletCapacity" th:field="*{palletCapacity}" min="0">
+            </div>
+            <div class="field">
+              <label for="accessPath">Access</label>
+              <select class="select" id="accessPath" th:field="*{accessPath}">
+                <option th:each="a : ${accessPaths}" th:value="${a}"
+                        th:text="${#strings.capitalizeWords(#strings.replace(a.name().toLowerCase(),'_',' '))}">Aisle</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-up">
+            <div class="field">
+              <label for="pricePerSqftMonth">₹ per sq ft / month</label>
+              <input class="input" type="number" id="pricePerSqftMonth" th:field="*{pricePerSqftMonth}"
+                     min="0.01" step="any">
+              <span class="err" th:if="${#fields.hasErrors('pricePerSqftMonth')}"
+                    th:errors="*{pricePerSqftMonth}"></span>
+            </div>
+            <div class="field">
+              <label for="minBookingDays">Minimum stay (days)</label>
+              <input class="input" type="number" id="minBookingDays" th:field="*{minBookingDays}" min="1">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="status">Offered?</label>
+            <select class="select" id="status" th:field="*{status}">
+              <option th:each="s : ${zoneStatuses}" th:value="${s}"
+                      th:text="${#strings.capitalizeWords(s.name().toLowerCase())}">Active</option>
+            </select>
+            <span class="hint">Inactive hides it from search; existing bookings stand.</span>
+          </div>
+
+          <details class="sub">
+            <summary>Goods this zone accepts</summary>
+            <p class="hint">Leave empty to accept whatever the warehouse accepts.</p>
+            <div class="scroll-list">
+              <label class="check" th:each="g : ${allGoods}">
+                <input type="checkbox" th:field="*{allowedGoodsIds}" th:value="${g.id}">
+                <span th:text="${g.name}">Category</span>
+              </label>
+            </div>
+          </details>
+
+          <input type="hidden" th:field="*{layoutX}">
+          <input type="hidden" th:field="*{layoutY}">
+          <input type="hidden" th:field="*{layoutRotation}">
+
+          <div class="row" style="margin-top:var(--sp-4)">
+            <button class="btn" type="submit"
+                    th:text="${form.id == null} ? 'Add this zone' : 'Save the zone'">Add</button>
+            <a class="btn btn-ghost" th:if="${form.id != null}"
+               th:href="@{'/owner/warehouses/' + ${warehouseId} + '/zones'}">New zone instead</a>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/js/layout-editor.js"></script>
+<script type="module" src="/js/zone-picker.js"></script>
+</body>
+</html>

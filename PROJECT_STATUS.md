@@ -50,14 +50,16 @@ alone — it has been exercised against the running application or a test.
 | Password reset | Done | Only a SHA-256 hash stored; 45-minute expiry; reused token refused; new password signs in |
 | Honest email behaviour | Done | With no SMTP the page says so and shows the link instead of claiming an email was sent |
 
-## Phase 3 — Warehouse management (owner) · **Partial**
+## Phase 3 — Warehouse management (owner) · **Partial**  _(upload outstanding)_
 
 | Item | Status | Evidence |
 |---|---|---|
 | Owner dashboard | Done | Real counts: 2 warehouses, 7 zones, 0% occupied today, ₹0 confirmed — each read from bookings and zones, none hardcoded |
 | Warehouse list with status and occupancy | Done | Live and Awaiting review both shown |
-| Warehouse create / edit / zone editor | **Not started** | "Add a warehouse" has no target yet |
-| Image and document upload | **Not started** | |
+| Warehouse create / edit | Done | Created a listing end to end; area and PIN validation refuse bad input |
+| Zone editor with a draggable floor plan | Done | Two zones added, dragged, saved; see Phase 5 below |
+| Submit for verification | Done | Moves to PENDING_VERIFICATION and notifies administrators |
+| Image and document upload | **Not started** | `service/storage/` is empty, so a listing carries no photographs |
 
 ## Phase 3b — Bookings, end to end · **Done**
 
@@ -70,6 +72,60 @@ alone — it has been exercised against the running application or a test.
 | Each side sees only its own | Done | The owner sees the customer's name; the customer never sees another customer |
 | Booking history | Done | REQUESTED → OWNER_APPROVED recorded with actor and note |
 
+## Phase 3c — the owner's warehouse and zone editor · **Done**
+
+An owner can now create a listing, divide it into bookable zones, arrange those
+zones on a floor plan and submit the result for verification.
+
+**Routes** (`OwnerWarehouseController`, all under `/owner/warehouses`)
+
+| Route | What it does |
+| --- | --- |
+| `GET /new`, `GET /{warehouseId}/edit` | the building's details |
+| `POST /save` | creates or updates it |
+| `GET /{warehouseId}/zones` | the plan, the zone table and the zone form |
+| `GET /{warehouseId}/zones/{zoneId}/edit` | that zone loaded into the form |
+| `POST /{warehouseId}/zones` | creates or updates a zone |
+| `POST /{warehouseId}/zones/{zoneId}/delete` | removes an uncommitted zone |
+| `POST /{warehouseId}/layout` | saves the dragged positions |
+| `POST /{warehouseId}/submit` | sends the listing for verification |
+
+**The floor plan** is an SVG in the warehouse's own feet, so what the owner
+arranges is exactly what the customer's plan and 3D view draw. Zones are
+dragged with a pointer or nudged with the arrow keys (shift moves five feet at
+a time), positions are clamped inside the shell, and the save button stays
+disabled until something actually moves. The same `warehouse-scene.js` module
+powers a 3D preview of the arrangement, started through
+`window.slotspace.startZone3D`.
+
+**Refusals, each verified against the running application**
+
+| Attempt | Outcome |
+| --- | --- |
+| Usable area above the total area | refused, field error |
+| Usable area above length × width | refused, field error |
+| A zone code already used in that warehouse | refused, case-insensitively |
+| Shrinking a zone below a booking that holds it | refused, naming the 900 sq ft already committed |
+| Deleting a zone with a live booking | refused, suggests marking it inactive |
+| Submitting with no zones | refused: a warehouse is booked by the zone |
+| Submitting with no coordinates | refused |
+| Another owner opening the listing | 404, which does not confirm it exists |
+
+**Two rules worth stating plainly.** Editing a *verified* listing sends it back
+to `PENDING_VERIFICATION`, because the verified badge has to describe what is on
+the page now — this was verified end to end. And coordinates an owner types or
+drops a pin on are stored as `APPROXIMATE`; only an administrator checking them
+against the documents makes them verified. Nothing in this phase upgrades that.
+
+**Bug found and fixed while testing.** Spring MVC binds URI template variables
+into `@ModelAttribute` objects, so a path variable named `id` was landing in
+`ZoneForm.id` and every zone POST was read as an edit of a non-existent zone
+(`Zone 5 was not found`). The path variable is now `warehouseId`.
+
+**Not yet built.** Photograph and document upload — `service/storage/` is still
+empty, so a listing carries no images. Verification itself is still only a
+status an administrator would set; there is no admin screen for it.
+
 ## Phase 4 — Customer marketplace · **Partial**
 
 | Item | Status | Evidence |
@@ -77,11 +133,8 @@ alone — it has been exercised against the running application or a test.
 | Customer dashboard | Done | Bookings, saved count, notifications, recent searches |
 | Saved warehouses | Done | Toggle and list |
 | Comparison view | **Not started** | |
-## Phase 4 — Customer marketplace · **Not started**
 
-## Phase 5 (superseded by Phase 3b above)
-
-## Phase 5 — Booking and allocation · **Partial**
+## Phase 5 — Booking and allocation · **Done**
 
 | Item | Status | Notes |
 |---|---|---|
@@ -89,15 +142,18 @@ alone — it has been exercised against the running application or a test.
 | Booking state machine | Done | 10 unit tests; terminal states final, no skipping approval or payment |
 | Booking service (request → approve → pay → confirm → complete/cancel) | Done | Availability re-proved at every step that starts or keeps a hold |
 | Concurrency: row lock + DB constraint | Done | `lockConflicting` pessimistic write lock; constraint violation mapped to a readable message |
-| Booking web pages | **Not started** | Service layer has no UI yet |
+| Booking web pages | Done | Request, list and detail pages for both sides (Phase 3b) |
 
 ## Phase 6 — AI · **Not started**
 Spring AI 1.1.8 on the classpath and configured; extractor interfaces not written.
 
 ## Phase 7 — 3D warehouse system · **Partial**
-Shared scene builder done (floor, shell, racking, pallets, dock doors, zone
-patches, disposal, resize, WebGL fallback). Interactive zone picker and owner
-layout editor not started.
+Done: the shared scene builder (floor, shell, racking, pallets, dock doors, zone
+patches, resource disposal, resize, WebGL fallback), the landing hero, the
+customer's interactive zone picker, and the owner's 2D drag editor with a 3D
+preview of the same arrangement. Outstanding: nothing in the brief requires full
+3D drag-and-drop, which the brief itself allows to be a 2D editor beside a 3D
+preview — that is what is built.
 
 ## Phase 8 — Payments and trust · **Not started**
 ## Phase 9 — Admin and analytics · **Not started**
@@ -113,10 +169,16 @@ layout editor not started.
 - 25 unit tests pass (`mvn test -Dtest='SpaceAllocationEngineTest,BookingStateMachineTest'`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
+- The owner's editor was driven in a real browser: a zone dragged 160 px across
+  the plan wrote `translate(40.9,24)` and the matching hidden fields, arrow keys
+  nudged it a foot at a time, the 3D preview produced a canvas, and the console
+  stayed clean.
+- Each refusal in the editor was triggered against the running application
+  rather than reasoned about; the table in Phase 3c lists what each one said.
 
 ## Known gaps and limitations
 
-- Most pages are not built yet; see the phase tables above.
+- The AI matchmaker, payments and the admin screens are not built yet; see the phase tables above.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys, so the payment step is structural only — nothing is simulated.
 - No SMTP, so notifications are in-app only and nothing claims an email was sent.
