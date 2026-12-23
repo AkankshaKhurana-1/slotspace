@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Audit log', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/charts.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('audit')}"></nav>
+  <div class="dash-head"><h1>Audit log</h1></div>
+  <form class="audit-filter" method="get" action="/admin/audit">
+    <div class="field"><label for="from">From</label><input class="input" type="date" id="from" name="from" th:value="${from}"></div>
+    <div class="field"><label for="to">To</label><input class="input" type="date" id="to" name="to" th:value="${to}"></div>
+    <div class="field"><label for="area">About</label><select class="select" id="area" name="area"><option value="">Everything</option>
+      <option th:each="a : ${areas}" th:value="${a.name()}" th:selected="${a == area}" th:text="${a.label()}">Bookings</option></select></div>
+    <div class="field grow"><label for="who">Person, booking or warehouse</label><input class="input" type="search" id="who" name="who" maxlength="120" th:value="${who}"></div>
+    <button class="btn" type="submit">Show</button>
+    <a class="btn btn-ghost" href="/admin/audit" th:if="${!who.isBlank() or area != null or from != null or to != null}">Clear</a>
+  </form>
+  <div class="card empty" th:if="${log.entries().isEmpty()}"><h3>Nothing found</h3><p class="secondary">No entry matches these filters.</p></div>
+  <div class="table-wrap" th:unless="${log.entries().isEmpty()}"><table class="data audit">
+    <thead><tr><th>When</th><th>Who</th><th>What</th><th>About</th><th>Details</th></tr></thead>
+    <tbody><tr th:each="e : ${log.entries()}">
+      <td class="when" th:text="${#temporals.format(e.at(),'d MMM yyyy, HH:mm:ss')}">time</td>
+      <td><span th:text="${e.who()}">Name</span><div class="muted" th:if="${e.email()}" th:text="${e.email()}">email</div></td>
+      <td th:text="${e.action()}">Action</td>
+      <td><a th:if="${e.link()}" th:href="@{${e.link()}}" th:text="${e.subject()}">Subject</a><span th:unless="${e.link()}" th:text="${e.subject()}">Subject</span></td>
+      <td><div th:each="d : ${e.details()}" th:text="${d}">note: text</div><div class="muted" th:if="${e.ip()}" th:text="'From ' + ${e.ip()}">ip</div></td></tr></tbody></table></div>
+  <nav class="pager" aria-label="Pages" th:if="${page > 0 or log.more()}">
+    <a class="btn btn-ghost btn-sm" th:if="${page > 0}" th:href="@{/admin/audit(who=${who},area=${area},from=${from},to=${to},page=${page - 1})}">Newer</a>
+    <span class="muted" th:text="'Page ' + ${page + 1}">Page 1</span>
+    <a class="btn btn-ghost btn-sm" th:if="${log.more()}" th:href="@{/admin/audit(who=${who},area=${area},from=${from},to=${to},page=${page + 1})}">Older</a></nav>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

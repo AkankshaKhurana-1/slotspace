@@ -510,6 +510,7 @@ public class PaymentService {
                         rupees(r.getAmount()) + " for " + b.getReference() + " did not go through.", "/admin/refunds");
             } else if ("processed".equals(made.status())) {
                 r.setStatus(RefundStatus.PROCESSED);
+                r.setProcessedAt(Instant.now());
                 Payment p = r.getPayment();
                 refunds.flush();
                 p.setStatus(refunds.returned(p.getId()).compareTo(p.getAmount()) >= 0

@@ -12,8 +12,8 @@ passing and [PROJECT_STATUS.md](PROJECT_STATUS.md) updated.
 | 5 | Booking and allocation | 3 | **Partial** (services done, UI not) |
 | 6 | AI: extraction, scoring, matchmaker, assistant | 4, 5 | Partial: assistant outstanding |
 | 7 | 3D: zone viewer, selection, owner layout editor | 3 | **Partial** (scene builder done) |
-| 8 | Payments, verification, reviews, disputes, audit | 5 | Partial: audit screen and payouts outstanding |
-| 9 | Admin dashboards and analytics | 3–8 | Not started |
+| 8 | Payments, verification, reviews, disputes, audit | 5 | Partial: payouts outstanding |
+| 9 | Admin dashboards and analytics | 3–8 | Partial: overview and audit log done |
 | 10 | QA, performance, security pass, deployment | all | Not started |
 
 ## Next actions, in order

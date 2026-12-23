@@ -39,6 +39,9 @@ public class Refund extends BaseEntity {
     @Column(name = "provider_refund_id", length = 128)
     private String providerRefundId;
 
+    @Column(name = "processed_at")
+    private Instant processedAt;
+
     @Column(name = "attempted_at")
     private Instant attemptedAt;
 

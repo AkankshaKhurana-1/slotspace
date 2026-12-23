@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Overview', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/charts.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('home')}"></nav>
+  <div class="dash-head"><h1>Overview</h1></div>
+
+  <section class="card" aria-labelledby="waiting-h">
+    <h2 id="waiting-h" class="panel-h">Waiting for you</h2>
+    <p class="secondary" th:if="${o.waiting().total() == 0}" style="margin:0">Nothing is waiting.</p>
+    <ul class="todo" th:unless="${o.waiting().total() == 0}">
+      <li th:if="${o.waiting().stuckRefunds() > 0}" class="is-late"><a href="/admin/refunds"><b th:text="${o.waiting().stuckRefunds()}">1</b> <span th:text="${o.waiting().stuckRefunds() == 1 ? 'refund failed' : 'refunds failed'}">refunds failed</span></a></li>
+      <li th:if="${o.waiting().disputes() > 0}"><a th:href="@{/admin/disputes}"><b th:text="${o.waiting().disputes()}">1</b> <span th:text="${o.waiting().disputes() == 1 ? 'dispute to settle' : 'disputes to settle'}">disputes</span></a></li>
+      <li th:if="${o.waiting().refunds() > 0}"><a href="/admin/refunds"><b th:text="${o.waiting().refunds()}">1</b> <span th:text="${o.waiting().refunds() == 1 ? 'refund to decide' : 'refunds to decide'}">refunds</span></a></li>
+      <li th:if="${o.waiting().listings() > 0}"><a href="/admin/verification"><b th:text="${o.waiting().listings()}">1</b> <span th:text="${o.waiting().listings() == 1 ? 'listing to verify' : 'listings to verify'}">listings</span></a></li>
+      <li th:if="${o.waiting().newPhotos() > 0}"><a href="/admin/verification?newPhotos=true"><b th:text="${o.waiting().newPhotos()}">1</b> <span th:text="${o.waiting().newPhotos() == 1 ? 'live listing with new photos' : 'live listings with new photos'}">photos</span></a></li>
+      <li th:if="${o.waiting().reviews() > 0}"><a href="/admin/reviews"><b th:text="${o.waiting().reviews()}">1</b> <span th:text="${o.waiting().reviews() == 1 ? 'reported review' : 'reported reviews'}">reviews</span></a></li>
+    </ul>
+  </section>
+
+  <nav class="period" aria-label="Period">
+    <span>Last</span>
+    <a th:each="p : ${periods}" th:href="@{/admin(months=${p})}" th:classappend="${p == period} ? 'is-on'" th:attr="aria-current=${p == period} ? 'true' : null" th:text="${p} + ' months'">6 months</a>
+    <span class="muted">Including this month so far</span>
+  </nav>
+
+  <div class="stat-row">
+    <div class="stat"><span class="k" th:text="${o.test()} ? 'Test payments collected' : 'Collected from customers'">Collected</span>
+      <span class="v" th:text="'₹' + ${#numbers.formatInteger(o.collected(),1,'COMMA')}">₹0</span>
+      <span class="muted" th:text="'₹' + ${#numbers.formatInteger(o.refunded(),1,'COMMA')} + ' refunded, ₹' + ${#numbers.formatInteger(o.kept(),1,'COMMA')} + ' left'">refunded</span></div>
+    <div class="stat"><span class="k">Bookings confirmed</span><span class="v" th:text="${#numbers.formatInteger(o.confirmed(),1,'COMMA')}">0</span>
+      <span class="muted" th:text="${#numbers.formatInteger(o.requested(),1,'COMMA')} + (${o.requested()} == 1 ? ' request received' : ' requests received')">requests</span></div>
+    <div class="stat"><span class="k">New accounts</span><span class="v" th:text="${#numbers.formatInteger(o.joined(),1,'COMMA')}">0</span><span class="muted">customers and owners</span></div>
+    <div class="stat"><span class="k">Zones held today</span><span class="v" th:text="${o.zones() == 0 ? '–' : o.heldToday() + ' of ' + o.zones()}">0 of 10</span>
+      <span class="muted">on live listings, whatever the period</span></div>
+  </div>
+  <p class="secondary" th:if="${!o.paymentsOn()}">Payments are switched off, so nothing new can be collected.</p>
+  <p class="secondary" th:if="${o.test()}">Every amount on this page is a test payment. No real money has moved.</p>
+  <p class="secondary" th:unless="${o.test()}">Collected is what customers paid, not what SlotSpace earned: owners' shares are still inside it. Test payments are left out.</p>
+
+  <div class="chart-grid">
+    <figure class="card chart" data-chart="money">
+      <figcaption><h2>Money in and money back</h2><p>Rupees by month, counted on the day it was paid or returned</p></figcaption>
+      <p class="none" th:unless="${o.anyMoney()}">No payments in this period.</p>
+      <div class="plot" th:if="${o.anyMoney()}"><canvas role="img" aria-label="Bar chart of money collected and refunded by month. The table below has the same figures."></canvas></div>
+      <details th:if="${o.anyMoney()}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Month</th><th class="num" data-series="0">Collected</th><th class="num" data-series="1">Refunded</th></tr></thead>
+        <tbody><tr th:each="m : ${o.months()}"><td th:text="${#temporals.format(m.month(),'MMM yyyy')}">Jan</td>
+          <td class="num" th:data-v="${m.collected()}" th:text="'₹' + ${#numbers.formatDecimal(m.collected(),1,'COMMA',2,'POINT')}">₹0</td>
+          <td class="num" th:data-v="${m.refunded()}" th:text="'₹' + ${#numbers.formatDecimal(m.refunded(),1,'COMMA',2,'POINT')}">₹0</td></tr></tbody></table></div></details>
+    </figure>
+
+    <figure class="card chart" data-chart="count">
+      <figcaption><h2>Requests and confirmed bookings</h2><p>Number by month. A request may be confirmed in a later month</p></figcaption>
+      <p class="none" th:unless="${o.anyBookings()}">No bookings in this period.</p>
+      <div class="plot" th:if="${o.anyBookings()}"><canvas role="img" aria-label="Bar chart of booking requests and confirmed bookings by month. The table below has the same figures."></canvas></div>
+      <details th:if="${o.anyBookings()}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Month</th><th class="num" data-series="0">Requested</th><th class="num" data-series="1">Confirmed</th><th class="num">New accounts</th></tr></thead>
+        <tbody><tr th:each="m : ${o.months()}"><td th:text="${#temporals.format(m.month(),'MMM yyyy')}">Jan</td><td class="num" th:data-v="${m.requested()}" th:text="${m.requested()}">0</td>
+          <td class="num" th:data-v="${m.confirmed()}" th:text="${m.confirmed()}">0</td><td class="num" th:text="${m.joined()}">0</td></tr></tbody></table></div></details>
+    </figure>
+
+    <figure class="card chart wide" data-chart="percent">
+      <figcaption><h2>Already booked, next 12 weeks</h2><p>Share of zones on live listings that a booking holds, averaged over each week from today</p></figcaption>
+      <p class="none" th:if="${o.zones() == 0}">No zones are on offer.</p>
+      <div class="plot" th:if="${o.zones() > 0}"><canvas role="img" aria-label="Bar chart of the share of zones already booked in each of the next twelve weeks. The table below has the same figures."></canvas></div>
+      <details th:if="${o.zones() > 0}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Week from</th><th class="num" data-series="0">Booked</th></tr></thead>
+        <tbody><tr th:each="w : ${o.weeks()}"><td th:text="${#temporals.format(w.from(),'d MMM')}">1 Jan</td><td class="num" th:data-v="${w.percent()}" th:text="${w.percent()} + '%'">0%</td></tr></tbody></table></div></details>
+    </figure>
+  </div>
+
+  <h2 class="panel-h" style="margin-top:var(--sp-6)">By city</h2>
+  <p class="secondary" th:if="${o.cities().isEmpty()}">No live listings yet.</p>
+  <div class="table-wrap" th:unless="${o.cities().isEmpty()}"><table class="data">
+    <thead><tr><th>City</th><th class="num">Live listings</th><th class="num">Zones held today</th><th class="num">Collected in this period</th><th class="num">Rating</th></tr></thead>
+    <tbody><tr th:each="c : ${o.cities()}"><td th:text="${c.city()}">City</td><td class="num" th:text="${c.warehouses()}">1</td>
+      <td class="num" th:text="${c.heldToday()} + ' of ' + ${c.zones()}">0 of 5</td><td class="num" th:text="'₹' + ${#numbers.formatInteger(c.collected(),1,'COMMA')}">₹0</td>
+      <td class="num" th:text="${c.reviews() == 0 ? 'No reviews' : #numbers.formatDecimal(c.rating(),1,1) + ' (' + c.reviews() + ')'}">4.5 (8)</td></tr></tbody></table></div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

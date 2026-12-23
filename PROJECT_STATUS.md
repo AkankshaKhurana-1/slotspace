@@ -182,7 +182,7 @@ preview — that is what is built.
 | Owner payouts and commission | **Not started** | Money stays in the platform's Razorpay account. The commission rate is undecided |
 | Reviews | Done | One per finished stay; owners answer or report but cannot remove; administrators take down with a reason. Ratings are recounted under a lock, so simultaneous reviews all count |
 | Disputes | Done | Either side, until 30 days after the stay. Shared conversation with private evidence files, administrators' own notes, and a decision that can return money without cancelling the booking |
-| Audit log screen | **Not started** | Audit entries are written; only a listing's own history is shown |
+| Audit log screen | Done | `/admin/audit`, by date, area, person, booking or warehouse. Viewing it is not itself recorded, and neither is ordinary browsing by administrators |
 
 **How a listing goes live.** Only by an administrator approving one that is
 waiting. Every decision needs a written note, is refused if the owner changed
@@ -207,7 +207,17 @@ listing waits, unseen by customers, until an administrator publishes it.
 administrators, always as a download. Each administrator opening one is
 recorded. Not scanned for viruses.
 
-## Phase 9 — Admin and analytics · **Not started** _(`/admin` opens the verification queue)_
+## Phase 9 — Admin and analytics · **Partial**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Administrator overview (`/admin`) | Done | What is waiting, money, bookings, accounts, space booked ahead, and cities. Every figure was compared with a separate count over data planted around Indian month ends |
+| Charts | Done | Drawn from the table under each one, which still works if the chart library does not load |
+| Owner charts, managing users and categories | **Not started** | |
+
+Test and real payments are never added together, and test money is labelled as
+such. "Collected" is what customers paid, not what the platform earned.
+
 ## Phase 10 — Final QA and deployment · **Not started**
 
 ---
@@ -229,7 +239,7 @@ recorded. Not scanned for viruses.
 
 ## Known gaps and limitations
 
-- The storage assistant, payouts and the remaining admin screens are not built yet; see the phase tables above.
+- The storage assistant, payouts, user management and owner charts are not built yet; see the phase tables above.
 - Times are shown in Indian time for everyone.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys have been available, so payments have only met a stand-in. Nothing is simulated in the application itself.

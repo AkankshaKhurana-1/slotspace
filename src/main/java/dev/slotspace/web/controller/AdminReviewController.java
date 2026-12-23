@@ -28,12 +28,6 @@ public class AdminReviewController {
         this.reviews = reviews;
     }
 
-    /** The queue is the only administrator screen so far, so it is also the front door. */
-    @GetMapping
-    public String home() {
-        return "redirect:/admin/verification";
-    }
-
     @GetMapping("/verification")
     public String queue(@RequestParam(defaultValue = "PENDING_VERIFICATION") WarehouseStatus status,
                         @RequestParam(defaultValue = "false") boolean newPhotos,
