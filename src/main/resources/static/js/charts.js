@@ -34,6 +34,7 @@
     var canvas = figure.querySelector('canvas');
     if (!canvas) return;
     var kind = KIND[figure.dataset.chart];
+    var stacked = figure.dataset.stacked !== undefined;
     var heads = Array.from(figure.querySelectorAll('thead th'));
     var rows = Array.from(figure.querySelectorAll('tbody tr'));
     var sets = heads.map(function (h, column) { return { h: h, column: column }; })
@@ -42,9 +43,14 @@
         var colour = SERIES[+x.h.dataset.series];
         return {
           label: x.h.textContent, backgroundColor: colour, hoverBackgroundColor: colour + 'D0',
-          data: rows.map(function (r) { return Number(r.cells[x.column].dataset.v); }),
-          maxBarThickness: 24, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom',
-          borderColor: surface, borderWidth: { left: 1, right: 1, top: 0, bottom: 0 }, categoryPercentage: 0.7, barPercentage: 1
+          data: rows.map(function (r) { var v = r.cells[x.column].dataset.v; return v ? Number(v) : null; }),
+          maxBarThickness: 24, borderSkipped: 'bottom', borderColor: surface, categoryPercentage: 0.7, barPercentage: 1,
+          // Only the top of a stack is rounded, and a sliver of surface keeps its parts apart.
+          borderRadius: function (c) {
+            var covered = stacked && c.chart.data.datasets.slice(c.datasetIndex + 1).some(function (d) { return d.data[c.dataIndex] > 0; });
+            return covered ? 0 : { topLeft: 4, topRight: 4 };
+          },
+          borderWidth: stacked ? { top: 2, left: 0, right: 0, bottom: 0 } : { left: 1, right: 1, top: 0, bottom: 0 }
         };
       });
     new Chart(canvas, {
@@ -54,8 +60,8 @@
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         scales: {
-          x: { grid: { display: false }, border: { color: grid }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
-          y: { beginAtZero: true, max: kind.max, border: { display: false }, grid: { color: grid },
+          x: { stacked: stacked, grid: { display: false }, border: { color: grid }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+          y: { stacked: stacked, beginAtZero: true, max: kind.max, border: { display: false }, grid: { color: grid },
                ticks: { maxTicksLimit: 6, precision: kind.integer ? 0 : undefined, callback: kind.axis } }
         },
         plugins: {

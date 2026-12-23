@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Analytics', 'How your zones are doing.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/charts.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell shell-wide dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/owner :: nav('analytics')}"></nav>
+  <div class="dash-head"><h1>Analytics</h1></div>
+
+  <div class="card empty" th:if="${r.warehouses().isEmpty()}"><h3>Nothing to measure yet</h3>
+    <p class="secondary">Figures appear here once you list a warehouse.</p><a class="btn" href="/owner/warehouses/new">Add a warehouse</a></div>
+
+  <th:block th:unless="${r.warehouses().isEmpty()}">
+  <form class="audit-filter" method="get" action="/owner/analytics">
+    <div class="field"><label for="warehouse">Warehouse</label><select class="select" id="warehouse" name="warehouse"><option value="">All of them</option>
+      <option th:each="w : ${r.warehouses()}" th:value="${w.id()}" th:selected="${r.chosen() != null and r.chosen().id() == w.id()}" th:text="${w.name()}">Name</option></select></div>
+    <div class="field"><label for="months">Period</label><select class="select" id="months" name="months">
+      <option th:each="p : ${periods}" th:value="${p}" th:selected="${p == period}" th:text="'Last ' + ${p} + ' months'">Last 6 months</option></select></div>
+    <button class="btn" type="submit">Show</button>
+  </form>
+
+  <div class="stat-row">
+    <div class="stat"><span class="k">Zone time booked</span><span class="v" th:text="${r.overall().booked() == null ? '–' : r.overall().booked() + '%'}">43.5%</span>
+      <span class="muted">of the days your zones were listed</span></div>
+    <div class="stat"><span class="k" th:text="${r.test()} ? 'Test payments, less refunds' : 'Paid by customers, less refunds'">Paid by customers</span><span class="v" th:text="${r.money(r.kept())}">₹0</span>
+      <span class="muted" th:text="${r.money(r.collected())} + ' paid, ' + ${r.money(r.refunded())} + ' refunded'">paid</span></div>
+    <div class="stat"><span class="k">Requests that became bookings</span><span class="v" th:text="${r.conversion() == null ? '–' : r.conversion() + '%'}">45%</span>
+      <span class="muted" th:text="${r.settled() == 0} ? 'none settled yet' : (${r.booked()} + ' of ' + ${r.settled()} + ' settled')">9 of 20 settled</span></div>
+    <div class="stat"><span class="k">You usually answer in</span><span class="v" th:text="${r.usualAnswer() ?: '–'}">5 hours</span>
+      <span class="muted" th:text="${r.usualAnswer() == null} ? 'no request answered yet' : 'half are answered sooner'">half sooner</span></div>
+  </div>
+  <p class="secondary" th:if="${r.test()}">Payments here are tests. No real money has moved.</p>
+  <p class="secondary" th:unless="${r.test()}">This is what customers paid, before SlotSpace's share. SlotSpace does not pay owners through this site yet.</p>
+
+  <div class="chart-grid">
+    <figure class="card chart" data-chart="percent" data-stacked id="use">
+      <figcaption><h2>How much of your space was booked</h2><p>Share of zone days by month, up to today. A zone counts from the day you added it</p></figcaption>
+      <p class="none" th:if="${r.overall().offered() == 0}">No zone has been on a verified listing in this period.</p>
+      <div class="plot" th:if="${r.overall().offered() > 0}"><canvas role="img" aria-label="Stacked bar chart of the share of zone days booked, and closed by you, in each month. The table below has the same figures."></canvas></div>
+      <details th:if="${r.overall().offered() > 0}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Month</th><th class="num" data-series="0">Booked</th><th class="num" data-series="1">Closed by you</th><th class="num">Free</th></tr></thead>
+        <tbody><tr th:each="u : ${r.use()}"><td th:text="${#temporals.format(u.from(),'MMM yyyy')}">Jan</td>
+          <td class="num" th:data-v="${u.booked()}" th:text="${u.booked() == null ? 'Not listed' : u.booked() + '%'}">0%</td>
+          <td class="num" th:data-v="${u.shut()}" th:text="${u.shut() == null ? '–' : u.shut() + '%'}">0%</td><td class="num" th:text="${u.free() == null ? '–' : u.free() + '%'}">0%</td></tr></tbody></table></div></details>
+    </figure>
+
+    <figure class="card chart" data-chart="percent" data-stacked id="ahead">
+      <figcaption><h2>The next 12 weeks</h2><p>Share of zone days on live listings, by week from today. The rest is free</p></figcaption>
+      <p class="none" th:unless="${r.live()}">Nothing here is live, so nothing can be booked.</p>
+      <div class="plot" th:if="${r.live()}"><canvas role="img" aria-label="Stacked bar chart of the share of zone days already booked, and closed by you, in each of the next twelve weeks. The table below has the same figures."></canvas></div>
+      <details th:if="${r.live()}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Week from</th><th class="num" data-series="0">Booked</th><th class="num" data-series="1">Closed by you</th><th class="num">Free</th></tr></thead>
+        <tbody><tr th:each="u : ${r.ahead()}"><td th:text="${#temporals.format(u.from(),'d MMM')}">1 Jan</td>
+          <td class="num" th:data-v="${u.booked()}" th:text="${u.booked()} + '%'">0%</td><td class="num" th:data-v="${u.shut()}" th:text="${u.shut()} + '%'">0%</td>
+          <td class="num" th:text="${u.free()} + '%'">0%</td></tr></tbody></table></div></details>
+    </figure>
+
+    <figure class="card chart" data-chart="money" id="money">
+      <figcaption><h2>Paid and refunded</h2><p>Rupees by month, counted on the day it was paid or returned</p></figcaption>
+      <p class="none" th:unless="${r.anyMoney()}">No payments in this period.</p>
+      <div class="plot" th:if="${r.anyMoney()}"><canvas role="img" aria-label="Bar chart of money paid by customers and refunded by month. The table below has the same figures."></canvas></div>
+      <details th:if="${r.anyMoney()}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Month</th><th class="num" data-series="0">Paid</th><th class="num" data-series="1">Refunded</th></tr></thead>
+        <tbody><tr th:each="m : ${r.months()}"><td th:text="${#temporals.format(m.month(),'MMM yyyy')}">Jan</td>
+          <td class="num" th:data-v="${m.collected()}" th:text="'₹' + ${#numbers.formatDecimal(m.collected(),1,'COMMA',2,'POINT')}">₹0</td>
+          <td class="num" th:data-v="${m.refunded()}" th:text="'₹' + ${#numbers.formatDecimal(m.refunded(),1,'COMMA',2,'POINT')}">₹0</td></tr></tbody></table></div></details>
+    </figure>
+
+    <figure class="card chart" data-chart="count" id="count">
+      <figcaption><h2>Requests and confirmed bookings</h2><p>Number by month. A request may be confirmed in a later month</p></figcaption>
+      <p class="none" th:unless="${r.anyBookings()}">No requests in this period.</p>
+      <div class="plot" th:if="${r.anyBookings()}"><canvas role="img" aria-label="Bar chart of booking requests and confirmed bookings by month. The table below has the same figures."></canvas></div>
+      <details th:if="${r.anyBookings()}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Month</th><th class="num" data-series="0">Requested</th><th class="num" data-series="1">Confirmed</th></tr></thead>
+        <tbody><tr th:each="m : ${r.months()}"><td th:text="${#temporals.format(m.month(),'MMM yyyy')}">Jan</td><td class="num" th:data-v="${m.requested()}" th:text="${m.requested()}">0</td>
+          <td class="num" th:data-v="${m.confirmed()}" th:text="${m.confirmed()}">0</td></tr></tbody></table></div></details>
+    </figure>
+  </div>
+
+  <section class="card" style="margin-top:var(--sp-5)" id="became" th:if="${r.requested() > 0}">
+    <h2 class="panel-h">What became of <span th:text="${r.requested()} + (${r.requested()} == 1 ? ' request' : ' requests')">20 requests</span></h2>
+    <table class="data became"><thead class="sr-only"><tr><th>Outcome</th><th>Share</th><th>Requests</th></tr></thead>
+      <tbody><tr th:each="b : ${r.became()}"><th scope="row" th:text="${b.label()}">Paid for and booked</th>
+        <td class="bar"><span class="meter" aria-hidden="true"><i th:style="'width:' + ${b.percent()} + '%'"></i></span></td>
+        <td class="num"><b th:text="${b.count()}">9</b> <span class="muted" th:text="${b.percent()} + '%'">45%</span></td></tr></tbody></table>
+  </section>
+
+  <section style="margin-top:var(--sp-6)" id="zones">
+    <h2 class="panel-h">Zones, most booked first</h2>
+    <p class="secondary" th:if="${r.zones().isEmpty()}">No zones have been drawn yet.</p>
+    <div class="table-wrap" th:unless="${r.zones().isEmpty()}"><table class="data">
+      <thead><tr><th>Zone</th><th>Days booked</th><th class="num">Size</th><th class="num">Requests</th><th class="num">Bookings</th><th class="num">Paid, less refunds</th></tr></thead>
+      <tbody><tr th:each="z : ${r.zones()}">
+        <td><strong th:text="${z.zone().code()}">A1</strong> <span th:text="${z.zone().name()}">Bay</span><div class="muted" th:text="${z.zone().warehouse()}">Warehouse</div></td>
+        <td class="bar"><th:block th:if="${z.use().booked() != null}"><span class="meter" aria-hidden="true"><i th:style="'width:' + ${z.use().booked()} + '%'"></i></span>
+          <span th:text="${z.use().booked()} + '%'">40%</span> <span class="muted" th:text="${z.use().held()} + ' of ' + ${z.use().offered()} + (${z.use().offered()} == 1 ? ' day' : ' days')">12 of 30 days</span></th:block>
+          <span class="muted" th:if="${z.use().booked() == null}" th:text="${z.zone().onOffer()} ? 'Not listed in this period' : 'Not on offer'">Not on offer</span></td>
+        <td class="num" th:text="${#numbers.formatInteger(z.zone().areaSqft(),1,'COMMA')} + ' sq ft'">2,200 sq ft</td>
+        <td class="num" th:text="${z.requested()}">3</td><td class="num" th:text="${z.confirmed()}">2</td><td class="num" th:text="${r.money(z.kept())}">₹0</td></tr></tbody></table></div>
+    <p class="hint">Zones you have switched off are left out of the booked shares, because we do not record when you switched them.</p>
+  </section>
+  </th:block>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

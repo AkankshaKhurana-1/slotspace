@@ -10,31 +10,32 @@
 
 <main id="main" class="shell shell-wide dash">
   <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/owner :: nav('home')}"></nav>
 
   <div class="dash-head">
     <div><p class="eyebrow">Your warehouses</p><h1>Owner dashboard</h1></div>
     <div class="row">
-      <a class="btn btn-ghost" href="/owner/warehouses">Manage warehouses</a>
       <a class="btn" href="/owner/warehouses/new">Add a warehouse</a>
     </div>
   </div>
 
   <div class="stat-row">
-    <div class="stat"><span class="k">Warehouses</span>
-      <span class="v" th:text="${s.totalWarehouses()}">0</span>
-      <span class="muted" style="font-size:var(--step--2)"
-            th:text="${s.liveWarehouses()} + ' live'">0 live</span></div>
     <div class="stat"><span class="k">Zones</span>
-      <span class="v" th:text="${s.totalZones()}">0</span></div>
+      <span class="v" th:text="${s.totalZones()}">0</span>
+      <span class="muted" th:text="'in ' + ${s.totalWarehouses()} + (${s.totalWarehouses()} == 1 ? ' warehouse, ' : ' warehouses, ') + ${s.liveWarehouses()} + ' live'">in 2 warehouses, 1 live</span></div>
     <div class="stat"><span class="k">Occupied today</span>
       <span class="v" th:text="${s.occupancyPct()} + '%'">0%</span>
       <span class="muted" style="font-size:var(--step--2)"
-            th:text="${s.heldZonesToday()} + ' zones held'">0 zones held</span></div>
+            th:text="${s.heldZonesToday()} + (${s.heldZonesToday()} == 1 ? ' zone' : ' zones') + ' held on live listings'">0 zones held</span></div>
+    <div class="stat"><span class="k">Free today</span>
+      <span class="v" th:text="${#numbers.formatInteger(s.areaOffered().subtract(s.areaHeldToday()),1,'COMMA')} + ' sq&nbsp;ft'">0 sq ft</span>
+      <span class="muted" th:text="'of ' + ${#numbers.formatInteger(s.areaOffered(),1,'COMMA')} + ' sq ft on live listings'">of 0 sq ft</span></div>
+    <div class="stat"><span class="k">Confirmed bookings</span>
+      <span class="v" th:text="${s.confirmedBookings()}">0</span></div>
     <div class="stat"><span class="k">Awaiting your decision</span>
       <span class="v" th:text="${s.pendingRequests()}">0</span></div>
-    <div class="stat"><span class="k">Confirmed revenue</span>
-      <span class="v" th:text="'₹' + ${#numbers.formatInteger(s.confirmedRevenue(),0,'COMMA')}">₹0</span>
-      <span class="muted" style="font-size:var(--step--2)">confirmed and completed</span></div>
+    <div class="stat"><span class="k" th:text="${s.testMoney()} ? 'Test payments, less refunds' : 'Paid by customers, less refunds'">Paid by customers</span>
+      <span class="v" th:text="${s.money()}">₹0</span></div>
   </div>
 
   <div class="dash-grid">

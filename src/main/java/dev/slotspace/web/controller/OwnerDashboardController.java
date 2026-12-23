@@ -4,6 +4,7 @@ import dev.slotspace.dto.response.BookingCardView;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
 import dev.slotspace.service.NotificationService;
+import dev.slotspace.service.OwnerAnalyticsService;
 import dev.slotspace.service.OwnerDashboardService;
 import dev.slotspace.service.booking.BookingViewAssembler;
 import dev.slotspace.support.ValidationException;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -18,13 +20,18 @@ import java.util.List;
 @Controller
 public class OwnerDashboardController {
 
+    private static final List<Integer> PERIODS = List.of(3, 6, 12, 24);
+
     private final OwnerDashboardService dashboard;
+    private final OwnerAnalyticsService analytics;
     private final BookingViewAssembler views;
     private final NotificationService notifications;
 
-    public OwnerDashboardController(OwnerDashboardService dashboard, BookingViewAssembler views,
+    public OwnerDashboardController(OwnerDashboardService dashboard, OwnerAnalyticsService analytics,
+                                    BookingViewAssembler views,
                                     NotificationService notifications) {
         this.dashboard = dashboard;
+        this.analytics = analytics;
         this.views = views;
         this.notifications = notifications;
     }
@@ -48,6 +55,17 @@ public class OwnerDashboardController {
         AppUser me = require();
         model.addAttribute("s", dashboard.summary(me.getId()));
         return "owner/warehouses";
+    }
+
+    /** How the owner's zones are doing, over a period and for one warehouse or all. */
+    @GetMapping("/owner/analytics")
+    public String analytics(@RequestParam(defaultValue = "6") int months,
+                            @RequestParam(required = false) Long warehouse, Model model) {
+        int period = PERIODS.contains(months) ? months : 6;
+        model.addAttribute("r", analytics.report(require().getId(), warehouse, period));
+        model.addAttribute("period", period);
+        model.addAttribute("periods", PERIODS);
+        return "owner/analytics";
     }
 
     private AppUser require() {

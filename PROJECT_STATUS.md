@@ -232,7 +232,8 @@ recorded. Not scanned for viruses.
 | Administrator overview (`/admin`) | Done | What is waiting, money, bookings, accounts, space booked ahead, and cities. Every figure was compared with a separate count over data planted around Indian month ends |
 | Charts | Done | Drawn from the table under each one, which still works if the chart library does not load |
 | Users (`/admin/users`) | Done | Search, filters, account page, suspend, reactivate, sign out everywhere, change a sign-in address. 67 browser checks |
-| Owner charts, booking list, categories, settings | **Not started** | |
+| Owner analytics (`/owner/analytics`) | Done | Space booked, the next 12 weeks, money, requests, outcomes and zones, for one warehouse or all, over 3 to 24 months. Every figure was compared with a separate day-by-day count. 100 browser checks |
+| Administrators' booking list, categories, reports, settings | **Not started** | |
 
 **What suspending does.** In one step: every session ends, live listings are
 hidden, and requests nobody has paid for are withdrawn, with both sides told but
@@ -253,6 +254,17 @@ and is recorded with both addresses.
 Test and real payments are never added together, and test money is labelled as
 such. "Collected" is what customers paid, not what the platform earned.
 
+**How an owner's figures are counted.** By zone and by day. A zone counts from
+the day it was added, or first booked if that is earlier. A day both booked and
+closed counts as booked. Zones switched off are left out of the shares because
+the date they were switched off is not recorded. Conversion leaves out requests
+still waiting for an answer or for payment. Money is what customers paid less
+refunds, before any commission; nothing is paid out to owners yet. Page views
+are not recorded, so none are shown.
+
+The owner's dashboard shows the same money figure. It used to add up booking
+prices, whether or not refunds had been made.
+
 ## Phase 10 — Final QA and deployment · **Not started**
 
 ---
@@ -262,7 +274,7 @@ such. "Collected" is what customers paid, not what the platform earned.
 - Flyway migrates an empty database to the latest version and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 196 unit tests pass (`mvn test`).
+- 212 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -274,7 +286,7 @@ such. "Collected" is what customers paid, not what the platform earned.
 
 ## Known gaps and limitations
 
-- Payouts, owner charts, and the administrators' booking list, categories and settings are not built yet; see the phase tables above.
+- Payouts, and the administrators' booking list, categories, reports and settings, are not built yet; see the phase tables above.
 - Times are shown in Indian time for everyone.
 - Nothing slows down repeated wrong passwords yet, at sign-in or on the profile page. Needed before launch.
 - An email address can only be changed by an administrator, under Users.

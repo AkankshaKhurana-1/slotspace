@@ -10,6 +10,9 @@ import dev.slotspace.dto.response.OwnerWarehouseRow;
 import dev.slotspace.repository.BookingRepository;
 import dev.slotspace.repository.WarehouseRepository;
 import dev.slotspace.repository.WarehouseZoneRepository;
+import dev.slotspace.repository.report.OwnerReportDao;
+import dev.slotspace.service.payment.PaymentMode;
+import dev.slotspace.support.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,12 +30,16 @@ public class OwnerDashboardService {
     private final WarehouseRepository warehouses;
     private final WarehouseZoneRepository zones;
     private final BookingRepository bookings;
+    private final OwnerReportDao reports;
+    private final PaymentMode mode;
 
     public OwnerDashboardService(WarehouseRepository warehouses, WarehouseZoneRepository zones,
-                                 BookingRepository bookings) {
+                                 BookingRepository bookings, OwnerReportDao reports, PaymentMode mode) {
         this.warehouses = warehouses;
         this.zones = zones;
         this.bookings = bookings;
+        this.reports = reports;
+        this.mode = mode;
     }
 
     public record Summary(
@@ -41,9 +48,18 @@ public class OwnerDashboardService {
             int liveWarehouses,
             int totalZones,
             int heldZonesToday,
+            BigDecimal areaOffered,
+            BigDecimal areaHeldToday,
             long pendingRequests,
-            BigDecimal confirmedRevenue,
-            int occupancyPct) {}
+            long confirmedBookings,
+            /** What customers paid, less what went back. */
+            BigDecimal kept,
+            boolean testMoney,
+            int occupancyPct) {
+        public String money() {
+            return Money.format(kept);
+        }
+    }
 
     @Transactional(readOnly = true)
     public Summary summary(Long ownerId) {
@@ -53,6 +69,7 @@ public class OwnerDashboardService {
         List<OwnerWarehouseRow> rows = new ArrayList<>();
         int totalZones = 0, totalActive = 0, totalHeld = 0, live = 0;
 
+        BigDecimal areaOffered = BigDecimal.ZERO, areaHeld = BigDecimal.ZERO;
         for (Warehouse w : mine) {
             List<WarehouseZone> zs = zones.findByWarehouseIdOrderByCodeAsc(w.getId());
             List<Long> ids = zs.stream().map(WarehouseZone::getId).toList();
@@ -61,7 +78,9 @@ public class OwnerDashboardService {
             if (!ids.isEmpty()) {
                 for (Booking b : bookings.findConflictingForZones(
                         ids, today, today, BookingStatus.HOLDING_STATUSES)) {
-                    heldNow.add(b.getZone().getId());
+                    if (b.getZone().getStatus() == ZoneStatus.ACTIVE) {
+                        heldNow.add(b.getZone().getId());
+                    }
                 }
             }
             int active = (int) zs.stream().filter(z -> z.getStatus() == ZoneStatus.ACTIVE).count();
@@ -74,18 +93,27 @@ public class OwnerDashboardService {
                       .filter(Objects::nonNull).min(BigDecimal::compareTo).orElse(null)));
 
             totalZones += zs.size();
-            totalActive += active;
-            totalHeld += heldNow.size();
-            if (w.getStatus() == WarehouseStatus.VERIFIED) live++;
+            if (w.getStatus() == WarehouseStatus.VERIFIED) {
+                live++;
+                totalActive += active;
+                totalHeld += heldNow.size();
+                for (WarehouseZone z : zs) {
+                    if (z.getStatus() == ZoneStatus.ACTIVE) {
+                        areaOffered = areaOffered.add(z.getUsableAreaSqft());
+                        if (heldNow.contains(z.getId())) {
+                            areaHeld = areaHeld.add(z.getUsableAreaSqft());
+                        }
+                    }
+                }
+            }
         }
 
         long pending = bookings.countByWarehouseOwnerIdAndStatus(ownerId, BookingStatus.REQUESTED);
-        BigDecimal revenue = bookings.sumPriceForOwner(ownerId,
-                List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED));
 
         int occupancy = totalActive == 0 ? 0 : Math.round(totalHeld * 100f / totalActive);
 
-        return new Summary(rows, mine.size(), live, totalZones, totalHeld, pending,
-                revenue == null ? BigDecimal.ZERO : revenue, occupancy);
+        return new Summary(rows, mine.size(), live, totalZones, totalHeld, areaOffered, areaHeld, pending,
+                bookings.countByWarehouseOwnerIdAndStatus(ownerId, BookingStatus.CONFIRMED),
+                reports.keptEver(ownerId, mode.isTest()), mode.isTest(), occupancy);
     }
 }

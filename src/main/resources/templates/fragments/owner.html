@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="nav(active)" class="status-tabs" aria-label="Your warehouses">
+  <a href="/owner" th:classappend="${active == 'home'} ? 'is-on'" th:attr="aria-current=${active == 'home'} ? 'page' : null">Overview</a>
+  <a href="/owner/warehouses" th:classappend="${active == 'warehouses'} ? 'is-on'" th:attr="aria-current=${active == 'warehouses'} ? 'page' : null">Warehouses</a>
+  <a href="/bookings">Bookings</a>
+  <a href="/owner/analytics" th:classappend="${active == 'analytics'} ? 'is-on'" th:attr="aria-current=${active == 'analytics'} ? 'page' : null">Analytics</a>
+</nav>
+</body>
+</html>

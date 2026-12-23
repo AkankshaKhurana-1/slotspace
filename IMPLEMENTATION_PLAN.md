@@ -13,7 +13,7 @@ passing and [PROJECT_STATUS.md](PROJECT_STATUS.md) updated.
 | 6 | AI: extraction, scoring, matchmaker, assistant | 4, 5 | Built; not yet tried with a real model |
 | 7 | 3D: zone viewer, selection, owner layout editor | 3 | **Partial** (scene builder done) |
 | 8 | Payments, verification, reviews, disputes, audit | 5 | Partial: payouts outstanding |
-| 9 | Admin dashboards and analytics | 3–8 | Partial: overview, users and audit log done |
+| 9 | Admin dashboards and analytics | 3–8 | Partial: overview, users, audit log and owner analytics done |
 | 10 | QA, performance, security pass, deployment | all | Not started |
 
 ## Next actions, in order

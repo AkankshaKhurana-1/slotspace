@@ -56,6 +56,7 @@
           <a sec:authorize="hasRole('CUSTOMER')" href="/assistant" role="menuitem">Storage assistant</a>
           <a sec:authorize="hasRole('OWNER')" href="/owner" role="menuitem">Owner dashboard</a>
           <a sec:authorize="hasRole('OWNER')" href="/owner/warehouses" role="menuitem">My warehouses</a>
+          <a sec:authorize="hasRole('OWNER')" href="/owner/analytics" role="menuitem">Analytics</a>
           <a sec:authorize="hasRole('OWNER')" href="/bookings" role="menuitem">Bookings</a>
           <a sec:authorize="hasRole('ADMIN')" href="/admin" role="menuitem">Administration</a>
           <a sec:authorize="hasAnyRole('CUSTOMER','OWNER')" href="/disputes" role="menuitem">Disputes</a>
@@ -71,53 +72,6 @@
 </header>
 
 <!-- Dashboard sidebars ------------------------------------------------ -->
-<aside th:fragment="customerSide(active)" class="side">
-  <div class="side-title">Customer</div>
-  <nav aria-label="Customer">
-    <a href="/dashboard" th:classappend="${active}=='home' ? 'active' : ''">Overview</a>
-    <a href="/explore" th:classappend="${active}=='explore' ? 'active' : ''">Find space</a>
-    <a href="/ai-matchmaker" th:classappend="${active}=='ai' ? 'active' : ''">AI Matchmaker</a>
-    <a href="/assistant" th:classappend="${active}=='assistant' ? 'active' : ''">Storage Assistant</a>
-    <a href="/bookings" th:classappend="${active}=='bookings' ? 'active' : ''">My bookings</a>
-    <a href="/saved" th:classappend="${active}=='saved' ? 'active' : ''">Saved</a>
-    <a href="/payments" th:classappend="${active}=='payments' ? 'active' : ''">Payments</a>
-    <a href="/notifications" th:classappend="${active}=='notifications' ? 'active' : ''">Notifications</a>
-    <a href="/profile" th:classappend="${active}=='profile' ? 'active' : ''">Profile</a>
-  </nav>
-  <div class="side-foot">SlotSpace</div>
-</aside>
-
-<aside th:fragment="ownerSide(active)" class="side">
-  <div class="side-title">Warehouse owner</div>
-  <nav aria-label="Owner">
-    <a href="/owner" th:classappend="${active}=='home' ? 'active' : ''">Overview</a>
-    <a href="/owner/warehouses" th:classappend="${active}=='warehouses' ? 'active' : ''">My warehouses</a>
-    <a href="/owner/warehouses/new" th:classappend="${active}=='new' ? 'active' : ''">Add warehouse</a>
-    <a href="/owner/bookings" th:classappend="${active}=='bookings' ? 'active' : ''">Booking requests</a>
-    <a href="/owner/analytics" th:classappend="${active}=='analytics' ? 'active' : ''">Analytics</a>
-    <a href="/notifications" th:classappend="${active}=='notifications' ? 'active' : ''">Notifications</a>
-    <a href="/profile" th:classappend="${active}=='profile' ? 'active' : ''">Profile</a>
-  </nav>
-  <div class="side-foot">SlotSpace</div>
-</aside>
-
-<aside th:fragment="adminSide(active)" class="side">
-  <div class="side-title">Administration</div>
-  <nav aria-label="Admin">
-    <a href="/admin" th:classappend="${active}=='home' ? 'active' : ''">Overview</a>
-    <a href="/admin/verification" th:classappend="${active}=='verification' ? 'active' : ''">Verification queue</a>
-    <a href="/admin/warehouses" th:classappend="${active}=='warehouses' ? 'active' : ''">Listings</a>
-    <a href="/admin/users" th:classappend="${active}=='users' ? 'active' : ''">Users</a>
-    <a href="/admin/bookings" th:classappend="${active}=='bookings' ? 'active' : ''">Bookings</a>
-    <a href="/admin/disputes" th:classappend="${active}=='disputes' ? 'active' : ''">Disputes</a>
-    <a href="/admin/reviews" th:classappend="${active}=='reviews' ? 'active' : ''">Reviews</a>
-    <a href="/admin/reports" th:classappend="${active}=='reports' ? 'active' : ''">Reports</a>
-    <a href="/admin/catalog" th:classappend="${active}=='catalog' ? 'active' : ''">Categories</a>
-    <a href="/admin/audit" th:classappend="${active}=='audit' ? 'active' : ''">Audit log</a>
-  </nav>
-  <div class="side-foot">SlotSpace</div>
-</aside>
-
 <!-- Flash messages ---------------------------------------------------- -->
 <div th:fragment="flash">
   <div class="alert alert-ok" th:if="${flashOk}" role="status" th:text="${flashOk}"></div>

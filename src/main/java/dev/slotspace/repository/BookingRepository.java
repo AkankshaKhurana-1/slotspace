@@ -95,56 +95,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                           @Param("end") LocalDate end,
                                           @Param("holding") Collection<BookingStatus> holding);
 
-    @Query("""
-           select coalesce(sum(b.priceTotal), 0) from Booking b
-           where b.warehouse.owner.id = :ownerId and b.status in :statuses
-           """)
-    BigDecimal revenueForOwner(@Param("ownerId") Long ownerId,
-                               @Param("statuses") Collection<BookingStatus> statuses);
-
-    @Query("select coalesce(sum(b.priceTotal), 0) from Booking b where b.status in :statuses")
-    BigDecimal platformRevenue(@Param("statuses") Collection<BookingStatus> statuses);
-
-    @Query("""
-           select coalesce(sum(b.areaSqft), 0) from Booking b
-           where b.warehouse.id = :warehouseId
-             and b.status in :holding
-             and b.startDate <= :today and b.endDate >= :today
-           """)
-    BigDecimal occupiedAreaOn(@Param("warehouseId") Long warehouseId,
-                              @Param("today") LocalDate today,
-                              @Param("holding") Collection<BookingStatus> holding);
-
     boolean existsByCustomerIdAndWarehouseIdAndStatus(Long customerId, Long warehouseId, BookingStatus status);
 
     @Query("select b.id from Booking b where b.status = 'CONFIRMED' and b.endDate < :today")
     List<Long> findDueForCompletion(@Param("today") LocalDate today);
 
-    @Query("""
-           select function('to_char', b.createdAt, 'YYYY-MM') as bucket, count(b), coalesce(sum(b.priceTotal),0)
-           from Booking b
-           where b.warehouse.owner.id = :ownerId
-           group by function('to_char', b.createdAt, 'YYYY-MM')
-           order by 1
-           """)
-    List<Object[]> monthlyTrendForOwner(@Param("ownerId") Long ownerId);
-
-    @Query("""
-           select function('to_char', b.createdAt, 'YYYY-MM') as bucket, count(b), coalesce(sum(b.priceTotal),0)
-           from Booking b
-           group by function('to_char', b.createdAt, 'YYYY-MM')
-           order by 1
-           """)
-    List<Object[]> monthlyTrendPlatform();
-
     Page<Booking> findByStatus(BookingStatus status, Pageable pageable);
-
-    @Query("""
-           select coalesce(sum(b.priceTotal), 0) from Booking b
-           where b.warehouse.owner.id = :ownerId and b.status in :statuses
-           """)
-    BigDecimal sumPriceForOwner(@Param("ownerId") Long ownerId,
-                                @Param("statuses") Collection<BookingStatus> statuses);
 
     /** The largest area any live booking holds in a zone, for shrink checks. */
     @Query("""
