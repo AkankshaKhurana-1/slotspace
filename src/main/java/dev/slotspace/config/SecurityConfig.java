@@ -32,8 +32,7 @@ public class SecurityConfig {
             "/contact", "/faq", "/privacy", "/terms",
             "/login", "/register", "/register/**", "/forgot-password", "/reset-password",
             "/css/**", "/js/**", "/img/**", "/media/**", "/fonts/**", "/vendor/**",
-            "/favicon.ico",
-            "/error", "/actuator/health"
+            "/favicon.ico", "/error", "/error/**", "/actuator/health"
     };
 
     private static final String[] PUBLIC_APIS = {
@@ -96,9 +95,13 @@ public class SecurityConfig {
                     .requestMatchers(PUBLIC_APIS).permitAll()
                     .requestMatchers("/admin/**").hasRole("ADMIN")
                     .requestMatchers("/owner/**").hasRole("OWNER")
-                    .requestMatchers("/dashboard/**", "/bookings/**", "/saved/**",
-                            "/assistant/**", "/profile/**", "/notifications/**",
-                            "/payments/**").hasAnyRole("CUSTOMER", "ADMIN")
+                    // Owners work on the same booking pages as customers: each
+                    // page shows only their own side, and every action is checked
+                    // again in the service against the actor's relationship to it.
+                    .requestMatchers("/bookings/**", "/notifications/**", "/profile/**")
+                            .hasAnyRole("CUSTOMER", "OWNER", "ADMIN")
+                    .requestMatchers("/dashboard/**", "/saved/**", "/saved",
+                            "/assistant/**", "/payments/**").hasAnyRole("CUSTOMER", "ADMIN")
                     .anyRequest().authenticated())
             .formLogin(form -> form
                     .loginPage("/login")

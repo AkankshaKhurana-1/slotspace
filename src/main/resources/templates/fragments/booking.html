@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- one booking, as a row in a list -->
+<article th:fragment="bookingRow(b, asOwner)" class="bk-row">
+  <div class="bk-main">
+    <div class="row" style="gap:var(--sp-3)">
+      <a class="bk-ref mono" th:href="@{'/bookings/' + ${b.reference}}" th:text="${b.reference}">SS-0001</a>
+      <span class="state" th:classappend="'tone-' + ${b.tone()}" th:text="${b.statusLabel}">Confirmed</span>
+    </div>
+    <h3 class="bk-title">
+      <a th:href="@{'/warehouses/' + ${b.warehouseSlug}}" th:text="${b.warehouseName}">Warehouse</a>
+      <span class="muted" th:text="' · zone ' + ${b.zoneCode}"> · zone A1</span>
+    </h3>
+    <p class="bk-meta">
+      <span th:text="${#temporals.format(b.startDate,'d MMM yyyy')}">1 Mar</span> –
+      <span th:text="${#temporals.format(b.endDate,'d MMM yyyy')}">30 Apr</span>
+      <span class="muted" th:text="'(' + ${b.days()} + ' days)'">(61 days)</span>
+      · <span th:text="${#numbers.formatInteger(b.areaSqft,0,'COMMA')} + ' sq ft'">900 sq ft</span>
+      <span th:if="${asOwner and b.customerName != null}"
+            th:text="' · ' + ${b.customerName}"> · Customer</span>
+    </p>
+  </div>
+  <div class="bk-side">
+    <strong class="bk-price"
+            th:text="'₹' + ${#numbers.formatInteger(b.priceTotal,0,'COMMA')}">₹39,040</strong>
+    <a class="btn btn-ghost btn-sm" th:href="@{'/bookings/' + ${b.reference}}">Open</a>
+  </div>
+</article>
+
+<!-- the actions a viewer may take, each posted and re-checked server-side -->
+<div th:fragment="bookingActions(b)" class="row" style="gap:var(--sp-3)">
+  <form th:if="${b.canApprove}" method="post" th:action="@{'/bookings/' + ${b.id} + '/approve'}" data-guard>
+    <button class="btn" type="submit">Accept this request</button>
+  </form>
+  <form th:if="${b.canReject}" method="post" th:action="@{'/bookings/' + ${b.id} + '/reject'}" data-guard>
+    <input type="hidden" name="reason" value="">
+    <button class="btn btn-ghost" type="submit">Decline</button>
+  </form>
+  <a th:if="${b.canPay}" class="btn" th:href="@{'/payments/' + ${b.reference}}">Pay to confirm</a>
+  <form th:if="${b.canCancel}" method="post" th:action="@{'/bookings/' + ${b.id} + '/cancel'}" data-guard>
+    <button class="btn btn-ghost" type="submit">Cancel booking</button>
+  </form>
+  <a th:if="${b.canReview}" class="btn btn-ghost" th:href="@{'/reviews/new?booking=' + ${b.reference}}">Write a review</a>
+</div>
+
+</body>
+</html>

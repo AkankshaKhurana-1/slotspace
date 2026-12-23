@@ -53,6 +53,7 @@ public class BookingService {
     private final NotificationService notifications;
     private final AuditService audit;
     private final SlotSpaceProperties properties;
+    private final BookingViewAssembler viewAssembler;
 
     public BookingService(BookingRepository bookings,
                           BookingStatusHistoryRepository history,
@@ -63,7 +64,8 @@ public class BookingService {
                           BookingStateMachine stateMachine,
                           NotificationService notifications,
                           AuditService audit,
-                          SlotSpaceProperties properties) {
+                          SlotSpaceProperties properties,
+                          BookingViewAssembler viewAssembler) {
         this.bookings = bookings;
         this.history = history;
         this.warehouses = warehouses;
@@ -73,6 +75,7 @@ public class BookingService {
         this.stateMachine = stateMachine;
         this.notifications = notifications;
         this.audit = audit;
+        this.viewAssembler = viewAssembler;
         this.properties = properties;
     }
 
@@ -302,6 +305,53 @@ public class BookingService {
     public Booking get(Long bookingId, Long actorId) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new NotFoundException("Booking", bookingId));
+        boolean permitted = booking.getCustomer().getId().equals(actorId)
+                || booking.getWarehouse().getOwner().getId().equals(actorId)
+                || isAdmin(actorId);
+        if (!permitted) {
+            throw new AccessDeniedDomainException("You cannot view this booking.");
+        }
+        return booking;
+    }
+
+    /** Booking, history and cancellation window, read in one transaction. */
+    public record BookingDetail(dev.slotspace.dto.response.BookingCardView booking,
+                                List<BookingStatusHistory> timeline,
+                                boolean freeCancellation) {}
+
+    @Transactional(readOnly = true)
+    public BookingDetail detailFor(String reference, Long actorId,
+                                   dev.slotspace.domain.enums.Role role) {
+        Booking b = getByReference(reference, actorId);
+        BookingViewAssembler.Detail d = viewAssembler.detail(b, actorId, role);
+        return new BookingDetail(d.booking(), d.timeline(), isWithinFreeCancellation(b));
+    }
+
+    /** The zone and its warehouse, flattened for the request form. */
+    @Transactional(readOnly = true)
+    public dev.slotspace.dto.response.ZoneBookingView zoneForBooking(Long zoneId) {
+        WarehouseZone z = zones.findById(zoneId)
+                .orElseThrow(() -> new NotFoundException("Zone", zoneId));
+        Warehouse w = z.getWarehouse();
+        return new dev.slotspace.dto.response.ZoneBookingView(
+                z.getId(), z.getCode(), z.getName(), z.getUsableAreaSqft(), z.getHeightFt(),
+                z.getPalletCapacity(), z.getAccessPath().name(), z.getPricePerSqftMonth(),
+                z.getMinBookingDays(), w.getId(), w.getName(), w.getSlug(), w.getCity());
+    }
+
+    /** A quote by zone id, so a caller need not hold the entity. */
+    @Transactional(readOnly = true)
+    public BigDecimal quote(Long zoneId, BigDecimal area, LocalDate start, LocalDate end) {
+        WarehouseZone z = zones.findById(zoneId)
+                .orElseThrow(() -> new NotFoundException("Zone", zoneId));
+        return quote(z, area, start, end);
+    }
+
+    /** Same access rules as {@link #get}, but addressed by the public reference. */
+    @Transactional(readOnly = true)
+    public Booking getByReference(String reference, Long actorId) {
+        Booking booking = bookings.findByReference(reference)
+                .orElseThrow(() -> new NotFoundException("Booking", reference));
         boolean permitted = booking.getCustomer().getId().equals(actorId)
                 || booking.getWarehouse().getOwner().getId().equals(actorId)
                 || isAdmin(actorId);

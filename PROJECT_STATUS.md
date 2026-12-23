@@ -50,8 +50,36 @@ alone — it has been exercised against the running application or a test.
 | Password reset | Done | Only a SHA-256 hash stored; 45-minute expiry; reused token refused; new password signs in |
 | Honest email behaviour | Done | With no SMTP the page says so and shows the link instead of claiming an email was sent |
 
-## Phase 3 — Warehouse management (owner) · **Not started**
+## Phase 3 — Warehouse management (owner) · **Partial**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Owner dashboard | Done | Real counts: 2 warehouses, 7 zones, 0% occupied today, ₹0 confirmed — each read from bookings and zones, none hardcoded |
+| Warehouse list with status and occupancy | Done | Live and Awaiting review both shown |
+| Warehouse create / edit / zone editor | **Not started** | "Add a warehouse" has no target yet |
+| Image and document upload | **Not started** | |
+
+## Phase 3b — Bookings, end to end · **Done**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Request a zone | Done | SS-26GL-JX7N created: 900 sq ft, 61 days, ₹29,279.98 — the rate × area × days, not a guess |
+| Owner accepts or declines | Done | Approving moved it to OWNER_APPROVED and recorded the note and the transition |
+| Double booking refused through the web | Done | A second customer asking for the held zone over overlapping dates is told "Another booking already holds this zone for part of your dates" and no row is written |
+| Non-overlapping dates still accepted | Done | The same zone booked for a later window succeeded |
+| Each side sees only its own | Done | The owner sees the customer's name; the customer never sees another customer |
+| Booking history | Done | REQUESTED → OWNER_APPROVED recorded with actor and note |
+
+## Phase 4 — Customer marketplace · **Partial**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Customer dashboard | Done | Bookings, saved count, notifications, recent searches |
+| Saved warehouses | Done | Toggle and list |
+| Comparison view | **Not started** | |
 ## Phase 4 — Customer marketplace · **Not started**
+
+## Phase 5 (superseded by Phase 3b above)
 
 ## Phase 5 — Booking and allocation · **Partial**
 

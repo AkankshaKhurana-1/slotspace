@@ -109,4 +109,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Object[]> monthlyTrendPlatform();
 
     Page<Booking> findByStatus(BookingStatus status, Pageable pageable);
+
+    @Query("""
+           select coalesce(sum(b.priceTotal), 0) from Booking b
+           where b.warehouse.owner.id = :ownerId and b.status in :statuses
+           """)
+    BigDecimal sumPriceForOwner(@Param("ownerId") Long ownerId,
+                                @Param("statuses") Collection<BookingStatus> statuses);
 }

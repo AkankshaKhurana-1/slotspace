@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Your dashboard', 'Your SlotSpace bookings, saved warehouses and recent searches.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell shell-wide dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+
+  <div class="dash-head">
+    <div>
+      <p class="eyebrow">Your account</p>
+      <h1>Dashboard</h1>
+    </div>
+    <div class="row">
+      <a class="btn btn-ghost" href="/saved">Saved warehouses</a>
+      <a class="btn" href="/explore">Find space</a>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><span class="k">Active bookings</span><span class="v" th:text="${activeCount}">0</span></div>
+    <div class="stat"><span class="k">Completed</span><span class="v" th:text="${finishedCount}">0</span></div>
+    <div class="stat"><span class="k">Saved</span><span class="v" th:text="${savedCount}">0</span></div>
+    <div class="stat"><span class="k">Unread notices</span><span class="v" th:text="${unread}">0</span></div>
+  </div>
+
+  <div class="dash-grid">
+    <section>
+      <div class="row-between" style="margin-bottom:var(--sp-4)">
+        <h2 style="margin:0">Recent bookings</h2>
+        <a class="link-more" href="/bookings">All bookings</a>
+      </div>
+
+      <div class="card empty" th:if="${bookings.isEmpty()}">
+        <h3>No bookings yet</h3>
+        <p class="secondary">Describe what you need to store and we will show the zones that can take it.</p>
+        <a class="btn" href="/explore">Explore warehouses</a>
+      </div>
+
+      <div class="stack" th:unless="${bookings.isEmpty()}">
+        <th:block th:each="b : ${bookings}">
+          <div th:replace="~{fragments/booking :: bookingRow(${b}, false)}"></div>
+        </th:block>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <div class="card">
+        <h3>Notifications</h3>
+        <p class="muted" th:if="${notifications.isEmpty()}">Nothing yet.</p>
+        <ul class="notes" th:unless="${notifications.isEmpty()}">
+          <li th:each="n : ${notifications}" th:classappend="${n.readAt == null} ? ' is-unread'">
+            <a th:href="${n.link ?: '#'}" th:text="${n.title}">Title</a>
+            <span class="muted" th:text="${n.body}">Body</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Recent searches</h3>
+        <p class="muted" th:if="${searches.isEmpty()}">None yet.</p>
+        <ul class="notes" th:unless="${searches.isEmpty()}">
+          <li th:each="s : ${searches}">
+            <span th:text="${s.rawQuery ?: 'Filtered search'}">Search</span>
+            <span class="muted" th:text="${s.resultCount} + ' results'">3 results</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+/* ===================================================================
+   Dashboards and bookings.
+   =================================================================== */
+
+.dash { padding-block: var(--sp-6) var(--sp-9); }
+.dash-head { display: flex; flex-wrap: wrap; gap: var(--sp-4);
+  align-items: flex-end; justify-content: space-between; margin-bottom: var(--sp-6); }
+.dash-head h1 { font-size: var(--step-3); margin: var(--sp-1) 0 0; }
+
+.stat-row { display: grid; gap: var(--sp-4); margin-bottom: var(--sp-7);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.stat-row .stat { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: var(--sp-4) var(--sp-5); display: flex; flex-direction: column; }
+.stat-row .k { font-size: var(--step--2); color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: .07em; }
+.stat-row .v { font-family: var(--font-display); font-size: var(--step-3); line-height: 1.1; }
+
+.dash-grid { display: grid; gap: var(--sp-6); grid-template-columns: minmax(0,1fr) 320px; align-items: start; }
+.link-more { font-size: var(--step--1); font-weight: 600; text-decoration: none; }
+.link-more:hover { text-decoration: underline; }
+
+/* ---- booking row --------------------------------------------------- */
+.bk-row { display: flex; gap: var(--sp-5); align-items: center; justify-content: space-between;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: var(--sp-4) var(--sp-5);
+  transition: border-color var(--speed) var(--ease); }
+.bk-row:hover { border-color: var(--border-strong); }
+.bk-main { min-width: 0; }
+.bk-ref { font-size: var(--step--2); font-weight: 700; color: var(--text-muted); text-decoration: none; }
+.bk-ref:hover { color: var(--accent); }
+.bk-title { font-size: var(--step-0); margin: var(--sp-2) 0 var(--sp-1); }
+.bk-title a { color: var(--text); text-decoration: none; }
+.bk-title a:hover { color: var(--accent); }
+.bk-meta { font-size: var(--step--1); color: var(--text-secondary); margin: 0; }
+.bk-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); flex: none; }
+.bk-price { font-family: var(--font-display); font-size: var(--step-1); }
+
+/* status pill tones, shared with the zone states */
+.state.tone-ok      { background: rgba(34,192,138,.14); color: #0E7A55; }
+.state.tone-pending { background: rgba(240,166,46,.16); color: #8A5B06; }
+.state.tone-off     { background: var(--surface-sunken); color: var(--text-muted); }
+.state.tone-info    { background: rgba(59,130,246,.13); color: #1A51B0; }
+
+/* ---- lists --------------------------------------------------------- */
+.notes { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.notes li { display: flex; flex-direction: column; gap: 2px; font-size: var(--step--1);
+  padding-left: var(--sp-4); border-left: 2px solid var(--border); }
+.notes li.is-unread { border-left-color: var(--accent); }
+.notes li a { text-decoration: none; font-weight: 600; color: var(--text); }
+.notes li a:hover { color: var(--accent); }
+.notes .muted { font-size: var(--step--2); }
+
+/* ---- timeline ------------------------------------------------------- */
+.timeline { list-style: none; padding: 0; margin: var(--sp-4) 0 0;
+  display: flex; flex-direction: column; gap: var(--sp-3); }
+.timeline li { display: grid; grid-template-columns: 170px 1fr; gap: var(--sp-4);
+  font-size: var(--step--1); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--border); }
+.timeline li:last-child { border-bottom: 0; }
+.t-when { color: var(--text-muted); font-size: var(--step--2); }
+.t-what { display: flex; flex-direction: column; gap: 2px; }
+.t-what > span:first-child { font-family: var(--font-mono); font-size: var(--step--2); }
+
+@media (max-width: 960px) {
+  .dash-grid { grid-template-columns: 1fr; }
+  .bk-row { flex-direction: column; align-items: flex-start; }
+  .bk-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
+  .timeline li { grid-template-columns: 1fr; gap: var(--sp-1); }
+}
