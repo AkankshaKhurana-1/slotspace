@@ -55,3 +55,15 @@
 .refund-form { display: grid; gap: var(--sp-4); grid-template-columns: 180px minmax(0, 1fr) auto; align-items: start; }
 .refund-form .btn { margin-top: 1.7rem; }
 @media (max-width: 720px) { .refund-form { grid-template-columns: minmax(0, 1fr); } .refund-form .btn { margin-top: 0; } }
+
+/* Accounts */
+.who { min-width: 200px; overflow-wrap: anywhere; }
+.when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stack-lg > * + * { margin-top: var(--sp-6); }
+.dash-head h1 .state { vertical-align: middle; margin-left: var(--sp-2); font-family: var(--font-body); letter-spacing: 0; }
+.effects { margin: 0 0 var(--sp-4); padding-left: 1.1rem; display: grid; gap: var(--sp-2); font-size: var(--step--1); }
+.review-grid aside .secondary { font-size: var(--step--1); }
+.review-grid summary { cursor: pointer; }
+.review-grid summary h2 { display: inline; margin: 0; }
+.review-grid details[open] summary { margin-bottom: var(--sp-3); }
+.t-what .muted { display: block; overflow-wrap: anywhere; }

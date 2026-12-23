@@ -29,6 +29,16 @@ public enum BookingStatus {
     public static final Set<BookingStatus> TERMINAL_STATUSES =
             EnumSet.of(COMPLETED, REJECTED, CANCELLED, REFUNDED, EXPIRED);
 
+    /** CSS modifier for the status pill. */
+    public String tone() {
+        return switch (this) {
+            case CONFIRMED, COMPLETED -> "ok";
+            case REQUESTED, OWNER_APPROVED, PAYMENT_PENDING, REFUND_PENDING -> "pending";
+            case REFUNDED -> "info";
+            case REJECTED, CANCELLED, EXPIRED -> "off";
+        };
+    }
+
     public boolean holdsZone() {
         return HOLDING_STATUSES.contains(this);
     }

@@ -5,6 +5,7 @@
 <nav th:fragment="nav(active)" class="status-tabs" aria-label="Administration">
   <a href="/admin" th:classappend="${active == 'home'} ? 'is-on'" th:attr="aria-current=${active == 'home'} ? 'page' : null">Overview</a>
   <a href="/admin/verification" th:classappend="${active == 'verification'} ? 'is-on'" th:attr="aria-current=${active == 'verification'} ? 'page' : null">Listings</a>
+  <a href="/admin/users" th:classappend="${active == 'users'} ? 'is-on'" th:attr="aria-current=${active == 'users'} ? 'page' : null">Users</a>
   <a href="/admin/disputes" th:classappend="${active == 'disputes'} ? 'is-on'" th:attr="aria-current=${active == 'disputes'} ? 'page' : null">Disputes</a>
   <a href="/admin/refunds" th:classappend="${active == 'refunds'} ? 'is-on'" th:attr="aria-current=${active == 'refunds'} ? 'page' : null">Refunds</a>
   <a href="/admin/reviews" th:classappend="${active == 'reviews'} ? 'is-on'" th:attr="aria-current=${active == 'reviews'} ? 'page' : null">Reviews</a>

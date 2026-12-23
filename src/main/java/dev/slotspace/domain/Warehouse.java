@@ -91,6 +91,10 @@ public class Warehouse extends BaseEntity {
     @Column(nullable = false, length = 32)
     private WarehouseStatus status = WarehouseStatus.DRAFT;
 
+    /** Taken down only because the owner's account was suspended. */
+    @Column(name = "suspended_with_owner", nullable = false)
+    private boolean suspendedWithOwner = false;
+
     @Column(name = "verification_notes", columnDefinition = "text")
     private String verificationNotes;
 

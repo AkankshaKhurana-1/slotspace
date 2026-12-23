@@ -1,6 +1,9 @@
 package dev.slotspace.config;
 
 import dev.slotspace.security.AppUserDetailsService;
+import dev.slotspace.security.AppUser;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import dev.slotspace.security.LoginSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -67,6 +70,17 @@ public class SecurityConfig {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(uds);
         provider.setPasswordEncoder(encoder);
         provider.setHideUserNotFoundExceptions(true);
+        // By default a suspended account is refused before its password is looked at,
+        // which tells anyone who types the address. Only its owner should learn that.
+        provider.setPreAuthenticationChecks(user -> { });
+        provider.setPostAuthenticationChecks(user -> {
+            if (!user.isAccountNonLocked()) {
+                throw new LockedException(String.valueOf(((AppUser) user).getStatusNote()));
+            }
+            if (!user.isEnabled()) {
+                throw new DisabledException("This account is not active");
+            }
+        });
         return provider;
     }
 

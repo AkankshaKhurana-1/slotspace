@@ -14,7 +14,7 @@ public record ListingReview(
         BigDecimal latitude, BigDecimal longitude, boolean locationConfirmed,
         BigDecimal totalAreaSqft, BigDecimal usableAreaSqft,
         List<String> facilities, List<String> goods,
-        String ownerName, String ownerCompany, String ownerEmail, String ownerPhone, String gstNumber,
+        Long ownerId, String ownerName, String ownerCompany, String ownerEmail, String ownerPhone, String gstNumber,
         List<Zone> zones, List<Check> checks,
         List<Photo> photos, List<Document> documents, long liveBookings,
         List<Event> history, List<ReviewDecision> decisions,

@@ -36,6 +36,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
            """)
     List<Long> findLapsed(@Param("now") Instant now);
 
+    /** Not yet paid for, with this account as the customer or the owner. */
+    @Query("""
+           select b.id from Booking b
+           where b.status in ('REQUESTED', 'OWNER_APPROVED', 'PAYMENT_PENDING')
+             and (b.customer.id = :userId or b.warehouse.owner.id = :userId)
+           order by b.id
+           """)
+    List<Long> findUnpaidInvolving(@Param("userId") Long userId);
+
     /** Approved before payments were possible, so never told when to pay. */
     @Query("select b.id from Booking b where b.status in ('OWNER_APPROVED', 'PAYMENT_PENDING') and b.payBy is null")
     List<Long> findWithoutDeadline();

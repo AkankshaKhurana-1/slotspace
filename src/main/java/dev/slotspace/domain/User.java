@@ -53,6 +53,13 @@ public class User extends BaseEntity {
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
 
+    /** Why the account is suspended. Its owner reads this when they try to sign in. */
+    @Column(name = "status_note", length = 900)
+    private String statusNote;
+
+    @Column(name = "status_changed_at")
+    private Instant statusChangedAt;
+
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 

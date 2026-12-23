@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head(${a.name()}, 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/charts.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('users')}"></nav>
+  <div class="dash-head"><div><a class="back-link" href="/admin/users">All users</a>
+    <h1><span th:text="${a.name()}">Name</span> <span class="state" th:classappend="'tone-' + ${a.status().tone()}" th:text="${a.status().label()}">Active</span></h1></div></div>
+  <div class="alert alert-warn" th:if="${a.status().name() == 'SUSPENDED'}">
+    <div><strong th:text="'Suspended' + (${a.statusChangedAt() == null} ? '' : ' on ' + ${#temporals.format(a.statusChangedAt(),'d MMM yyyy, HH:mm')})">Suspended</strong><span th:text="${a.statusNote()}">Reason</span></div></div>
+
+  <div class="review-grid">
+    <div class="stack-lg">
+      <section class="card">
+        <h2>Account</h2>
+        <dl class="facts">
+          <dt>Email</dt><dd><a th:href="'mailto:' + ${a.email()}" th:text="${a.email()}">email</a></dd>
+          <dt>Phone</dt><dd th:text="${a.phone() ?: 'Not given'}">phone</dd>
+          <dt>Role</dt><dd th:text="${a.role().label()}">Customer</dd>
+          <dt>Joined</dt><dd th:text="${#temporals.format(a.joined(),'d MMM yyyy')}">date</dd>
+          <dt>Last sign-in</dt><dd th:text="(${a.lastSignIn() == null} ? 'Never' : ${#temporals.format(a.lastSignIn(),'d MMM yyyy, HH:mm')}) + (${a.signedIn() == 0} ? '' : (', signed in now in ' + ${a.signedIn()} + (${a.signedIn() == 1} ? ' place' : ' places')))">date</dd>
+          <th:block th:if="${a.role().name() == 'OWNER'}">
+            <dt>Company</dt><dd th:text="${a.company() ?: 'Not given'}">Company</dd>
+            <dt>GST number</dt><dd class="mono" th:text="${a.gstNumber() ?: 'Not given'}">GST</dd>
+            <dt>Address</dt><dd th:text="${a.address() ?: 'Not given'}">Address</dd></th:block>
+          <dt th:if="${a.counts().openDisputes() > 0}">Disputes</dt><dd th:if="${a.counts().openDisputes() > 0}"><a href="/admin/disputes" th:text="${a.counts().openDisputes()} + ' open'">1 open</a></dd>
+        </dl>
+      </section>
+
+      <section th:unless="${a.listings().isEmpty()}">
+        <h2>Listings</h2>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Warehouse</th><th>City</th><th>Status</th></tr></thead>
+          <tbody><tr th:each="w : ${a.listings()}"><td><a th:href="@{'/admin/verification/' + ${w.id()}}" th:text="${w.name()}">Name</a></td><td th:text="${w.city()}">City</td>
+            <td><span class="state" th:classappend="'tone-' + ${w.status().tone()}" th:text="${w.status().label()}">Live</span> <span class="muted" th:if="${w.withOwner()}">with the account</span></td></tr></tbody></table></div>
+      </section>
+
+      <section th:if="${a.role().name() != 'ADMIN' or !a.stays().isEmpty()}">
+        <h2>Bookings</h2>
+        <p class="secondary" th:if="${a.stays().isEmpty()}">None yet.</p>
+        <div class="table-wrap" th:unless="${a.stays().isEmpty()}"><table class="data"><thead><tr><th>Booking</th><th th:text="${a.role().name() == 'OWNER'} ? 'Customer' : 'Owner'">With</th><th>Dates</th><th class="num">Amount</th><th>Status</th></tr></thead>
+          <tbody><tr th:each="b : ${a.stays()}"><td><a class="mono" th:href="@{'/bookings/' + ${b.reference()}}" th:text="${b.reference()}">SS</a><div class="muted" th:text="${b.warehouse()}">Warehouse</div></td>
+            <td th:text="${b.otherParty()}">Name</td><td class="when" th:text="${#temporals.format(b.from(),'d MMM')} + ' to ' + ${#temporals.format(b.to(),'d MMM yyyy')}">dates</td>
+            <td class="num" th:text="${b.amount()} == null ? '–' : '₹' + ${#numbers.formatDecimal(b.amount(),1,'COMMA',2,'POINT')}">₹0</td>
+            <td><span class="state" th:classappend="'tone-' + ${b.tone()}" th:text="${b.status()}">Confirmed</span></td></tr></tbody></table></div>
+        <p class="hint" th:if="${a.counts().all() > a.stays().size()}" th:text="'Showing ' + ${a.stays().size()} + ' of ' + ${a.counts().all()} + ', unsettled ones first.'">Showing 12 of 30</p>
+      </section>
+
+      <section>
+        <h2>History</h2>
+        <p class="secondary" th:if="${a.history().isEmpty()}">Nothing recorded.</p>
+        <ol class="timeline" th:unless="${a.history().isEmpty()}"><li th:each="e : ${a.history()}">
+          <span class="t-when" th:text="${#temporals.format(e.at(),'d MMM yyyy, HH:mm')}">date</span>
+          <span class="t-what"><strong th:text="${e.action()} + (${e.email() == a.email()} ? '' : ' · ' + ${e.who()})">Login</strong>
+            <span class="muted" th:if="${!e.subject().isEmpty() and e.subject() != a.email()}"><a th:if="${e.link()}" th:href="@{${e.link()}}" th:text="${e.subject()}">subject</a><span th:unless="${e.link()}" th:text="${e.subject()}">subject</span></span>
+            <span class="muted" th:each="d : ${e.details()}" th:text="${d}">note</span></span></li></ol>
+        <p class="hint"><a th:href="@{/admin/audit(who=${a.email()})}">Everything in the audit log</a></p>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <form class="card" method="post" data-guard th:if="${a.status().name() == 'ACTIVE' and !a.self()}" th:action="@{'/admin/users/' + ${a.id()} + '/suspend'}">
+        <h2>Suspend this account</h2>
+        <p class="secondary">This happens at once:</p>
+        <ul class="effects">
+          <li>They are signed out and cannot sign in.</li>
+          <li th:if="${a.counts().live() > 0}" th:text="${a.counts().live()} + (${a.counts().live()} == 1 ? ' live listing is' : ' live listings are') + ' hidden from customers.'">Listings</li>
+          <li th:if="${a.counts().unpaid() > 0}" th:text="${a.counts().unpaid()} + (${a.counts().unpaid()} == 1 ? ' unpaid request is' : ' unpaid requests are') + ' withdrawn for good, and the other side is told.'">Requests</li>
+          <li th:if="${a.counts().confirmed() > 0}"><strong th:text="${a.counts().confirmed()} + (${a.counts().confirmed()} == 1 ? ' paid booking stays' : ' paid bookings stay') + ' in place.'">Paid</strong> Cancel from the booking's page if you need to.</li>
+        </ul>
+        <div class="field"><label for="note">Reason</label>
+          <textarea class="textarea" id="note" name="note" rows="4" required minlength="10" maxlength="900" th:text="${draftNote}" aria-describedby="note-hint"></textarea>
+          <span class="hint" id="note-hint" th:text="${a.emailOn()} ? 'They read this word for word, by email and when they try to sign in.' : 'They read this word for word when they try to sign in. No email is sent, because no mail server is set up.'">Hint</span></div>
+        <button class="btn btn-ghost btn-danger" type="submit">Suspend account</button>
+      </form>
+
+      <form class="card" method="post" data-guard th:if="${a.status().name() == 'SUSPENDED'}" th:action="@{'/admin/users/' + ${a.id()} + '/reactivate'}">
+        <h2>Reactivate this account</h2>
+        <p class="secondary" th:if="${a.returning() > 0}" th:text="${a.returning()} + (${a.returning()} == 1 ? ' listing goes' : ' listings go') + ' back to the review queue, not straight to live. Withdrawn requests stay withdrawn.'">Listings</p>
+        <p class="secondary" th:if="${a.returning() == 0}">They can sign in again. Withdrawn requests stay withdrawn.</p>
+        <div class="field"><label for="note">What changed</label>
+          <textarea class="textarea" id="note" name="note" rows="3" required minlength="10" maxlength="900" th:text="${draftNote}" aria-describedby="note-hint"></textarea>
+          <span class="hint" id="note-hint">Kept on record. They do not see it.</span></div>
+        <button class="btn" type="submit">Reactivate account</button>
+      </form>
+
+      <form class="card" method="post" data-guard th:if="${!a.self()}" th:action="@{'/admin/users/' + ${a.id()} + '/sign-out'}">
+        <h2>Sign out everywhere</h2>
+        <p class="secondary" th:text="${a.signedIn() == 0} ? 'Not signed in anywhere now.' : ('Signed in in ' + ${a.signedIn()} + (${a.signedIn() == 1} ? ' place now.' : ' places now.') + ' They can sign in again with their password.')">Signed in</p>
+        <button class="btn btn-ghost" type="submit" th:if="${a.signedIn() > 0}">Sign them out</button>
+      </form>
+
+      <details class="card" th:open="${draftEmail != null}">
+        <summary><h2>Change the email address</h2></summary>
+        <form method="post" data-guard th:action="@{'/admin/users/' + ${a.id()} + '/email'}">
+          <p class="secondary">Whoever reads the new inbox can reset the password and take over this account. Be sure it belongs to the same person.</p>
+          <div class="field"><label for="email">New email address</label>
+            <input class="input" type="email" id="email" name="email" required maxlength="190" autocomplete="off" th:value="${draftEmail}"></div>
+          <div class="field"><label for="password">Your own password</label>
+            <input class="input" type="password" id="password" name="password" required autocomplete="current-password">
+            <span class="hint" th:text="(${a.self()} ? 'You will be signed out.' : 'They will be signed out.') + (${a.emailOn()} ? ' Both addresses are sent a message.' : ' No email is sent, because no mail server is set up: tell them yourself.')">Hint</span></div>
+          <button class="btn btn-ghost" type="submit">Change address</button>
+        </form>
+      </details>
+    </aside>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

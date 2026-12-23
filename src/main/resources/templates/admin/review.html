@@ -93,7 +93,7 @@
 
         <h3>Owner</h3>
         <dl class="facts">
-          <dt>Owner</dt><dd><span th:text="${r.ownerName()}">Name</span><span th:if="${r.ownerCompany()}" th:text="', ' + ${r.ownerCompany()}"></span></dd>
+          <dt>Owner</dt><dd><a th:href="@{'/admin/users/' + ${r.ownerId()}}" th:text="${r.ownerName()}">Name</a><span th:if="${r.ownerCompany()}" th:text="', ' + ${r.ownerCompany()}"></span></dd>
           <dt>Email</dt><dd><a th:href="'mailto:' + ${r.ownerEmail()}" th:text="${r.ownerEmail()}">email</a></dd>
           <dt>Phone</dt><dd th:text="${r.ownerPhone() ?: 'Not given'}">Phone</dd>
           <dt>GST number</dt><dd th:text="${r.gstNumber() ?: 'Not given'}">GST</dd>

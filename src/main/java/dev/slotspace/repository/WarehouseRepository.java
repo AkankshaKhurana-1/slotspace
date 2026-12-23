@@ -32,6 +32,12 @@ public interface WarehouseRepository
     @Query("select w from Warehouse w where w.id = :id")
     Optional<Warehouse> lockById(@Param("id") Long id);
 
+    @Query("select w.owner.id from Warehouse w where w.id = :id")
+    Optional<Long> findOwnerId(@Param("id") Long id);
+
+    @Query("select w.id from Warehouse w where w.owner.id = :ownerId and w.status = :status order by w.id")
+    List<Long> findIdsByOwnerAndStatus(@Param("ownerId") Long ownerId, @Param("status") WarehouseStatus status);
+
     /**
      * Names of other listings at the same address, or within roughly 30 metres.
      * A match is a question for a person, not a verdict: two honest listings can

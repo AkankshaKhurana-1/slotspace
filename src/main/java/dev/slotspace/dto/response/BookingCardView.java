@@ -50,12 +50,6 @@ public record BookingCardView(
 
     /** CSS modifier for the status pill. */
     public String tone() {
-        return switch (status) {
-            case "CONFIRMED", "COMPLETED" -> "ok";
-            case "REQUESTED", "OWNER_APPROVED", "PAYMENT_PENDING", "REFUND_PENDING" -> "pending";
-            case "REJECTED", "CANCELLED", "EXPIRED" -> "off";
-            case "REFUNDED" -> "info";
-            default -> "off";
-        };
+        return dev.slotspace.domain.enums.BookingStatus.valueOf(status).tone();
     }
 }

@@ -110,6 +110,9 @@ public class BookingService {
             throw new ValidationException("You cannot book space in your own warehouse.");
         }
 
+        if (!customer.isActive()) {
+            throw new ValidationException("Your account cannot make bookings at the moment.");
+        }
         if (!warehouse.getStatus().isPubliclyListable()) {
             throw new ValidationException("This warehouse is not taking bookings at the moment.");
         }
@@ -167,6 +170,10 @@ public class BookingService {
                     + "accepted until an administrator has reviewed it.");
         }
 
+        if (!booking.getCustomer().isActive()) {
+            throw new ValidationException("This customer's account is no longer active, so the request "
+                    + "cannot be accepted. You can decline it.");
+        }
         // Approval is the first status that holds the zone, so availability is
         // proven again here rather than trusted from request time.
         AllocationRequest request = toRequest(booking);
@@ -286,12 +293,13 @@ public class BookingService {
                 && (!isCustomer || isWithinFreeCancellation(booking)));
         Booking saved = transition(booking, target, actorId, reason);
 
-        User other = isCustomer ? booking.getWarehouse().getOwner() : booking.getCustomer();
-        notifications.notify(other, NotificationType.BOOKING_CANCELLED,
-                "Booking cancelled",
-                "%s was cancelled.%s".formatted(booking.getReference(),
-                        reason == null || reason.isBlank() ? "" : " Reason: " + reason),
-                "/bookings/" + booking.getReference());
+        // Whoever did not do it hears about it: both sides, when it was an administrator.
+        if (!isCustomer) {
+            tellCancelled(booking, booking.getCustomer(), reason);
+        }
+        if (!isOwner) {
+            tellCancelled(booking, booking.getWarehouse().getOwner(), reason);
+        }
         audit.record(actorId, "BOOKING_CANCELLED", "Booking", bookingId,
                 Map.of("target", target.name()), null);
         if (target == BookingStatus.REFUND_PENDING) {
@@ -299,6 +307,33 @@ public class BookingService {
                     booking.getReference() + " was paid for and has been cancelled.", "/admin/refunds");
         }
         return saved;
+    }
+
+    private void tellCancelled(Booking booking, User who, String reason) {
+        notifications.notify(who, NotificationType.BOOKING_CANCELLED, "Booking cancelled",
+                "%s was cancelled.%s".formatted(booking.getReference(),
+                        reason == null || reason.isBlank() ? "" : " Reason: " + reason),
+                "/bookings/" + booking.getReference());
+    }
+
+    /**
+     * Closes a request nobody has paid for, when one of its accounts is suspended.
+     *
+     * @return false when it was paid for or closed in the meantime, and so left alone
+     */
+    @Transactional
+    public boolean withdrawUnpaid(Long bookingId, Long adminId, String why) {
+        Booking booking = lock(bookingId);
+        if (booking.getStatus() != BookingStatus.REQUESTED && !isUnpaid(booking)) {
+            return false;
+        }
+        booking.setCancelledAt(Instant.now());
+        booking.setCancellationReason(why);
+        transition(booking, BookingStatus.CANCELLED, adminId, why);
+        tellCancelled(booking, booking.getCustomer(), why);
+        tellCancelled(booking, booking.getWarehouse().getOwner(), why);
+        audit.recordWithin(adminId, "BOOKING_CANCELLED", "Booking", bookingId, Map.of("note", why));
+        return true;
     }
 
     /** Free cancellation window, measured from now to the start of the stay. */

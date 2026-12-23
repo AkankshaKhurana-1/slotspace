@@ -24,7 +24,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -52,12 +51,12 @@ public class AccountService {
     private final AuditService audit;
     private final WarehouseRepository warehouses;
     private final SignedInSessions sessions;
-    private final ResetMailer mailer;
+    private final AccountMailer mailer;
 
     public AccountService(UserRepository users, OwnerProfileRepository ownerProfiles,
                           PasswordResetTokenRepository resetTokens, PasswordEncoder encoder,
                           NotificationService notifications, AuditService audit,
-                          WarehouseRepository warehouses, SignedInSessions sessions, ResetMailer mailer) {
+                          WarehouseRepository warehouses, SignedInSessions sessions, AccountMailer mailer) {
         this.users = users;
         this.ownerProfiles = ownerProfiles;
         this.resetTokens = resetTokens;
@@ -160,8 +159,7 @@ public class AccountService {
                         "An owner with live listings changed their business details",
                         user.getEmail() + ". Company: " + said(company) + " to " + said(p.getCompanyName())
                                 + ". GST number: " + said(gst) + " to " + said(p.getGstNumber()) + ".",
-                        UriComponentsBuilder.fromPath("/admin/audit").queryParam("who", "{who}")
-                                .encode().buildAndExpand(user.getEmail()).toUriString());
+                        "/admin/users/" + userId);
                 audit.recordWithin(userId, "PROFILE_UPDATED", "User", userId, Map.of(
                         "changed", String.join(", ", changed),
                         "companyBefore", said(company), "company", said(p.getCompanyName()),

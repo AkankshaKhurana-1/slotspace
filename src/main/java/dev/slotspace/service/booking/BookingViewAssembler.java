@@ -112,7 +112,7 @@ public class BookingViewAssembler {
                 isOwner && s == BookingStatus.REQUESTED,
                 isOwner && s == BookingStatus.REQUESTED,
                 isCustomer && (s == BookingStatus.OWNER_APPROVED || s == BookingStatus.PAYMENT_PENDING),
-                (isCustomer || isOwner) && CANCELLABLE.contains(s),
+                (isCustomer || isOwner || viewerRole == Role.ADMIN) && CANCELLABLE.contains(s),
                 isCustomer && s == BookingStatus.COMPLETED
                         && !reviews.existsByBookingId(b.getId()));
     }

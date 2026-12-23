@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
   <th:block th:replace="~{fragments/head :: head('Booking ' + ${b.reference}, 'Booking detail.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
@@ -55,7 +56,8 @@
       <div><strong>Cancellation</strong><span th:text="${b.cancellationReason}"></span></div>
     </div>
     <div class="alert alert-info" th:if="${b.canCancel and b.status == 'CONFIRMED'}">
-      <div th:text="${freeCancellation} ? 'Cancel now and everything paid is refunded.' : 'The free cancellation period has passed. If the customer cancels now, an administrator decides how much is refunded.'">Terms</div>
+      <div sec:authorize="!hasRole('ADMIN')" th:text="${freeCancellation} ? 'Cancel now and everything paid is refunded.' : 'The free cancellation period has passed. If the customer cancels now, an administrator decides how much is refunded.'">Terms</div>
+      <div sec:authorize="hasRole('ADMIN')">If you cancel, the customer is owed everything they paid. You confirm the refund under Refunds.</div>
     </div>
     <div class="alert alert-warn" th:if="${b.canPay and payBy != null}">
       <div>Pay by <strong style="display:inline" th:text="${#temporals.format(payBy.atZone(@paymentMode.zone()),'d MMM yyyy, HH:mm')} + ' IST'">soon</strong>, or the space goes back to other customers.</div>

@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.web.WebAttributes;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -45,8 +47,11 @@ public class AuthController {
                         @RequestParam(required = false) String registered,
                         @RequestParam(required = false) String reset,
                         @RequestParam(required = false) String ended,
+                        @SessionAttribute(name = WebAttributes.AUTHENTICATION_EXCEPTION, required = false) Exception refused,
                         Model model) {
-        if (error != null) {
+        if (error != null && refused instanceof LockedException) {
+            model.addAttribute("suspendedWhy", refused.getMessage());   // the password was right
+        } else if (error != null) {
             model.addAttribute("flashError", "That email and password did not match an account.");
         }
         if (registered != null) {
@@ -58,6 +63,7 @@ public class AuthController {
         if (reset != null) {
             model.addAttribute("flashOk", "Your password is changed. Sign in with it.");
         }
+        model.addAttribute("demo", properties.getSeed().isEnabled());
         return "auth/login";
     }
 

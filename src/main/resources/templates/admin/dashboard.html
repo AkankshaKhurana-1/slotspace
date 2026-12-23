@@ -39,7 +39,7 @@
       <span class="muted" th:text="'₹' + ${#numbers.formatInteger(o.refunded(),1,'COMMA')} + ' refunded, ₹' + ${#numbers.formatInteger(o.kept(),1,'COMMA')} + ' left'">refunded</span></div>
     <div class="stat"><span class="k">Bookings confirmed</span><span class="v" th:text="${#numbers.formatInteger(o.confirmed(),1,'COMMA')}">0</span>
       <span class="muted" th:text="${#numbers.formatInteger(o.requested(),1,'COMMA')} + (${o.requested()} == 1 ? ' request received' : ' requests received')">requests</span></div>
-    <div class="stat"><span class="k">New accounts</span><span class="v" th:text="${#numbers.formatInteger(o.joined(),1,'COMMA')}">0</span><span class="muted">customers and owners</span></div>
+    <div class="stat"><span class="k">New accounts</span><span class="v" th:text="${#numbers.formatInteger(o.joined(),1,'COMMA')}">0</span><a class="muted" href="/admin/users">customers and owners</a></div>
     <div class="stat"><span class="k">Zones held today</span><span class="v" th:text="${o.zones() == 0 ? '–' : o.heldToday() + ' of ' + o.zones()}">0 of 10</span>
       <span class="muted">on live listings, whatever the period</span></div>
   </div>

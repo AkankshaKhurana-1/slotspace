@@ -149,7 +149,9 @@ these settings is absent.
 
 ### Email
 
-Email carries password reset links; everything else is an in-app notification.
+Email carries password reset links, and tells someone when an administrator suspends
+or reactivates their account or changes its address. Everything else is an in-app
+notification.
 Set `SLOTSPACE_MAIL_HOST` and credentials, `SLOTSPACE_MAIL_FROM`, and
 `SLOTSPACE_PUBLIC_URL`, the address people reach the site at. The connection must
 offer STARTTLS, usually on port 587, unless `SLOTSPACE_MAIL_REQUIRE_TLS=false`.

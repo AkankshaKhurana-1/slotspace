@@ -37,6 +37,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -157,7 +158,7 @@ public class ListingReviewService {
                 w.getTotalAreaSqft(), w.getUsableAreaSqft(),
                 w.getFacilities().stream().map(Facility::getName).sorted().toList(),
                 w.getSupportedGoods().stream().map(GoodsCategory::getName).sorted().toList(),
-                owner.getFullName(), profile.map(OwnerProfile::getCompanyName).orElse(null),
+                owner.getId(), owner.getFullName(), profile.map(OwnerProfile::getCompanyName).orElse(null),
                 owner.getEmail(), owner.getPhone(),
                 profile.map(OwnerProfile::getGstNumber).orElse(null),
                 zs.stream().map(ListingReviewService::zone).toList(),
@@ -197,6 +198,9 @@ public class ListingReviewService {
             throw new ValidationException("Keep the note under " + MAX_NOTE + " characters.");
         }
 
+        // The owner first, as a suspension does, so a listing cannot go live while
+        // its owner is being suspended.
+        warehouses.findOwnerId(warehouseId).ifPresent(users::lockById);
         Warehouse w = warehouses.lockById(warehouseId)
                 .orElseThrow(() -> new NotFoundException("Warehouse", warehouseId));
         WarehouseStatus before = w.getStatus();
@@ -222,6 +226,7 @@ public class ListingReviewService {
             w.setVerifiedBy(users.getReferenceById(adminId));
         }
         w.setStatus(decision.to());
+        w.setSuspendedWithOwner(false);
         w.setVerificationNotes(said);
 
         Map<String, Object> details = new LinkedHashMap<>();
@@ -238,6 +243,41 @@ public class ListingReviewService {
                 decision.noteGoesToOwner() ? said : "Customers can now find and book it.",
                 "/owner/warehouses/" + warehouseId + "/zones");
         return decision;
+    }
+
+    // ---- with the owner's account -------------------------------------------
+
+    /** Hides every live listing of an account being suspended. The caller holds the account. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int takeDownWithOwner(Long ownerId, Long adminId) {
+        return moveAll(ownerId, adminId, WarehouseStatus.VERIFIED, WarehouseStatus.SUSPENDED,
+                "WAREHOUSE_SUSPEND", "The owner's account was suspended.");
+    }
+
+    /** Puts those listings back in the queue, never straight to live. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int returnWithOwner(Long ownerId, Long adminId) {
+        return moveAll(ownerId, adminId, WarehouseStatus.SUSPENDED, WarehouseStatus.PENDING_VERIFICATION,
+                "WAREHOUSE_REOPEN", "The owner's account was reactivated.");
+    }
+
+    private int moveAll(Long ownerId, Long adminId, WarehouseStatus from, WarehouseStatus to,
+                        String action, String why) {
+        boolean down = to == WarehouseStatus.SUSPENDED;
+        int moved = 0;
+        for (Long id : warehouses.findIdsByOwnerAndStatus(ownerId, from)) {
+            Warehouse w = lock(id);
+            if (w.getStatus() != from || w.isSuspendedWithOwner() == down) {
+                continue;   // decided in the meantime, or suspended for a reason of its own
+            }
+            w.setStatus(to);
+            w.setSuspendedWithOwner(down);
+            w.setVerificationNotes(why);
+            audit.recordWithin(adminId, action, "Warehouse", id,
+                    Map.of("from", from.name(), "to", to.name(), "note", why));
+            moved++;
+        }
+        return moved;
     }
 
     // ---- single photos and documents -----------------------------------------
@@ -333,6 +373,9 @@ public class ListingReviewService {
         List<WarehouseZone> active = zs.stream()
                 .filter(z -> z.getStatus() == ZoneStatus.ACTIVE).toList();
 
+        if (!w.getOwner().isActive()) {
+            out.add(new ListingReview.Check(false, true, "The owner's account is suspended."));
+        }
         out.add(active.isEmpty()
                 ? new ListingReview.Check(false, true, "No zone is on offer, so there is nothing to book.")
                 : new ListingReview.Check(true, true, "Has " + active.size()

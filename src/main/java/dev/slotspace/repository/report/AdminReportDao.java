@@ -144,8 +144,9 @@ public class AdminReportDao {
         List<String> where = new ArrayList<>(List.of("TRUE"));
         MapSqlParameterSource p = new MapSqlParameterSource("offset", offset).addValue("limit", limit);
         if (who != null && !who.isBlank()) {
-            where.add("(u.email ILIKE :who OR u.full_name ILIKE :who OR b.reference ILIKE :who OR w.name ILIKE :who)");
-            p.addValue("who", "%" + who.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+            where.add("(u.email ILIKE :who OR u.full_name ILIKE :who OR b.reference ILIKE :who OR w.name ILIKE :who"
+                    + " OR t.email ILIKE :who OR t.full_name ILIKE :who)");
+            p.addValue("who", AdminUserDao.like(who));
         }
         if (!prefixes.isEmpty()) {
             where.add("(" + String.join(" OR ", prefixes.stream().map(x -> {
@@ -162,6 +163,16 @@ public class AdminReportDao {
             where.add("a.created_at < CAST(:until AS date)" + LOCAL);
             p.addValue("until", to.plusDays(1));
         }
+        return entries(where, p);
+    }
+
+    /** What was done by this account or to it, newest first. Sign-ins would bury the rest. */
+    public List<Entry> auditFor(Long userId, int limit) {
+        return entries(List.of("(a.actor_id = :user OR (a.entity_type = 'User' AND a.entity_id = :user))", "a.action <> 'LOGIN'"),
+                new MapSqlParameterSource("user", userId).addValue("offset", 0).addValue("limit", limit));
+    }
+
+    private List<Entry> entries(List<String> where, MapSqlParameterSource p) {
         String sql = """
                 SELECT a.created_at, u.full_name, u.email, a.action, a.details::text AS details, a.ip_address,
                        a.entity_type, a.entity_id, b.reference, w.id AS warehouse, w.name, z.code, t.email AS target
@@ -186,7 +197,8 @@ public class AdminReportDao {
                     : rs.getString("target") != null ? rs.getString("target")
                     : type == null ? "" : type + " " + rs.getLong("entity_id") + " (since removed)";
             String link = reference != null ? "/bookings/" + reference
-                    : warehouse != null ? "/admin/verification/" + rs.getLong("warehouse") : null;
+                    : warehouse != null ? "/admin/verification/" + rs.getLong("warehouse")
+                    : rs.getString("target") != null ? "/admin/users/" + rs.getLong("entity_id") : null;
             return new Entry(rs.getTimestamp("created_at").toInstant(), rs.getString("full_name"),
                     rs.getString("email"), rs.getString("action"), subject, link, rs.getString("details"),
                     rs.getString("ip_address"));

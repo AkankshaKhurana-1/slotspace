@@ -3,9 +3,9 @@ package dev.slotspace.repository;
 import dev.slotspace.domain.User;
 import dev.slotspace.domain.enums.Role;
 import dev.slotspace.domain.enums.UserStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,17 +23,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByCreatedAtAfter(Instant since);
 
-    @Query("""
-           select u from User u
-           where (:role is null or u.role = :role)
-             and (:status is null or u.status = :status)
-             and (:q is null or lower(u.email) like lower(concat('%', :q, '%'))
-                             or lower(u.fullName) like lower(concat('%', :q, '%')))
-           """)
-    Page<User> search(@Param("q") String q,
-                      @Param("role") Role role,
-                      @Param("status") UserStatus status,
-                      Pageable pageable);
+    /** Held for the rest of the transaction. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> lockById(@Param("id") Long id);
+
+    /** Always in the same order, so two administrators cannot wait for each other. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.role = dev.slotspace.domain.enums.Role.ADMIN order by u.id")
+    List<User> lockAdmins();
 
     List<User> findByRoleAndStatus(Role role, UserStatus status);
 }

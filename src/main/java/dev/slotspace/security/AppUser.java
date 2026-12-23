@@ -21,6 +21,7 @@ public class AppUser implements UserDetails {
     private final String fullName;
     private final Role role;
     private final UserStatus status;
+    private final String statusNote;
 
     public AppUser(User user) {
         this.id = user.getId();
@@ -29,6 +30,7 @@ public class AppUser implements UserDetails {
         this.fullName = user.getFullName();
         this.role = user.getRole();
         this.status = user.getStatus();
+        this.statusNote = user.getStatusNote();
     }
 
     @Override

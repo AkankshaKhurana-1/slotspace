@@ -41,7 +41,7 @@
   <a th:if="${b.canPay and @paymentMode.on}" class="btn" th:href="@{'/payments/' + ${b.reference}}">Pay to confirm</a>
   <form th:if="${b.canCancel}" method="post" th:action="@{'/bookings/' + ${b.id} + '/cancel'}" data-guard>
     <details class="cancel-box"><summary class="btn btn-ghost">Cancel booking</summary>
-      <div class="field"><label for="cancel-reason">Reason <span class="muted">(shown to the other side)</span></label>
+      <div class="field"><label for="cancel-reason">Reason <span class="muted">(others on this booking read it)</span></label>
         <input class="input" type="text" id="cancel-reason" name="reason" maxlength="400"></div>
       <button class="btn btn-ghost btn-danger" type="submit">Yes, cancel it</button></details>
   </form>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Users', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/charts.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('users')}"></nav>
+  <div class="dash-head"><h1>Users</h1></div>
+  <form class="audit-filter" method="get" action="/admin/users">
+    <div class="field grow"><label for="q">Name, email, phone or company</label><input class="input" type="search" id="q" name="q" maxlength="120" th:value="${q}"></div>
+    <div class="field"><label for="role">Role</label><select class="select" id="role" name="role"><option value="">Any</option>
+      <option th:each="r : ${roles}" th:value="${r.name()}" th:selected="${r == role}" th:text="${r.label()}">Customer</option></select></div>
+    <div class="field"><label for="status">Status</label><select class="select" id="status" name="status"><option value="">Any</option>
+      <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s == status}" th:text="${s.label()}">Active</option></select></div>
+    <button class="btn" type="submit">Show</button>
+    <a class="btn btn-ghost" href="/admin/users" th:if="${!q.isBlank() or role != null or status != null}">Clear</a>
+  </form>
+  <div class="card empty" th:if="${found.rows().isEmpty()}"><h3>Nobody found</h3><p class="secondary">No account matches this.</p></div>
+  <p class="secondary" th:unless="${found.rows().isEmpty()}" th:text="${#numbers.formatInteger(found.total(),1,'COMMA')} + (${found.total()} == 1 ? ' account' : ' accounts') + ', newest first'">6 accounts</p>
+  <div class="table-wrap" th:unless="${found.rows().isEmpty()}"><table class="data">
+    <thead><tr><th>Account</th><th>Status</th><th>Role</th><th class="num">Listings</th><th class="num">Bookings</th><th>Joined</th><th>Last sign-in</th></tr></thead>
+    <tbody><tr th:each="u : ${found.rows()}">
+      <td class="who"><a th:href="@{'/admin/users/' + ${u.id()}}"><strong th:text="${u.name()}">Name</strong></a>
+        <div class="muted" th:text="${u.email()}">email</div><div class="muted" th:if="${u.company()}" th:text="${u.company()}">Company</div></td>
+      <td><span class="state" th:classappend="'tone-' + ${u.status().tone()}" th:text="${u.status().label()}">Active</span></td>
+      <td th:text="${u.role().label()}">Customer</td>
+      <td class="num" th:text="${u.role().name() == 'OWNER'} ? ${u.listings()} : '–'">2</td>
+      <td class="num" th:text="${u.role().name() == 'ADMIN' and u.bookings() == 0} ? '–' : ${u.bookings()}">3</td>
+      <td class="when" th:text="${#temporals.format(u.joined(),'d MMM yyyy')}">date</td>
+      <td class="when" th:text="${u.lastSignIn() == null} ? 'Never' : ${#temporals.format(u.lastSignIn(),'d MMM yyyy, HH:mm')}">date</td>
+    </tr></tbody></table></div>
+  <nav class="pager" aria-label="Pages" th:if="${found.pages() > 1}">
+    <a class="btn btn-ghost btn-sm" th:if="${found.page() > 0}" th:href="@{/admin/users(q=${q},role=${role},status=${status},page=${found.page() - 1})}">Previous</a>
+    <span class="muted" th:text="'Page ' + ${found.page() + 1} + ' of ' + ${found.pages()}">Page 1</span>
+    <a class="btn btn-ghost btn-sm" th:if="${found.page() + 1 < found.pages()}" th:href="@{/admin/users(q=${q},role=${role},status=${status},page=${found.page() + 1})}">Next</a></nav>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

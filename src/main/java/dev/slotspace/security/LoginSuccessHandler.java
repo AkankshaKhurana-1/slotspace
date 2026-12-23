@@ -1,11 +1,13 @@
 package dev.slotspace.security;
 
+import dev.slotspace.domain.User;
 import dev.slotspace.repository.UserRepository;
 import dev.slotspace.service.AuditService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,10 +36,17 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             throws IOException, ServletException {
 
         if (authentication.getPrincipal() instanceof AppUser principal) {
-            users.findById(principal.getId()).ifPresent(user -> {
-                user.setLastLoginAt(Instant.now());
-                users.save(user);
-            });
+            User user = users.findById(principal.getId()).orElse(null);
+            if (user == null || !user.isActive()) {
+                // Suspended while the password was being checked. The session is already
+                // registered here, so either this or the suspension ends it.
+                request.getSession().invalidate();
+                SecurityContextHolder.clearContext();
+                getRedirectStrategy().sendRedirect(request, response, "/login?ended");
+                return;
+            }
+            user.setLastLoginAt(Instant.now());
+            users.save(user);
             audit.record(principal.getId(), "LOGIN", "User", principal.getId(),
                     null, request.getRemoteAddr());
 

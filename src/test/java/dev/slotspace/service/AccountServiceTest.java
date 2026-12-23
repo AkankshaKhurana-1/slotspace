@@ -46,7 +46,7 @@ class AccountServiceTest {
     private final AuditService audit = mock(AuditService.class);
     private final WarehouseRepository warehouses = mock(WarehouseRepository.class);
     private final SignedInSessions sessions = mock(SignedInSessions.class);
-    private final ResetMailer mailer = mock(ResetMailer.class);
+    private final AccountMailer mailer = mock(AccountMailer.class);
     private final AccountService service = new AccountService(users, owners, tokens, encoder, notices, audit,
             warehouses, sessions, mailer);
     private final User user = new User();

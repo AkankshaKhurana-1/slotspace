@@ -231,7 +231,24 @@ recorded. Not scanned for viruses.
 |---|---|---|
 | Administrator overview (`/admin`) | Done | What is waiting, money, bookings, accounts, space booked ahead, and cities. Every figure was compared with a separate count over data planted around Indian month ends |
 | Charts | Done | Drawn from the table under each one, which still works if the chart library does not load |
-| Owner charts, managing users and categories | **Not started** | |
+| Users (`/admin/users`) | Done | Search, filters, account page, suspend, reactivate, sign out everywhere, change a sign-in address. 67 browser checks |
+| Owner charts, booking list, categories, settings | **Not started** | |
+
+**What suspending does.** In one step: every session ends, live listings are
+hidden, and requests nobody has paid for are withdrawn, with both sides told but
+not why. Paid bookings stay, and the administrator is shown them to decide. The
+person reads the reason when they sign in with the right password; a wrong one
+gets the same answer as an unknown address. A pending listing cannot be approved
+while its owner is suspended. An administrator cannot suspend themselves, and two
+cannot suspend each other at the same moment.
+
+**What reactivating does.** Listings taken down with the account return to the
+review queue, not to live. One suspended for its own reason stays suspended.
+Withdrawn requests stay withdrawn.
+
+**Changing an address** hands the account to whoever reads the new inbox, so it
+takes the administrator's own password, ends every session and open reset link,
+and is recorded with both addresses.
 
 Test and real payments are never added together, and test money is labelled as
 such. "Collected" is what customers paid, not what the platform earned.
@@ -242,10 +259,10 @@ such. "Collected" is what customers paid, not what the platform earned.
 
 ## Verified by running, not assumed
 
-- Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
+- Flyway migrates an empty database to the latest version and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 187 unit tests pass (`mvn test`).
+- 196 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -257,10 +274,11 @@ such. "Collected" is what customers paid, not what the platform earned.
 
 ## Known gaps and limitations
 
-- Payouts, user management and owner charts are not built yet; see the phase tables above.
+- Payouts, owner charts, and the administrators' booking list, categories and settings are not built yet; see the phase tables above.
 - Times are shown in Indian time for everyone.
 - Nothing slows down repeated wrong passwords yet, at sign-in or on the profile page. Needed before launch.
-- An email address can only be changed by an administrator in the database.
+- An email address can only be changed by an administrator, under Users.
+- With demonstration data off there is no way to create the first administrator except in the database. Needed before launch.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys have been available, so payments have only met a stand-in. Nothing is simulated in the application itself.
 - No SMTP, so notifications are in-app only and nothing claims an email was sent.

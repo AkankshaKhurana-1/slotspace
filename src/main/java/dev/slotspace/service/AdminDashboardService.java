@@ -104,11 +104,19 @@ public class AdminDashboardService {
     @Transactional(readOnly = true)
     public Log log(String who, Area area, LocalDate from, LocalDate to, int page) {
         List<Logged> found = reports.audit(who, area == null ? List.of() : area.prefixes(), from, to,
-                        page * PAGE, PAGE + 1).stream()
-                .map(e -> new Logged(e.at(), e.who() == null ? "The platform" : e.who(), e.email(),
-                        readable(e.action()), e.subject(), e.link(), details(e.details()), e.ip()))
-                .toList();
+                        page * PAGE, PAGE + 1).stream().map(this::logged).toList();
         return new Log(found.subList(0, Math.min(PAGE, found.size())), found.size() > PAGE);
+    }
+
+    /** What one account did, and what was done to it. */
+    @Transactional(readOnly = true)
+    public List<Logged> history(Long userId, int limit) {
+        return reports.auditFor(userId, limit).stream().map(this::logged).toList();
+    }
+
+    private Logged logged(AdminReportDao.Entry e) {
+        return new Logged(e.at(), e.who() == null ? "The platform" : e.who(), e.email(),
+                readable(e.action()), e.subject(), e.link(), details(e.details()), e.ip());
     }
 
     private List<String> details(String raw) {
