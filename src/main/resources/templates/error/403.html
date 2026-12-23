@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Not your door', 'You are signed in, but this area belongs to another role.')}"></head>
+<body>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="section">
+  <div class="shell" style="max-width:640px;text-align:center">
+    <p class="eyebrow" style="justify-content:center">Error 403</p>
+    <h1>Not your door</h1>
+    <p class="lede" style="margin-inline:auto" th:text="${message} ?: 'You are signed in, but this area belongs to another role.'">You are signed in, but this area belongs to another role.</p>
+    <div class="row" style="justify-content:center;margin-top:var(--sp-5)">
+      <a class="btn" href="/">Back to home</a>
+      <a class="btn btn-ghost" href="/contact">Contact support</a>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

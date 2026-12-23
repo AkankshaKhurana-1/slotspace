@@ -1,0 +1,6 @@
+logging:
+  level:
+    dev.slotspace: DEBUG
+spring:
+  thymeleaf:
+    cache: false

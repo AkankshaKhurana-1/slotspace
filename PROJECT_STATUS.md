@@ -1,0 +1,83 @@
+# SlotSpace — project status
+
+_Updated: 2026-12-23. Keep this file current; work resumes from it._
+
+## How to read this
+
+Status is one of **Done** (built, runs, verified), **Partial** (some of it
+runs), **Not started**. Nothing is marked Done on the strength of compiling
+alone — it has been exercised against the running application or a test.
+
+---
+
+## Phase 1 — Foundations · **Done**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Maven project, Java 21, Spring Boot 3.5.16 | Done | `mvn compile` clean |
+| PostgreSQL 16 + Flyway | Done | V1 and V2 applied; `flyway_schema_history` at v2 |
+| Baseline schema, 25 tables | Done | Hibernate `ddl-auto: validate` passes against all 23 entities |
+| Zone double-booking prevented in the database | Done | `excl_zone_overlap` GiST exclusion constraint; rejection proven by direct SQL |
+| Spring Security, 3 roles, BCrypt(12) | Done | App boots with both filter chains; static paths public, role paths guarded |
+| Typed configuration + startup validation | Done | Scoring weights must sum to 1.0 or the app refuses to start |
+| Demonstration seed data | Done | 6 users, 4 warehouses, 14 zones loaded into an empty database |
+| Design system (CSS) | Done | `slotspace.css` + `layout.css`, light and dark surfaces, reduced-motion respected |
+| Self-hosted fonts, vendored Three.js / Leaflet / Chart.js | Done | No third-party CDN at runtime; CSP tightened to `'self'` |
+
+## Phase 2 — Public website · **Partial**
+
+| Item | Status | Notes |
+|---|---|---|
+| Landing page with 3D hero | Done | Three.js warehouse scene renders; 0 console errors; no horizontal overflow |
+| Header, nav, footer, error pages | Done | 400/403/404/500 views |
+| Real platform statistics | Done | Counts read from the database, not hardcoded |
+| Featured verified listings | Done | View DTOs; no lazy loading in templates (`open-in-view` is off) |
+| About / How it works / Pricing / Contact / FAQ / Privacy / Terms | **Not started** | Routes exist, templates missing — these currently 500 |
+| Explore + 26 filters + sorting | **Not started** | |
+| Warehouse detail page | **Not started** | |
+| Map view (Leaflet) | **Not started** | Library vendored, not wired |
+
+## Phase 3 — Warehouse management (owner) · **Not started**
+## Phase 4 — Customer marketplace · **Not started**
+
+## Phase 5 — Booking and allocation · **Partial**
+
+| Item | Status | Notes |
+|---|---|---|
+| Space allocation engine | Done | 15 unit tests; area + clearance, footprint, height, pallets, goods, climate, hazmat, access, facilities, min duration, blackouts, conflicts |
+| Booking state machine | Done | 10 unit tests; terminal states final, no skipping approval or payment |
+| Booking service (request → approve → pay → confirm → complete/cancel) | Done | Availability re-proved at every step that starts or keeps a hold |
+| Concurrency: row lock + DB constraint | Done | `lockConflicting` pessimistic write lock; constraint violation mapped to a readable message |
+| Booking web pages | **Not started** | Service layer has no UI yet |
+
+## Phase 6 — AI · **Not started**
+Spring AI 1.1.8 on the classpath and configured; extractor interfaces not written.
+
+## Phase 7 — 3D warehouse system · **Partial**
+Shared scene builder done (floor, shell, racking, pallets, dock doors, zone
+patches, disposal, resize, WebGL fallback). Interactive zone picker and owner
+layout editor not started.
+
+## Phase 8 — Payments and trust · **Not started**
+## Phase 9 — Admin and analytics · **Not started**
+## Phase 10 — Final QA and deployment · **Not started**
+
+---
+
+## Verified by running, not assumed
+
+- Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
+- The exclusion constraint rejects an overlapping confirmed booking, allows a
+  cancelled one on the same dates, and allows an adjacent one.
+- 25 unit tests pass (`mvn test -Dtest='SpaceAllocationEngineTest,BookingStateMachineTest'`).
+- `GET /` returns 200 with real seeded data and no browser console errors.
+- `/actuator/health` is UP.
+
+## Known gaps and limitations
+
+- Most pages are not built yet; see the phase tables above.
+- No LLM key is configured, so AI features will use the labelled local fallback.
+- No Razorpay keys, so the payment step is structural only — nothing is simulated.
+- No SMTP, so notifications are in-app only and nothing claims an email was sent.
+- Warehouse coordinates in the seed are real city centres stored as `APPROXIMATE`.
+  They are not surveyed addresses and are not presented as such.

@@ -1,0 +1,157 @@
+# SlotSpace
+
+**AI-powered intelligent warehouse discovery, space allocation and booking.**
+
+SlotSpace lists verified warehouses as separately bookable *physical zones*.
+Spare square footage is not bookable space: a 600 sq ft gap split across three
+bays, two out of forklift reach and one food-grade only, cannot take a 600 sq ft
+consignment. Every booking is matched to a zone that passes dimension, height,
+capacity, goods, access, facility and date checks — and PostgreSQL itself
+refuses to let two bookings hold one zone on overlapping dates.
+
+> **Current state:** foundations, the public landing page, the allocation engine
+> and the booking lifecycle are built and verified. Many pages are not written
+> yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for an honest, per-phase list.
+
+## Stack
+
+Java 21 · Spring Boot 3.5 (MVC, Security, Data JPA, Validation) · Thymeleaf ·
+HTML/CSS/vanilla JS · Three.js · Leaflet · Chart.js · PostgreSQL 16 · Flyway ·
+Spring AI · Razorpay (test mode) · springdoc-openapi · JUnit 5 + Mockito.
+
+No React, Vue, Angular or Node backend, and no JavaScript build step.
+
+## Running it
+
+### 1. Prerequisites
+
+- JDK 21
+- Maven 3.9+
+- PostgreSQL 16 (or 14+; `btree_gist` must be installable)
+
+### 2. Create the databases
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE slotspace LOGIN PASSWORD 'slotspace_dev';"
+sudo -u postgres psql -c "CREATE DATABASE slotspace OWNER slotspace;"
+sudo -u postgres psql -c "CREATE DATABASE slotspace_test OWNER slotspace;"
+```
+
+### 3. Configure
+
+```bash
+cp .env.example .env
+```
+
+Fill in `SLOTSPACE_DB_*`. Everything else is optional — the application starts
+without an AI key, payment keys or SMTP, and says so in the log.
+
+### 4. Run
+
+```bash
+mvn spring-boot:run
+```
+
+Flyway creates the schema on first start and the seeder loads demonstration
+data into an empty database. Open http://localhost:8080.
+
+### 5. Demo sign-ins
+
+All seeded accounts use the password `SlotSpace#2026`.
+
+| Role | Email |
+|---|---|
+| Administrator | `admin@slotspace.dev` |
+| Warehouse owner | `owner.ludhiana@slotspace.dev` |
+| Warehouse owner | `owner.pune@slotspace.dev` |
+| Customer | `customer@slotspace.dev` |
+
+Set `SLOTSPACE_SEED_ENABLED=false` for a production database.
+
+## Tests
+
+```bash
+mvn test
+```
+
+Unit tests need no database. Integration tests use `slotspace_test` with the
+`test` profile:
+
+```bash
+mvn test -Dspring.profiles.active=test
+```
+
+## API documentation
+
+With the application running: http://localhost:8080/swagger-ui.html
+(OpenAPI JSON at `/v3/api-docs`). Disable both in production with
+`springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`.
+
+## Configuring the optional integrations
+
+### AI
+
+```bash
+SLOTSPACE_AI_ENABLED=true
+SLOTSPACE_AI_API_KEY=sk-...
+SLOTSPACE_AI_MODEL=gpt-4o-mini
+```
+
+Left disabled, requirement extraction falls back to a deterministic local
+parser and every result is labelled as such in the interface. The fallback is
+never presented as a live model answer.
+
+### Razorpay (test mode)
+
+```bash
+SLOTSPACE_RAZORPAY_ENABLED=true
+SLOTSPACE_RAZORPAY_KEY_ID=rzp_test_...
+SLOTSPACE_RAZORPAY_KEY_SECRET=...
+SLOTSPACE_RAZORPAY_WEBHOOK_SECRET=...
+```
+
+Without keys the booking flow stops at `PAYMENT_PENDING`. No success is faked.
+Signatures are verified server-side; a browser-reported success is never trusted.
+
+### File storage
+
+`SLOTSPACE_STORAGE_PROVIDER=local` writes under `SLOTSPACE_STORAGE_PATH`.
+Set `cloudinary` or `s3` and fill the matching variables in `.env.example`.
+
+### Email
+
+Set `SLOTSPACE_MAIL_HOST` and credentials. Unset, notifications are in-app only
+and nothing claims an email was sent.
+
+## Deployment
+
+Build a jar and run it with the environment variables set:
+
+```bash
+mvn -DskipTests package
+java -jar target/slotspace-0.1.0-SNAPSHOT.jar
+```
+
+For production set at least:
+
+```
+SPRING_PROFILES_ACTIVE=prod
+SLOTSPACE_SEED_ENABLED=false
+SLOTSPACE_TEMPLATE_CACHE=true
+SLOTSPACE_COOKIE_SECURE=true
+```
+
+Flyway migrates on start, so deploy the jar against the managed PostgreSQL
+instance and let it run. Never point two instances at one database during a
+migration.
+
+## Documentation
+
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) — what is built, what is not
+- [ARCHITECTURE.md](ARCHITECTURE.md) — design decisions and boundaries
+- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — schema and integrity rules
+- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — phase order and sequencing
+
+## Licence
+
+Not yet chosen.

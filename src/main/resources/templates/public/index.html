@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Warehouse space by the zone', 'Find, compare and book verified warehouse space by the zone. AI matching, physical allocation checks and transparent pricing.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('home', true)}"></header>
+
+<main id="main">
+
+  <!-- ============================================================ hero -->
+  <section class="hero">
+    <div class="hero-canvas" id="heroCanvas" aria-hidden="true"></div>
+    <div class="shell">
+      <div class="hero-inner">
+        <p class="eyebrow">Fractional warehouse marketplace</p>
+        <h1>Book the <span class="grad">zone</span>, not the whole shed.</h1>
+        <p class="lede">
+          SlotSpace lists verified warehouses as separately bookable physical zones.
+          Tell it what you store, how much room it takes and when, and it allocates
+          a zone that can actually hold it.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-lg btn-glow" href="/ai-matchmaker">Describe what you need</a>
+          <a class="btn btn-lg btn-ghost" href="/explore">Browse warehouses</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="v nums" data-count="0" th:attr="data-count=${stats.verifiedWarehouses}">0</div>
+            <div class="k">Verified warehouses</div>
+          </div>
+          <div>
+            <div class="v nums" data-count="0" th:attr="data-count=${stats.bookableZones}">0</div>
+            <div class="k">Bookable zones</div>
+          </div>
+          <div>
+            <div class="v nums" data-count="0" data-suffix=" sq ft"
+                 th:attr="data-count=${stats.listedAreaSqft}">0</div>
+            <div class="k">Listed floor area</div>
+          </div>
+          <div>
+            <div class="v nums" data-count="0" th:attr="data-count=${stats.cities}">0</div>
+            <div class="k">Cities</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-hint">Live 3D floor &mdash; drag anywhere to look around</div>
+  </section>
+
+  <!-- ==================================================== the problem -->
+  <section class="section">
+    <div class="shell">
+      <div class="grid grid-2" style="gap:var(--sp-8);align-items:center">
+        <div class="reveal">
+          <p class="eyebrow">Why zones</p>
+          <h2>Spare square feet are not the same as usable space.</h2>
+          <p class="lede">
+            A warehouse with 600 sq ft unbooked cannot necessarily take a 600 sq ft
+            consignment. That area may be split across three bays, two of them out of
+            forklift reach and one holding food-grade stock only.
+          </p>
+          <p>
+            SlotSpace models the floor as physical zones with real dimensions, access
+            paths, height, pallet capacity and permitted goods. Every booking is matched
+            to a zone that passes all of those checks, and the database itself refuses
+            to let two bookings hold the same zone on the same dates.
+          </p>
+          <a class="btn btn-ghost" href="/how-it-works">See how allocation works</a>
+        </div>
+
+        <div class="card reveal" data-delay="1" style="padding:var(--sp-5)">
+          <div class="card-head">
+            <h4 style="margin:0">Allocation check</h4>
+            <span class="badge badge-accent badge-plain">Worked example</span>
+          </div>
+          <table class="data" style="font-size:var(--step--1)">
+            <tbody>
+              <tr><td>Requested</td><td class="num">480 sq ft, 3 months</td></tr>
+              <tr><td>Zone usable area</td><td class="num">520 sq ft</td></tr>
+              <tr><td>With 5% handling clearance</td><td class="num">504 sq ft needed</td></tr>
+              <tr><td>Shorter side vs footprint</td><td class="num">18 ft vs 22.5 ft</td></tr>
+              <tr>
+                <td colspan="2" style="padding-top:var(--sp-4)">
+                  <span class="badge badge-danger">Rejected</span>
+                  <span class="muted" style="margin-left:.5rem">
+                    The zone's floor dimensions cannot hold that footprint
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="muted" style="margin:var(--sp-4) 0 0;font-size:var(--step--2)">
+            Area alone would have accepted this booking. The customer is told exactly
+            which check failed and offered zones that pass.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== three jobs -->
+  <section class="section on-dark" style="background:var(--navy-900)">
+    <div class="shell">
+      <div class="row-between" style="margin-bottom:var(--sp-6)">
+        <div>
+          <p class="eyebrow">What the platform does</p>
+          <h2 style="margin:0">Three jobs, one system.</h2>
+        </div>
+        <a class="btn btn-ghost" href="/explore">Start exploring</a>
+      </div>
+
+      <div class="grid grid-3">
+        <article class="card card-hover reveal" style="background:var(--surface);border-color:var(--border)">
+          <h3>Find</h3>
+          <p class="secondary">
+            Twenty-six filters over location, area, dimensions, budget, dates, goods,
+            facilities and security, every one of them a real query. Or describe the
+            job in a sentence and let the matchmaker read it.
+          </p>
+          <a href="/explore">Browse listings</a>
+        </article>
+        <article class="card card-hover reveal" data-delay="1" style="background:var(--surface);border-color:var(--border)">
+          <h3>Fit</h3>
+          <p class="secondary">
+            The allocation engine checks dimensions, clearance, height, pallet capacity,
+            goods compatibility, access path and the owner's own blackout dates before a
+            zone is ever offered.
+          </p>
+          <a href="/how-it-works">How a zone is chosen</a>
+        </article>
+        <article class="card card-hover reveal" data-delay="2" style="background:var(--surface);border-color:var(--border)">
+          <h3>Hold</h3>
+          <p class="secondary">
+            Approval, payment and confirmation each re-prove availability. A Postgres
+            exclusion constraint makes a double booking impossible, not merely unlikely.
+          </p>
+          <a href="/faq">Booking and payment</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================= featured spaces -->
+  <section class="section" th:if="${not #lists.isEmpty(featured)}">
+    <div class="shell">
+      <div class="row-between" style="margin-bottom:var(--sp-5)">
+        <div>
+          <p class="eyebrow">Verified listings</p>
+          <h2 style="margin:0">Recently verified space</h2>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="/explore">See all</a>
+      </div>
+
+      <div class="grid grid-3">
+        <article class="card card-flush card-hover reveal" th:each="w, it : ${featured}"
+                 th:attr="data-delay=${it.index}">
+          <a th:href="@{'/warehouses/' + ${w.slug}}" style="color:inherit">
+            <div style="aspect-ratio:16/10;background:var(--surface-sunken);position:relative;overflow:hidden">
+              <img th:if="${w.primaryImageUrl}" th:src="${w.primaryImageUrl}" alt=""
+                   style="width:100%;height:100%;object-fit:cover">
+              <div th:unless="${w.primaryImageUrl}"
+                   style="width:100%;height:100%;display:grid;place-items:center;
+                          background:linear-gradient(135deg,var(--navy-800),var(--navy-600))">
+                <span class="mono" style="color:#7C8CA8;font-size:var(--step--2);letter-spacing:.1em"
+                      th:text="${#strings.replace(w.warehouseType,'_',' ')}">GENERAL</span>
+              </div>
+              <span class="badge badge-ok" style="position:absolute;top:.6rem;left:.6rem">Verified</span>
+            </div>
+            <div style="padding:var(--sp-4)">
+              <h4 style="margin:0 0 .25rem" th:text="${w.name}">Name</h4>
+              <p class="muted" style="margin:0 0 .75rem;font-size:var(--step--1)"
+                 th:text="${w.shortLocation()}">City</p>
+              <div class="row" style="gap:var(--sp-3);font-size:var(--step--1)">
+                <span class="nums" th:text="${#numbers.formatInteger(w.usableAreaSqft,0,'COMMA')} + ' sq ft'">0</span>
+                <span class="muted">&middot;</span>
+                <span class="nums" th:text="${w.zoneCount} + ' zones'">0</span>
+                <span class="spacer"></span>
+                <span class="badge badge-neutral badge-plain nums"
+                      th:if="${w.hasRating()}"
+                      th:text="${w.ratingAverage} + ' ★'">4.5 ★</span>
+              </div>
+              <p class="muted nums" style="margin:.6rem 0 0;font-size:var(--step--2)"
+                 th:if="${w.fromPricePerSqftMonth != null}"
+                 th:text="'From ₹' + ${w.fromPricePerSqftMonth} + ' per sq ft a month'">From</p>
+            </div>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== closer -->
+  <section class="section-sm">
+    <div class="shell">
+      <div class="card reveal" style="background:linear-gradient(120deg,var(--navy-900),var(--navy-700));
+                  border:0;padding:var(--sp-7);text-align:center">
+        <h2 style="color:#F2F6FF">Have space standing empty?</h2>
+        <p class="lede" style="margin-inline:auto;color:#AEC0DE">
+          List it as zones, set what each one takes, and keep control of every request.
+          Verification is handled by a person, not an algorithm.
+        </p>
+        <div class="row" style="justify-content:center;margin-top:var(--sp-5)">
+          <a class="btn btn-lg" href="/register?role=OWNER">List your warehouse</a>
+          <a class="btn btn-lg btn-ghost" style="color:#EDF2FB;border-color:rgba(255,255,255,.28)"
+             href="/how-it-works">What owners get</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script type="module" src="/js/three/warehouse-hero.js"></script>
+</body>
+</html>

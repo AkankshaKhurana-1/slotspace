@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="siteFooter" class="site-footer">
+  <div class="shell">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/" style="color:#EDF2FB">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Slot<em>Space</em></span>
+        </a>
+        <p style="margin-top:1rem;max-width:34ch;font-size:var(--step--1)">
+          Warehouse space booked by the zone. Every listing is verified, every
+          allocation is checked against the physical floor.
+        </p>
+      </div>
+      <div>
+        <h5>Platform</h5>
+        <nav>
+          <a href="/explore">Explore warehouses</a>
+          <a href="/ai-matchmaker">AI Matchmaker</a>
+          <a href="/how-it-works">How it works</a>
+          <a href="/pricing">Pricing</a>
+        </nav>
+      </div>
+      <div>
+        <h5>Company</h5>
+        <nav>
+          <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+          <a href="/faq">FAQ</a>
+          <a href="/swagger-ui.html">API docs</a>
+        </nav>
+      </div>
+      <div>
+        <h5>Legal</h5>
+        <nav>
+          <a href="/privacy">Privacy policy</a>
+          <a href="/terms">Terms and conditions</a>
+        </nav>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span th:text="${#temporals.format(#temporals.createNow(),'yyyy')}">2026</span> SlotSpace</span>
+      <span>Payments run in test mode. No live transaction is processed.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

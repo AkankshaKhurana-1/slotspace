@@ -1,0 +1,121 @@
+spring:
+  application:
+    name: slotspace
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: ${SLOTSPACE_DB_URL:jdbc:postgresql://127.0.0.1:5432/slotspace}
+    username: ${SLOTSPACE_DB_USERNAME:slotspace}
+    password: ${SLOTSPACE_DB_PASSWORD:slotspace_dev}
+    hikari:
+      maximum-pool-size: 10
+      pool-name: slotspace-pool
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+  thymeleaf:
+    cache: ${SLOTSPACE_TEMPLATE_CACHE:false}
+
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 40MB
+
+  mail:
+    host: ${SLOTSPACE_MAIL_HOST:}
+    port: ${SLOTSPACE_MAIL_PORT:587}
+    username: ${SLOTSPACE_MAIL_USERNAME:}
+    password: ${SLOTSPACE_MAIL_PASSWORD:}
+
+  ai:
+    openai:
+      api-key: ${SLOTSPACE_AI_API_KEY:not-configured}
+      base-url: ${SLOTSPACE_AI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${SLOTSPACE_AI_MODEL:gpt-4o-mini}
+          temperature: 0.1
+
+server:
+  port: ${PORT:8080}
+  error:
+    whitelabel:
+      enabled: false
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SLOTSPACE_COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    # SMTP is optional: a missing mail server is not a platform outage.
+    mail:
+      enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    dev.slotspace: ${SLOTSPACE_LOG_LEVEL:INFO}
+    org.springframework.security: WARN
+
+slotspace:
+  # Set to true only when a real LLM key is configured. When false the platform
+  # uses the deterministic rule-based extractor and clearly labels results as such.
+  ai:
+    enabled: ${SLOTSPACE_AI_ENABLED:false}
+    request-timeout-seconds: 30
+  # Recommendation scoring weights. Must sum to 1.0; validated at startup.
+  scoring:
+    location-weight: 0.25
+    area-weight: 0.25
+    budget-weight: 0.20
+    goods-weight: 0.15
+    facilities-weight: 0.10
+    rating-weight: 0.05
+  payment:
+    razorpay:
+      enabled: ${SLOTSPACE_RAZORPAY_ENABLED:false}
+      key-id: ${SLOTSPACE_RAZORPAY_KEY_ID:}
+      key-secret: ${SLOTSPACE_RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${SLOTSPACE_RAZORPAY_WEBHOOK_SECRET:}
+      test-mode: true
+  storage:
+    provider: ${SLOTSPACE_STORAGE_PROVIDER:local}
+    local-path: ${SLOTSPACE_STORAGE_PATH:./storage}
+    public-base-url: ${SLOTSPACE_STORAGE_PUBLIC_URL:/media}
+  booking:
+    cancellation-free-hours: 48
+    max-booking-days: 730
+  seed:
+    enabled: ${SLOTSPACE_SEED_ENABLED:true}

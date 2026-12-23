@@ -1,0 +1,430 @@
+package dev.slotspace.service.booking;
+
+import dev.slotspace.config.SlotSpaceProperties;
+import dev.slotspace.domain.Booking;
+import dev.slotspace.domain.BookingStatusHistory;
+import dev.slotspace.domain.User;
+import dev.slotspace.domain.Warehouse;
+import dev.slotspace.domain.WarehouseZone;
+import dev.slotspace.domain.enums.BookingStatus;
+import dev.slotspace.domain.enums.NotificationType;
+import dev.slotspace.repository.*;
+import dev.slotspace.service.AuditService;
+import dev.slotspace.service.NotificationService;
+import dev.slotspace.service.allocation.AllocationRequest;
+import dev.slotspace.service.allocation.SpaceAllocationEngine;
+import dev.slotspace.service.allocation.ZoneAllocation;
+import dev.slotspace.support.AccessDeniedDomainException;
+import dev.slotspace.support.NotFoundException;
+import dev.slotspace.support.References;
+import dev.slotspace.support.ValidationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The booking lifecycle. Every status change goes through
+ * {@link BookingStateMachine}, and availability is proven again at each step
+ * that starts or keeps a hold on a physical zone.
+ */
+@Service
+public class BookingService {
+
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
+
+    private final BookingRepository bookings;
+    private final BookingStatusHistoryRepository history;
+    private final WarehouseRepository warehouses;
+    private final WarehouseZoneRepository zones;
+    private final UserRepository users;
+    private final SpaceAllocationEngine allocation;
+    private final BookingStateMachine stateMachine;
+    private final NotificationService notifications;
+    private final AuditService audit;
+    private final SlotSpaceProperties properties;
+
+    public BookingService(BookingRepository bookings,
+                          BookingStatusHistoryRepository history,
+                          WarehouseRepository warehouses,
+                          WarehouseZoneRepository zones,
+                          UserRepository users,
+                          SpaceAllocationEngine allocation,
+                          BookingStateMachine stateMachine,
+                          NotificationService notifications,
+                          AuditService audit,
+                          SlotSpaceProperties properties) {
+        this.bookings = bookings;
+        this.history = history;
+        this.warehouses = warehouses;
+        this.zones = zones;
+        this.users = users;
+        this.allocation = allocation;
+        this.stateMachine = stateMachine;
+        this.notifications = notifications;
+        this.audit = audit;
+        this.properties = properties;
+    }
+
+    // ------------------------------------------------------------------
+    // Creating a request
+    // ------------------------------------------------------------------
+
+    @Transactional
+    public Booking request(Long customerId, Long zoneId, AllocationRequest request,
+                           String goodsDescription) {
+        validateDates(request.startDate(), request.endDate());
+
+        WarehouseZone zone = zones.findById(zoneId)
+                .orElseThrow(() -> new NotFoundException("Zone", zoneId));
+        Warehouse warehouse = zone.getWarehouse();
+        User customer = users.findById(customerId)
+                .orElseThrow(() -> new NotFoundException("User", customerId));
+
+        if (warehouse.getOwner().getId().equals(customerId)) {
+            throw new ValidationException("You cannot book space in your own warehouse.");
+        }
+
+        // Physical feasibility, re-checked under a row lock.
+        ZoneAllocation verdict = allocation.lockAndVerify(warehouse, zone, request);
+        if (!verdict.feasible()) {
+            throw new ValidationException(verdict.firstReason());
+        }
+
+        Booking booking = new Booking();
+        booking.setReference(References.bookingReference());
+        booking.setCustomer(customer);
+        booking.setWarehouse(warehouse);
+        booking.setZone(zone);
+        booking.setStartDate(request.startDate());
+        booking.setEndDate(request.endDate());
+        booking.setAreaSqft(request.areaSqft());
+        booking.setGoodsDescription(goodsDescription);
+        booking.setStatus(BookingStatus.REQUESTED);
+        booking.setPriceTotal(verdict.estimatedPrice());
+        if (request.goodsCategoryId() != null) {
+            zone.getAllowedGoods().stream()
+                    .filter(g -> g.getId().equals(request.goodsCategoryId()))
+                    .findFirst()
+                    .ifPresent(booking::setGoodsCategory);
+        }
+
+        Booking saved = persist(booking, null, BookingStatus.REQUESTED, customerId,
+                "Request created");
+
+        notifications.notify(warehouse.getOwner(), NotificationType.BOOKING_REQUESTED,
+                "New booking request",
+                "%s asked for %s sq ft in %s from %s to %s."
+                        .formatted(customer.getFullName(), request.areaSqft(),
+                                zone.getName(), request.startDate(), request.endDate()),
+                "/owner/bookings/" + saved.getId());
+
+        audit.record(customerId, "BOOKING_REQUESTED", "Booking", saved.getId(),
+                Map.of("zone", zone.getCode(), "warehouse", warehouse.getSlug()), null);
+        return saved;
+    }
+
+    // ------------------------------------------------------------------
+    // Owner decisions
+    // ------------------------------------------------------------------
+
+    @Transactional
+    public Booking approve(Long bookingId, Long ownerId, String note) {
+        Booking booking = loadForOwner(bookingId, ownerId);
+        stateMachine.assertTransition(booking.getStatus(), BookingStatus.OWNER_APPROVED);
+
+        // Approval is the first status that holds the zone, so availability is
+        // proven again here rather than trusted from request time.
+        AllocationRequest request = toRequest(booking);
+        ZoneAllocation verdict = allocation.lockAndVerify(
+                booking.getWarehouse(), booking.getZone(), request);
+        if (!verdict.feasible()) {
+            throw new ValidationException(
+                    "This zone can no longer take the booking: " + verdict.firstReason());
+        }
+
+        booking.setOwnerDecisionAt(Instant.now());
+        booking.setOwnerDecisionNote(note);
+        Booking saved = transition(booking, BookingStatus.OWNER_APPROVED, ownerId, note);
+
+        notifications.notify(booking.getCustomer(), NotificationType.BOOKING_APPROVED,
+                "Booking approved",
+                "The owner approved %s. Complete payment to confirm the space."
+                        .formatted(booking.getReference()),
+                "/bookings/" + booking.getId());
+        audit.record(ownerId, "BOOKING_APPROVED", "Booking", bookingId);
+        return saved;
+    }
+
+    @Transactional
+    public Booking reject(Long bookingId, Long ownerId, String reason) {
+        Booking booking = loadForOwner(bookingId, ownerId);
+        stateMachine.assertTransition(booking.getStatus(), BookingStatus.REJECTED);
+        booking.setOwnerDecisionAt(Instant.now());
+        booking.setOwnerDecisionNote(reason);
+        Booking saved = transition(booking, BookingStatus.REJECTED, ownerId, reason);
+
+        notifications.notify(booking.getCustomer(), NotificationType.BOOKING_REJECTED,
+                "Booking not accepted",
+                "The owner could not accept %s.%s".formatted(booking.getReference(),
+                        reason == null || reason.isBlank() ? "" : " Reason: " + reason),
+                "/bookings/" + booking.getId());
+        audit.record(ownerId, "BOOKING_REJECTED", "Booking", bookingId);
+        return saved;
+    }
+
+    // ------------------------------------------------------------------
+    // Payment steps
+    // ------------------------------------------------------------------
+
+    @Transactional
+    public Booking moveToPayment(Long bookingId, Long customerId) {
+        Booking booking = loadForCustomer(bookingId, customerId);
+        stateMachine.assertTransition(booking.getStatus(), BookingStatus.PAYMENT_PENDING);
+        return transition(booking, BookingStatus.PAYMENT_PENDING, customerId, "Payment started");
+    }
+
+    /**
+     * Called only after the server verified the provider's signature.
+     * Availability is proven one last time before the space is committed.
+     */
+    @Transactional
+    public Booking confirmAfterPayment(Long bookingId, Long actorId) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking", bookingId));
+        stateMachine.assertTransition(booking.getStatus(), BookingStatus.CONFIRMED);
+
+        ZoneAllocation verdict = allocation.lockAndVerify(
+                booking.getWarehouse(), booking.getZone(), toRequest(booking));
+        if (!verdict.feasible() && !onlyHeldByItself(booking)) {
+            throw new ValidationException(
+                    "The zone is no longer available: " + verdict.firstReason());
+        }
+
+        booking.setConfirmedAt(Instant.now());
+        Booking saved = transition(booking, BookingStatus.CONFIRMED, actorId, "Payment verified");
+
+        notifications.notify(booking.getCustomer(), NotificationType.BOOKING_CONFIRMED,
+                "Booking confirmed",
+                "%s is confirmed for %s to %s."
+                        .formatted(booking.getReference(), booking.getStartDate(), booking.getEndDate()),
+                "/bookings/" + booking.getId());
+        notifications.notify(booking.getWarehouse().getOwner(), NotificationType.BOOKING_CONFIRMED,
+                "Booking confirmed",
+                "%s is confirmed and the zone is now held."
+                        .formatted(booking.getReference()),
+                "/owner/bookings/" + booking.getId());
+        audit.record(actorId, "BOOKING_CONFIRMED", "Booking", bookingId);
+        return saved;
+    }
+
+    // ------------------------------------------------------------------
+    // Cancellation and completion
+    // ------------------------------------------------------------------
+
+    @Transactional
+    public Booking cancel(Long bookingId, Long actorId, String reason) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking", bookingId));
+
+        boolean isCustomer = booking.getCustomer().getId().equals(actorId);
+        boolean isOwner = booking.getWarehouse().getOwner().getId().equals(actorId);
+        if (!isCustomer && !isOwner && !isAdmin(actorId)) {
+            throw new AccessDeniedDomainException("You cannot cancel this booking.");
+        }
+        if (!booking.isCancellable()) {
+            throw new ValidationException("A %s booking cannot be cancelled."
+                    .formatted(booking.getStatus().name().toLowerCase().replace('_', ' ')));
+        }
+
+        // A confirmed, paid booking goes to refund review rather than straight out.
+        BookingStatus target = booking.getStatus() == BookingStatus.CONFIRMED
+                ? BookingStatus.REFUND_PENDING
+                : BookingStatus.CANCELLED;
+
+        stateMachine.assertTransition(booking.getStatus(), target);
+        booking.setCancelledAt(Instant.now());
+        booking.setCancellationReason(reason);
+        Booking saved = transition(booking, target, actorId, reason);
+
+        User other = isCustomer ? booking.getWarehouse().getOwner() : booking.getCustomer();
+        notifications.notify(other, NotificationType.BOOKING_CANCELLED,
+                "Booking cancelled",
+                "%s was cancelled.%s".formatted(booking.getReference(),
+                        reason == null || reason.isBlank() ? "" : " Reason: " + reason),
+                "/bookings/" + booking.getId());
+        audit.record(actorId, "BOOKING_CANCELLED", "Booking", bookingId,
+                Map.of("target", target.name()), null);
+        return saved;
+    }
+
+    /** Free cancellation window, measured from now to the start of the stay. */
+    public boolean isWithinFreeCancellation(Booking booking) {
+        long hours = java.time.Duration.between(Instant.now(),
+                booking.getStartDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant()).toHours();
+        return hours >= properties.getBooking().getCancellationFreeHours();
+    }
+
+    @Transactional
+    public int completeFinishedStays() {
+        List<Booking> due = bookings.findDueForCompletion(LocalDate.now());
+        for (Booking booking : due) {
+            try {
+                booking.setCompletedAt(Instant.now());
+                transition(booking, BookingStatus.COMPLETED, null, "Stay finished");
+                notifications.notify(booking.getCustomer(), NotificationType.BOOKING_COMPLETED,
+                        "Stay complete",
+                        "%s has ended. You can now review the warehouse."
+                                .formatted(booking.getReference()),
+                        "/bookings/" + booking.getId());
+            } catch (RuntimeException e) {
+                log.warn("Could not complete booking {}", booking.getId(), e);
+            }
+        }
+        return due.size();
+    }
+
+    // ------------------------------------------------------------------
+    // Reads
+    // ------------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public Booking get(Long bookingId, Long actorId) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking", bookingId));
+        boolean permitted = booking.getCustomer().getId().equals(actorId)
+                || booking.getWarehouse().getOwner().getId().equals(actorId)
+                || isAdmin(actorId);
+        if (!permitted) {
+            throw new AccessDeniedDomainException("You cannot view this booking.");
+        }
+        return booking;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Booking> forCustomer(Long customerId, Pageable pageable) {
+        return bookings.findByCustomerIdOrderByCreatedAtDesc(customerId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Booking> forOwner(Long ownerId, Pageable pageable) {
+        return bookings.findByWarehouseOwnerIdOrderByCreatedAtDesc(ownerId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingStatusHistory> timeline(Long bookingId) {
+        return history.findByBookingIdOrderByCreatedAtAsc(bookingId);
+    }
+
+    // ------------------------------------------------------------------
+    // Internals
+    // ------------------------------------------------------------------
+
+    private Booking transition(Booking booking, BookingStatus to, Long actorId, String note) {
+        BookingStatus from = booking.getStatus();
+        stateMachine.assertTransition(from, to);
+        booking.setStatus(to);
+        return persist(booking, from, to, actorId, note);
+    }
+
+    private Booking persist(Booking booking, BookingStatus from, BookingStatus to,
+                            Long actorId, String note) {
+        Booking saved;
+        try {
+            saved = bookings.saveAndFlush(booking);
+        } catch (DataIntegrityViolationException e) {
+            // The exclusion constraint fired: another request won the zone first.
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("excl_zone_overlap")) {
+                throw new ValidationException(
+                        "Another booking took this zone for those dates a moment ago. "
+                        + "Please choose different dates or another zone.");
+            }
+            throw e;
+        }
+        BookingStatusHistory entry = new BookingStatusHistory();
+        entry.setBooking(saved);
+        entry.setFromStatus(from);
+        entry.setToStatus(to);
+        entry.setNote(note);
+        if (actorId != null) {
+            users.findById(actorId).ifPresent(entry::setActor);
+        }
+        history.save(entry);
+        return saved;
+    }
+
+    private boolean onlyHeldByItself(Booking booking) {
+        List<Booking> conflicts = bookings.findConflictingForZones(
+                List.of(booking.getZone().getId()), booking.getStartDate(), booking.getEndDate(),
+                BookingStatus.HOLDING_STATUSES);
+        return conflicts.stream().allMatch(b -> b.getId().equals(booking.getId()));
+    }
+
+    private AllocationRequest toRequest(Booking booking) {
+        return new AllocationRequest(
+                booking.getAreaSqft(),
+                booking.getStartDate(),
+                booking.getEndDate(),
+                booking.getGoodsCategory() == null ? null : booking.getGoodsCategory().getId(),
+                null,
+                Set.of(),
+                false,
+                null);
+    }
+
+    private Booking loadForOwner(Long bookingId, Long ownerId) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking", bookingId));
+        if (!booking.getWarehouse().getOwner().getId().equals(ownerId) && !isAdmin(ownerId)) {
+            throw new AccessDeniedDomainException("This booking belongs to another owner.");
+        }
+        return booking;
+    }
+
+    private Booking loadForCustomer(Long bookingId, Long customerId) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking", bookingId));
+        if (!booking.getCustomer().getId().equals(customerId) && !isAdmin(customerId)) {
+            throw new AccessDeniedDomainException("This booking belongs to another customer.");
+        }
+        return booking;
+    }
+
+    private boolean isAdmin(Long userId) {
+        return userId != null && users.findById(userId)
+                .map(u -> u.getRole() == dev.slotspace.domain.enums.Role.ADMIN)
+                .orElse(false);
+    }
+
+    private void validateDates(LocalDate start, LocalDate end) {
+        if (start == null || end == null) {
+            throw new ValidationException("Both a start and an end date are needed.");
+        }
+        if (end.isBefore(start)) {
+            throw new ValidationException("The end date cannot be before the start date.");
+        }
+        if (start.isBefore(LocalDate.now())) {
+            throw new ValidationException("The start date cannot be in the past.");
+        }
+        long days = java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1;
+        if (days > properties.getBooking().getMaxBookingDays()) {
+            throw new ValidationException("A booking cannot run longer than %d days."
+                    .formatted(properties.getBooking().getMaxBookingDays()));
+        }
+    }
+
+    public BigDecimal quote(WarehouseZone zone, BigDecimal area, LocalDate start, LocalDate end) {
+        long days = java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1;
+        return allocation.price(zone, area, days);
+    }
+}
