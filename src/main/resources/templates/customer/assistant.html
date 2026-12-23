@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Storage assistant', 'Ask about warehouses, prices, free dates and how SlotSpace works.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/assistant.css">
+</head>
+<body>
+<a class="skip-link" href="#q">Skip to the question box</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell assistant">
+  <div th:replace="~{fragments/header :: flash}"></div>
+
+  <div class="row-between as-head">
+    <h1>Storage assistant</h1>
+    <form th:action="@{/assistant/clear}" method="post" id="clear" th:attr="hidden=${turns.isEmpty()} ? 'hidden' : null">
+      <button class="btn btn-ghost btn-sm" type="submit">Clear conversation</button>
+    </form>
+  </div>
+  <p class="as-mode" th:if="${live}">A language model works out what you are asking. The answers come from SlotSpace's own listings and help pages.</p>
+  <p class="as-mode" th:unless="${live}"><strong>No AI model is connected.</strong> Questions are matched by keywords, so simple wording works best. The answers come from SlotSpace's own listings and help pages.</p>
+
+  <div class="as-log" id="log" role="log" aria-live="polite" aria-label="Conversation">
+    <th:block th:each="turn, i : ${turns}">
+      <a id="latest" th:if="${i.last}"></a>
+      <th:block th:with="t=${turn}">
+        <article class="as-turn" th:fragment="turn">
+          <p class="as-q"><span class="visually-hidden">You asked: </span><span th:text="${t.question()}">Question</span></p>
+          <div class="as-a">
+            <section th:each="s : ${t.sections()}">
+              <h2 th:text="${s.heading()}">Heading</h2>
+              <p th:each="p : ${s.text()}" th:text="${p}">Text</p>
+              <ul class="as-cards" th:if="${!s.cards().isEmpty()}">
+                <li th:each="c : ${s.cards()}">
+                  <a class="as-title" th:if="${c.href()}" th:href="@{${c.href()}}" th:text="${c.title()}">Name</a>
+                  <strong class="as-title" th:unless="${c.href()}" th:text="${c.title()}">Name</strong>
+                  <span class="muted" th:text="${c.subtitle()}">Place</span>
+                  <p th:each="l : ${c.lines()}" th:text="${l}">Line</p>
+                  <p class="as-warn" th:if="${!c.warnings().isEmpty()}" th:text="'Note: ' + ${#strings.listJoin(c.warnings(), ' ')}">Note</p>
+                </li>
+              </ul>
+              <div class="table-wrap" th:if="${s.table()}" tabindex="0" role="region" aria-label="Comparison">
+                <table class="data">
+                  <thead><tr><th scope="col" th:each="h : ${s.table().head()}" th:text="${h}">Name</th></tr></thead>
+                  <tbody><tr th:each="r : ${s.table().rows()}">
+                    <th:block th:each="v, k : ${r}"><th scope="row" th:if="${k.first}" th:text="${v}">Row</th><td th:unless="${k.first}" th:text="${v}">Value</td></th:block>
+                  </tr></tbody>
+                </table>
+              </div>
+              <p class="as-links" th:if="${!s.links().isEmpty()}"><a th:each="l : ${s.links()}" th:href="@{${l.href()}}" th:text="${l.label()}">Link</a></p>
+            </section>
+            <p class="as-foot"><span th:text="'Checked at ' + ${#temporals.format(t.at(), 'h:mm a, d MMM')}">Checked</span>
+              <span th:title="${t.understoodBy().explanation()}" th:text="${t.understoodBy().name() == 'LANGUAGE_MODEL' ? 'Question read by AI' : t.understoodBy().name() == 'RULE_BASED' ? 'Question matched by keywords' : 'AI did not respond, so matched by keywords'}">How</span></p>
+          </div>
+          <div class="as-next" th:if="${!t.next().isEmpty()}">
+            <button class="chip" type="submit" form="ask-chip" name="q" th:each="n : ${t.next()}" th:value="${n}" th:text="${n}">Next</button>
+          </div>
+        </article>
+      </th:block>
+    </th:block>
+  </div>
+
+  <div class="as-start" th:if="${turns.isEmpty()}" id="start">
+    <p th:if="${subject}">Ask anything about <strong th:text="${subject.name()}">this warehouse</strong>.</p>
+    <div class="as-next">
+      <th:block th:if="${subject}">
+        <button class="chip" type="submit" form="ask-chip" name="q" value="What facilities does it have?">What facilities does it have?</button>
+        <button class="chip" type="submit" form="ask-chip" name="q" value="Which zones are free there?">Which zones are free there?</button>
+        <button class="chip" type="submit" form="ask-chip" name="q" value="What does it cost?">What does it cost?</button>
+      </th:block>
+      <th:block th:unless="${subject}">
+        <button class="chip" type="submit" form="ask-chip" name="q" th:each="n : ${starters}" th:value="${n}" th:text="${n}">Starter</button>
+      </th:block>
+    </div>
+  </div>
+
+  <p class="as-wait" id="wait" role="status" hidden>Looking that up…</p>
+  <div id="trouble" role="alert"><p class="alert alert-danger" th:fragment="problem" th:if="${problem}" th:text="${problem}">Problem</p></div>
+
+  <form id="ask-chip" th:action="@{/assistant}" method="post"></form>
+  <form id="ask" class="as-ask" th:action="@{/assistant}" method="post">
+    <label for="q" class="visually-hidden">Your question</label>
+    <textarea class="input" id="q" name="q" rows="1" required th:maxlength="${longest}" placeholder="Ask a question"></textarea>
+    <button class="btn" type="submit">Ask</button>
+  </form>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/js/assistant.js"></script>
+</body>
+</html>

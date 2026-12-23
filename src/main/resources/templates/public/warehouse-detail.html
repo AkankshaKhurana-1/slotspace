@@ -47,6 +47,8 @@
       </div>
     </div>
 
+    <p th:if="${me != null and me.role.name() == 'CUSTOMER' and w.verified}"><a th:href="@{/assistant(about=${w.slug})}">Ask the assistant about this warehouse</a></p>
+
     <!-- gallery -->
     <section class="gallery" th:if="${w.hasImages()}">
       <img th:each="p, i : ${w.photos}" th:src="${p.url()}" loading="lazy"

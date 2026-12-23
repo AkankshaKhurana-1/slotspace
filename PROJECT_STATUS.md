@@ -140,7 +140,7 @@ into `@ModelAttribute` objects, so a path variable named `id` was landing in
 | Concurrency: row lock + DB constraint | Done | `lockConflicting` pessimistic write lock; constraint violation mapped to a readable message |
 | Booking web pages | Done | Request, list and detail pages for both sides (Phase 3b) |
 
-## Phase 6 — AI · **Partial**
+## Phase 6 — AI · **Built, waiting for a real model to try**
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -149,7 +149,17 @@ into `@ModelAttribute` objects, so a path variable named `id` was landing in
 | Scoring engine | Done | 12 unit tests; removing the eligibility filter makes two of them fail |
 | Matchmaker page and correction form | Done | Driven in a browser at desktop and phone widths, no console errors |
 | Handoff to a booking request | Done | Zone, area and dates carry over; both pages quote the same total |
-| Storage assistant | **Not started** | |
+| Storage assistant (`/assistant`) | Done, **not tried with a real model** | Recommends, compares, answers on goods, facilities, free dates, prices, the customer's own bookings and policy. 53 browser checks, with no model and with a stand-in that lies, breaks and hangs |
+
+**A model never writes an answer.** It may only pick a topic, listed warehouses
+and help articles from closed lists; Java then looks the facts up and writes the
+reply. That is the safeguard against invented prices, dates and policies. The
+cost is that replies are plain rather than chatty. With no model, keywords do the
+picking, and every reply says which it was.
+
+**One source for policy.** `help/articles.yml` feeds both the FAQ page and the
+assistant, with hours and limits filled in from the running settings. Edit it
+there. Conversations live in the session and are not stored.
 
 **Climate control now belongs to the zone (migration V3).** It was recorded per
 building, so frozen goods could be offered an ambient hall in a cold store, by
@@ -227,7 +237,7 @@ such. "Collected" is what customers paid, not what the platform earned.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 131 unit tests pass (`mvn test`).
+- 167 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -239,7 +249,7 @@ such. "Collected" is what customers paid, not what the platform earned.
 
 ## Known gaps and limitations
 
-- The storage assistant, payouts, user management and owner charts are not built yet; see the phase tables above.
+- Payouts, the comparison page, user management and owner charts are not built yet; see the phase tables above.
 - Times are shown in Indian time for everyone.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys have been available, so payments have only met a stand-in. Nothing is simulated in the application itself.

@@ -304,7 +304,7 @@ public class BookingService {
     /** Free cancellation window, measured from now to the start of the stay. */
     public boolean isWithinFreeCancellation(Booking booking) {
         long hours = java.time.Duration.between(Instant.now(),
-                booking.getStartDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant()).toHours();
+                booking.getStartDate().atStartOfDay(INDIA).toInstant()).toHours();
         return hours >= properties.getBooking().getCancellationFreeHours();
     }
 

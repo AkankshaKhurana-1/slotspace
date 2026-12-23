@@ -1,0 +1,211 @@
+# The approved answers. The FAQ page and the storage assistant both read this
+# file, so they cannot say different things. {freeHours}, {payHours}, {maxDays},
+# {disputeDays} and {paymentNotice} are filled in from the running settings.
+# "ask" is only for matching by keywords when no language model is connected.
+# An article with no "group" is known to the assistant but not shown on the FAQ.
+- id: what-am-i-booking
+  group: Booking
+  question: What exactly am I booking?
+  answer: >-
+    A named zone inside a warehouse, for a date range, at an agreed area. Not a
+    share of the building. The zone has published dimensions, height, capacity,
+    access and permitted goods.
+  ask: [what am i booking, what exactly am i, whole warehouse, whole building, entire warehouse]
+- id: fractional-storage
+  group: Booking
+  question: How does fractional storage work?
+  answer: >-
+    An owner divides a warehouse into separate, measured zones, and you rent only
+    the zone you need, for the dates you need it. You can book less than the
+    whole zone and pay for the area you book. While your booking holds the zone,
+    nobody else can book it for those dates.
+  link: /how-it-works
+  linkLabel: How it works
+  ask: [fractional, shared storage, share a warehouse, part of a warehouse, how does slotspace work, how does it work, how does this work, what is slotspace, what is a zone, zones work]
+- id: how-to-book
+  group: Booking
+  question: How do I book a warehouse?
+  answer: >-
+    Open a listing, choose a zone, and enter your dates, area and goods to see
+    the price. Send the request and the owner accepts or declines it. Once it is
+    accepted the zone is held for you, and you pay from the booking page to
+    confirm. The booking page shows the deadline for paying, normally {payHours}
+    hours after the owner accepts. If it passes, the booking lapses.
+  link: /explore
+  linkLabel: Explore warehouses
+  ask: [how do i book, how to book, how can i book, book a warehouse, booking process, make a booking, steps to book, reserve a, how do i reserve, how long do i have to pay, deadline for paying, pay by when]
+- id: space-not-offered
+  group: Booking
+  question: Why was a warehouse with enough free space not offered to me?
+  answer: >-
+    Because free area is not the same as a usable zone. The remaining space may
+    be split across bays that are each too small, too narrow, out of forklift
+    reach, or committed to a goods category yours conflicts with. The listing
+    page tells you which check failed for each zone.
+  ask: [not offered to me, why was a warehouse, why is it not offered, enough free space]
+- id: double-booking
+  group: Booking
+  question: Can two customers book the same zone?
+  answer: >-
+    Several customers can request it; the owner chooses one. From the moment the
+    owner approves, the zone is held and no other booking can take those dates.
+    This is enforced by a database constraint, not by application logic alone.
+  ask: [two customers, same zone, double book, double booking, someone else book, booked twice]
+- id: price-formula
+  group: Booking
+  question: How is the price worked out?
+  answer: >-
+    The owner sets a rate per square foot per month for each zone. The total is
+    that rate divided by 30, times the area you book, times the number of days
+    inclusive. The quote is shown before you send the request.
+  link: /pricing
+  linkLabel: Pricing
+  ask: [price worked out, price calculated, calculate the price, how is the price, how are prices, how does pricing work, who sets the price, pricing work]
+- id: platform-fees
+  question: What does SlotSpace charge?
+  answer: >-
+    Customers pay nothing to search, use the matchmaker or this assistant, or
+    send booking requests. You pay the owner's rate for the space you book.
+    Owners list for free. A commission on confirmed bookings is planned, but its
+    rate has not been set.
+  link: /pricing
+  linkLabel: Pricing
+  ask: [slotspace charge, platform fee, booking fee, service fee, hidden fee, hidden charges, commission, is it free to use, free to use, extra charges]
+- id: cancellation
+  group: Booking
+  question: What is the cancellation policy?
+  answer: >-
+    A request, or a booking you have not paid for, can be cancelled without
+    charge. If you have paid and cancel at least {freeHours} hours before the
+    first day begins, all of it is refunded. If you cancel later than that, an
+    administrator decides how much is returned. If the owner cancels a paid
+    booking, all of it is refunded. You cancel from the booking page.
+  link: /terms
+  linkLabel: Terms of use
+  ask: [cancel, cancellation, cancelling, canceling, cancelled, refund, refunds, refunded, money back, change my mind]
+- id: change-dates
+  question: Can I change or extend a booking?
+  answer: >-
+    A booking's dates and area cannot be edited after the request is sent. To
+    change them, cancel and send a new request. To stay longer, request the same
+    zone for the dates that follow, if it is still free.
+  link: /bookings
+  linkLabel: Your bookings
+  ask: [change my booking, change the dates, change dates, extend, extension, stay longer, modify my booking, edit my booking, reschedule]
+- id: stay-length
+  question: Is there a minimum or maximum stay?
+  answer: >-
+    Each zone has its own minimum stay, set by the owner and shown on the
+    listing. A single booking can last up to {maxDays} days.
+  ask: [minimum stay, maximum stay, minimum period, minimum booking, shortest stay, longest, how long can i, minimum duration]
+- id: verification-time
+  group: Listing
+  question: How long does verification take?
+  answer: >-
+    A person reviews each submission. You will be notified when it is approved,
+    rejected, or when corrections are needed. Until then the listing is not
+    discoverable.
+  ask: [verification take, how long does verification]
+- id: list-warehouse
+  group: Listing
+  question: Do I have to let the whole warehouse?
+  answer: >-
+    No. That is the point of the platform. Divide the floor into whichever zones
+    you are willing to let separately, and keep the rest for yourself. You can
+    mark zones inactive or set blackout dates at any time.
+  ask: [let the whole, let my warehouse, list my warehouse, rent out my, become an owner, i own a warehouse]
+- id: accept-every-request
+  group: Listing
+  question: Do I have to accept every request?
+  answer: >-
+    No. Every request comes to you with the customer, dates, area and goods. You
+    accept or decline each one.
+  ask: [accept every request, decline a request]
+- id: verified-meaning
+  group: Trust and payments
+  question: What does "verified" mean?
+  answer: >-
+    An administrator has reviewed the owner's documents and photographs for that
+    listing. Automated checks flag suspicious or duplicated images for that
+    person to look at; they do not by themselves establish that a property is
+    genuine. It is not an inspection, a survey, or a guarantee of condition or
+    safety.
+  ask: [verified, verification, genuine, trustworthy, is it safe, scam, fake listing, inspected]
+- id: how-to-pay
+  question: How do I pay?
+  answer: >-
+    From the booking page, once the owner has accepted your request. Payments go
+    through Razorpay, and your card details never reach SlotSpace.
+    {paymentNotice}
+  link: /payments
+  linkLabel: Your payments
+  ask: [how do i pay, how to pay, payment method, payment methods, pay by card, upi, razorpay, credit card, debit card, pay online]
+- id: escrow
+  group: Trust and payments
+  question: Is my money held in escrow?
+  answer: >-
+    No. Payments go through a payment gateway. SlotSpace does not operate a
+    regulated escrow account and does not claim to.
+  ask: [escrow, hold my money, money held]
+- id: who-reviews
+  group: Trust and payments
+  question: Who can leave a review?
+  answer: >-
+    Only a customer whose booking has been completed, and only once per booking.
+    The owner can answer a review but cannot take it down.
+  ask: [leave a review, write a review, who can review, reviews real]
+- id: problem
+  group: Trust and payments
+  question: What if something goes wrong?
+  answer: >-
+    Open the booking and choose "Report a problem", up to {disputeDays} days
+    after the stay ends. The other side can answer, and an administrator reads
+    both and decides.
+  link: /bookings
+  linkLabel: Your bookings
+  ask: [goes wrong, went wrong, dispute, complaint, complain, report a problem, damaged, damage, stolen, theft, lost goods]
+- id: insurance
+  group: Trust and payments
+  question: Are my goods insured?
+  answer: >-
+    Not by SlotSpace. SlotSpace does not insure stored goods, does not take
+    custody of them, and is not liable for loss or damage to them. It does not
+    record what cover an owner has either, so ask the owner, and consider
+    insuring your goods yourself.
+  link: /terms
+  linkLabel: Terms of use
+  ask: [insurance, insured, insure, liability, liable]
+- id: address
+  group: Trust and payments
+  question: When do I see the exact address?
+  answer: >-
+    Once you have a confirmed booking there. Before that, a listing shows the
+    locality and an approximate position on the map.
+  ask: [address, exact location, where exactly, directions to]
+- id: contact-owner
+  question: Can I speak to the owner or visit first?
+  answer: >-
+    SlotSpace has no messaging with owners and does not arrange visits. If you
+    need something the listing does not say, send us a message and an
+    administrator will read it.
+  link: /contact
+  linkLabel: Contact us
+  ask: [speak to the owner, talk to the owner, contact the owner, message the owner, owner s phone, owner s number, phone number, call the owner, visit, site visit, inspect]
+- id: documents-public
+  group: Trust and payments
+  question: Are my documents public?
+  answer: >-
+    No. Verification documents are visible only to you and to administrators, and
+    are never served from the public media path.
+  ask: [documents public, my documents, who can see my documents]
+- id: assistant-itself
+  question: What does this assistant do with my questions?
+  answer: >-
+    It keeps this conversation until you clear it or sign out, and does not save
+    it to your account. If a language model is connected, your questions and the
+    names of listed warehouses are sent to that provider to work out what you are
+    asking. Every answer is then put together from SlotSpace's own records and
+    help pages, never written by the model.
+  link: /privacy
+  linkLabel: Privacy policy
+  ask: [this assistant, are you a robot, are you human, are you ai, are you a bot, my questions, this conversation, who are you, what can you do, what can i ask]

@@ -54,7 +54,7 @@ public record ExtractedRequirement(
 
         /** Things still missing that would sharpen the match. */
         List<String> unknowns
-) {
+) implements java.io.Serializable {
 
     public ExtractedRequirement {
         goodsCodes = ordered(goodsCodes);
@@ -127,6 +127,34 @@ public record ExtractedRequirement(
         return hasDates()
                 ? java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1
                 : 0;
+    }
+
+    /**
+     * This request on top of an earlier one: whatever was said now wins, and
+     * whatever was not is carried over. New goods bring their own needs, so the
+     * earlier goods' climate and hazard needs go with them.
+     */
+    public ExtractedRequirement refining(ExtractedRequirement earlier) {
+        if (earlier == null) {
+            return this;
+        }
+        boolean sameGoods = goodsCodes.isEmpty();
+        boolean sameDates = startDate == null && endDate == null;
+        Set<String> facilities = new LinkedHashSet<>(earlier.facilityCodes);
+        facilities.addAll(facilityCodes);
+        return new ExtractedRequirement(originalText, source,
+                city != null ? city : earlier.city,
+                areaSqft != null ? areaSqft : earlier.areaSqft,
+                sameDates ? earlier.startDate : startDate, sameDates ? earlier.endDate : endDate,
+                monthlyBudget != null ? monthlyBudget : earlier.monthlyBudget,
+                sameGoods ? earlier.goodsCodes : goodsCodes, facilities,
+                minHeightFt != null ? minHeightFt : earlier.minHeightFt,
+                palletCount != null ? palletCount : earlier.palletCount,
+                temperatureControlled != null || !sameGoods ? temperatureControlled : earlier.temperatureControlled,
+                humidityControlled != null || !sameGoods ? humidityControlled : earlier.humidityControlled,
+                hazardous != null || !sameGoods ? hazardous : earlier.hazardous,
+                needsForklift != null ? needsForklift : earlier.needsForklift,
+                assumptions, unknowns);
     }
 
     /** A copy with the source replaced, used when a live call falls back. */

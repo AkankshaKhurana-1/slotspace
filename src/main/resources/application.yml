@@ -103,6 +103,8 @@ springdoc:
 logging:
   level:
     dev.slotspace: ${SLOTSPACE_LOG_LEVEL:INFO}
+    # It logs a model's whole reply when it cannot be read, which may repeat what a customer typed.
+    org.springframework.ai.converter: "OFF"
     org.springframework.security: WARN
 
 slotspace:
@@ -110,7 +112,7 @@ slotspace:
   # uses the deterministic rule-based extractor and clearly labels results as such.
   ai:
     enabled: ${SLOTSPACE_AI_ENABLED:false}
-    request-timeout-seconds: 30
+    request-timeout-seconds: ${SLOTSPACE_AI_TIMEOUT_SECONDS:20}
   # Recommendation scoring weights. Must sum to 1.0; validated at startup.
   scoring:
     location-weight: 0.25

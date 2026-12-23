@@ -61,6 +61,11 @@ public class RequirementExtractionService {
         return rules.extract(text, vocabulary);
     }
 
+    /** By local rules whatever is configured, for a caller that already knows the model is down. */
+    public ExtractedRequirement extractLocally(String text) {
+        return rules.extract(text, vocabulary());
+    }
+
     /** True when a language model is configured and will be used. */
     public boolean isModelConfigured() {
         return llm.isAvailable();

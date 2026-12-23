@@ -13,6 +13,7 @@ import dev.slotspace.domain.enums.UserStatus;
 import dev.slotspace.service.NotificationService;
 import dev.slotspace.service.PlatformStatsService;
 import dev.slotspace.service.WarehouseCardAssembler;
+import dev.slotspace.service.assistant.HelpLibrary;
 import dev.slotspace.security.CurrentUser;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -41,6 +42,7 @@ public class PublicController {
     private final WarehouseCardAssembler cards;
     private final UserRepository users;
     private final NotificationService notifications;
+    private final HelpLibrary help;
 
     public PublicController(PlatformStatsService stats,
                             WarehouseRepository warehouses,
@@ -48,7 +50,8 @@ public class PublicController {
                             FacilityRepository facilities,
                             WarehouseCardAssembler cards,
                             UserRepository users,
-                            NotificationService notifications) {
+                            NotificationService notifications,
+                            HelpLibrary help) {
         this.stats = stats;
         this.warehouses = warehouses;
         this.goodsCategories = goodsCategories;
@@ -56,6 +59,7 @@ public class PublicController {
         this.cards = cards;
         this.users = users;
         this.notifications = notifications;
+        this.help = help;
     }
 
     @GetMapping("/")
@@ -91,7 +95,8 @@ public class PublicController {
     }
 
     @GetMapping("/faq")
-    public String faq() {
+    public String faq(Model model) {
+        model.addAttribute("groups", help.byGroup());
         return "public/faq";
     }
 
