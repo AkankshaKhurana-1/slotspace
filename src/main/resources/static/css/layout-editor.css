@@ -42,3 +42,4 @@
 .plan-legend .swatch.is-held      { background: #E05260; }
 .plan-legend .swatch.is-pending   { background: #F0A62E; }
 .plan-legend .swatch.is-inactive  { background: #44536B; }
+.editor-grid > * { min-width: 0; }

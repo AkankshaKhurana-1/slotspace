@@ -129,6 +129,18 @@ into `@ModelAttribute` objects, so a path variable named `id` was landing in
 `ZoneForm.id` and every zone POST was read as an edit of a non-existent zone
 (`Zone 5 was not found`). The path variable is now `warehouseId`.
 
+## Phase 3d — Availability, pausing and the booking list · **Done**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Closing dates | Done | One zone or all, up to 24 months ahead, with a private reason. All or nothing: a booking in the way is named. Takes the same zone lock as accepting a request; 12 simultaneous attempts never let both through |
+| Availability calendar | Done | A month of zones by day, for the owner and on the public listing. Visitors see booked, requested or closed, never who or why |
+| Pause and put back on sale | Done | No second review if nothing verified has changed; a change while paused needs one. Bookings stand |
+| Delete a listing | Done | Only if it was never booked and no administrator closed it. Its files go too |
+| Booking list | Done | Search, warehouse, and a count beside each group of statuses, for owners and customers |
+| Messages with an answer | Done | Optional when accepting or declining |
+| Address after a listing comes off sale | Done | A customer with a confirmed booking keeps the page, marked as not on sale |
+
 ## Phase 4 — Customer marketplace · **Partial**
 
 | Item | Status | Evidence |

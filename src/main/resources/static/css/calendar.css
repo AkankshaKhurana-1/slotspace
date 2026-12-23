@@ -1,0 +1,23 @@
+/* Zones by day. A letter in each cell says the same as its colour. */
+.cal { min-width: 0; }
+.cal-top { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.cal-top h3 { margin: 0; font-size: var(--step-0); min-width: 10rem; text-align: center; }
+.cal-scroll { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.cal table { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: var(--step--2); font-variant-numeric: tabular-nums; }
+.cal th { font-weight: 500; color: var(--text-secondary); padding: var(--sp-1); text-align: center; }
+.cal th .wd { display: block; color: var(--text-muted); }
+.cal thead th.is-weekend { background: var(--surface-sunken); border-radius: var(--r-sm, 4px); }
+.cal thead th.is-today { color: var(--accent); font-weight: 700; }
+.cal tbody th, .cal thead th:first-child { position: sticky; left: 0; background: var(--surface); text-align: left; padding: 0 var(--sp-3); color: var(--text); font-weight: 600; z-index: 1; }
+.cal td { min-width: 1.35rem; height: 2rem; text-align: center; border-radius: 4px; font-weight: 600; }
+.c-free { background: #E3F6EE; color: #0E7A55; }
+.c-held { background: #1F2A44; color: #fff; }
+.c-pending { background: #FBE7C4; color: #7A4F03; }
+.c-closed { background: repeating-linear-gradient(45deg, #D9DEE8 0 4px, #EDF0F6 4px 8px); color: #46506A; }
+.c-off { background: var(--surface-sunken); color: var(--text-muted); }
+.c-past { background: transparent; }
+.cal-key { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: var(--sp-3) 0 0; font-size: var(--step--1); color: var(--text-secondary); max-width: none; }
+.cal-key span { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.cal-key i { width: 1.4rem; height: 1.4rem; border-radius: 4px; display: inline-grid; place-items: center; font-style: normal; font-weight: 600; font-size: var(--step--2); }
+.avail-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: var(--sp-6); margin-top: var(--sp-6); align-items: start; }
+@media (max-width: 900px) { .avail-grid { grid-template-columns: minmax(0, 1fr); } }

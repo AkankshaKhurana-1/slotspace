@@ -25,7 +25,7 @@ public enum ReviewDecision {
     REJECT("Reject", Set.of(WarehouseStatus.PENDING_VERIFICATION),
             WarehouseStatus.REJECTED, NotificationType.WAREHOUSE_REJECTED, "was not accepted"),
 
-    SUSPEND("Suspend", Set.of(WarehouseStatus.VERIFIED),
+    SUSPEND("Suspend", Set.of(WarehouseStatus.VERIFIED, WarehouseStatus.INACTIVE),
             WarehouseStatus.SUSPENDED, NotificationType.WAREHOUSE_SUSPENDED,
             "was suspended and is no longer shown to customers"),
 

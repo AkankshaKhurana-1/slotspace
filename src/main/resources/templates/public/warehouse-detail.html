@@ -3,6 +3,7 @@
 <head>
   <th:block th:replace="~{fragments/head :: head(${w.name}, ${w.description})}"></th:block>
   <link rel="stylesheet" href="/css/warehouse.css">
+  <link rel="stylesheet" href="/css/calendar.css">
   <link rel="stylesheet" href="/css/compare.css">
   <link rel="stylesheet" href="/css/feedback.css">
 </head>
@@ -21,6 +22,9 @@
       <span aria-hidden="true">›</span>
       <span th:text="${w.name}">Warehouse</span>
     </nav>
+
+    <div class="alert alert-warn" th:unless="${w.verified}"><div><strong>Not on sale</strong>
+      This warehouse is not taking new bookings, and only people connected with it can see this page.</div></div>
 
     <!-- heading -->
     <div class="wh-head">
@@ -183,6 +187,13 @@
             <p class="muted" id="zone-detail-empty">Select a zone to see its detail.</p>
             <div id="zone-detail-body" hidden></div>
           </div>
+        </section>
+        <section id="calendar" class="section-sm">
+          <h2>Availability</h2>
+          <p class="secondary" th:if="${cal.rows().isEmpty()}">No zones are on offer at the moment.</p>
+          <th:block th:unless="${cal.rows().isEmpty()}"
+                    th:with="keep=${'area=' + (reqArea ?: '') + '&from=' + (reqFrom != null ? reqFrom.toString() : '') + '&to=' + (reqTo != null ? reqTo.toString() : '') + '&goods=' + (reqGoods ?: '')}">
+            <div th:replace="~{fragments/calendar :: calendar(${cal}, ${'/warehouses/' + w.slug}, ${keep})}"></div></th:block>
         </section>
         <section id="reviews" class="section-sm">
           <h2>Reviews</h2>

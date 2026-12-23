@@ -9,6 +9,7 @@ import dev.slotspace.dto.response.ZoneView;
 import dev.slotspace.repository.BookingRepository;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
+import dev.slotspace.service.AvailabilityService;
 import dev.slotspace.service.SavedWarehouseService;
 import dev.slotspace.service.WarehouseDetailAssembler;
 import dev.slotspace.service.feedback.ReviewService;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,10 +40,12 @@ public class WarehouseDetailController {
     private final ObjectMapper json;
     private final ReviewService reviews;
     private final SavedWarehouseService saved;
+    private final AvailabilityService availability;
 
     public WarehouseDetailController(WarehouseDetailAssembler assembler, BookingRepository bookings,
                                      ObjectMapper json, ReviewService reviews,
-                                     SavedWarehouseService saved) {
+                                     SavedWarehouseService saved, AvailabilityService availability) {
+        this.availability = availability;
         this.saved = saved;
         this.assembler = assembler;
         this.bookings = bookings;
@@ -57,6 +61,7 @@ public class WarehouseDetailController {
                          @RequestParam(required = false)
                          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                          @RequestParam(required = false) Long goods,
+                         @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
                          Model model) {
 
         // A verdict per zone needs all three. With any of them missing the page
@@ -67,13 +72,15 @@ public class WarehouseDetailController {
         }
 
         Optional<AppUser> me = CurrentUser.get();
-        boolean staff = me.map(u -> u.getRole() == Role.ADMIN).orElse(false);
+        boolean staff = me.map(u -> u.getRole() == Role.ADMIN || assembler.isOwnedBy(slug, u.getId())).orElse(false);
         boolean hasBooking = me.map(u -> bookings.existsByCustomerIdAndWarehouseIdAndStatus(
                 u.getId(), warehouseIdFor(slug), BookingStatus.CONFIRMED)).orElse(false);
 
         WarehouseDetailView view = assembler.assemble(slug, request, hasBooking, staff);
 
         model.addAttribute("w", view);
+        model.addAttribute("cal", availability.calendar(view.id(),
+                month != null || request == null ? month : YearMonth.from(from), false));
         model.addAttribute("reviews", reviews.published(view.id()));
         model.addAttribute("hasRequest", request != null);
         model.addAttribute("reqArea", area);

@@ -148,6 +148,7 @@ public class SpaceAllocationEngine {
     @Transactional
     public ZoneAllocation lockAndVerify(Warehouse warehouse, WarehouseZone zone,
                                         AllocationRequest request) {
+        zones.lockById(zone.getId());
         List<Booking> conflicts = bookings.lockConflicting(
                 zone.getId(), request.startDate(), request.endDate(), BookingStatus.HOLDING_STATUSES);
 

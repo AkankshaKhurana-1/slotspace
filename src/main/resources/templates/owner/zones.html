@@ -30,9 +30,12 @@
       </p>
     </div>
     <div class="row">
+      <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/availability'}">Availability</a>
       <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/files'}">Photos and documents</a>
       <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/edit'}">Edit details</a>
-      <form th:if="${warehouseStatus == 'DRAFT' or warehouseStatus == 'CHANGES_REQUESTED' or warehouseStatus == 'INACTIVE'}" method="post"
+      <form th:if="${paused}" method="post" th:action="@{'/owner/warehouses/' + ${warehouseId} + '/resume'}" data-guard>
+        <button class="btn" type="submit">Put back on sale</button></form>
+      <form th:if="${warehouseStatus == 'DRAFT' or warehouseStatus == 'CHANGES_REQUESTED' or (warehouseStatus == 'INACTIVE' and !paused)}" method="post"
             th:action="@{'/owner/warehouses/' + ${warehouseId} + '/submit'}" data-guard>
         <button class="btn" type="submit">Submit for verification</button>
       </form>
@@ -50,6 +53,11 @@
       It is not shown to customers. <a href="/contact">Contact us</a> to have it reopened.</div></div>
   <div class="alert alert-info" th:if="${warehouseStatus == 'PENDING_VERIFICATION'}">
     <div>Waiting for an administrator to review it. Customers cannot see it yet.</div></div>
+  <div class="alert alert-warn" th:if="${paused}"><div><strong>Paused</strong>
+    Customers cannot find or book it. Bookings already made stand. If you change its details or a zone's size, climate or goods,
+    it will need a review before it goes back on sale.</div></div>
+  <div class="alert alert-warn" th:if="${warehouseStatus == 'INACTIVE' and !paused}"><div><strong>Off sale</strong>
+    It changed while it was paused, so submit it for verification to put it back on sale.</div></div>
   <div class="alert alert-info" th:if="${warehouseStatus == 'VERIFIED'}">
     <div>Live. You can change prices, minimum stays, availability and the floor plan freely.
       Adding a zone, or changing one's size, climate or goods, takes the listing offline
@@ -288,6 +296,17 @@
       </div>
     </aside>
   </div>
+
+  <section class="card listing-end" aria-labelledby="end-h">
+    <h2 id="end-h" class="panel-h">Stop offering this warehouse</h2>
+    <form th:if="${warehouseStatus == 'VERIFIED'}" method="post" th:action="@{'/owner/warehouses/' + ${warehouseId} + '/pause'}" data-guard>
+      <p class="secondary">Pausing hides it from customers until you put it back. No new review is needed if nothing has changed.</p>
+      <button class="btn btn-ghost" type="submit">Pause this listing</button></form>
+    <details class="cancel-box"><summary class="btn btn-ghost">Delete this listing</summary>
+      <form method="post" th:action="@{'/owner/warehouses/' + ${warehouseId} + '/delete'}" data-guard>
+        <p class="secondary">This removes the warehouse, its zones, photos and documents for good. A warehouse that has ever been booked cannot be deleted.</p>
+        <button class="btn btn-ghost btn-danger" type="submit">Delete for good</button></form></details>
+  </section>
 </main>
 
 <footer th:replace="~{fragments/footer :: siteFooter}"></footer>

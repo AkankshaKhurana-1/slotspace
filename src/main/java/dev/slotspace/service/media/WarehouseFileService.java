@@ -206,6 +206,12 @@ public class WarehouseFileService {
         discard(key.replaceFirst("\\.jpg$", "-s.jpg"));
     }
 
+    /** After a whole listing has been deleted. */
+    public void discardAll(List<String> photos, List<String> documents) {
+        photos.forEach(this::discardPhoto);
+        documents.forEach(this::discard);
+    }
+
     // ---- documents ----------------------------------------------------------
 
     public void addDocument(Long warehouseId, Long ownerId, DocumentType type, Upload upload) {

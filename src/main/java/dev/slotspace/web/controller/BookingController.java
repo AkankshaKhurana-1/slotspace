@@ -2,21 +2,20 @@ package dev.slotspace.web.controller;
 
 import dev.slotspace.domain.Booking;
 import dev.slotspace.domain.enums.Role;
-import dev.slotspace.dto.response.BookingCardView;
 import dev.slotspace.dto.response.ZoneBookingView;
 import dev.slotspace.repository.GoodsCategoryRepository;
+import dev.slotspace.repository.WarehouseRepository;
 import dev.slotspace.repository.WarehouseZoneRepository;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
-import dev.slotspace.service.booking.BookingService;
-import dev.slotspace.service.booking.BookingViewAssembler;
 import dev.slotspace.service.allocation.AllocationRequest;
+import dev.slotspace.service.booking.BookingGroup;
+import dev.slotspace.service.booking.BookingSearch;
+import dev.slotspace.service.booking.BookingService;
 import dev.slotspace.service.feedback.DisputeService;
 import dev.slotspace.service.feedback.ReviewService;
 import dev.slotspace.service.payment.PaymentService;
 import dev.slotspace.support.ValidationException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,19 +34,23 @@ public class BookingController {
 
     private static final int PAGE_SIZE = 10;
 
+    public record Choice(Long id, String name) {}
+
     private final BookingService bookings;
-    private final BookingViewAssembler views;
+    private final BookingSearch search;
+    private final WarehouseRepository warehouses;
     private final WarehouseZoneRepository zones;
     private final GoodsCategoryRepository goods;
     private final PaymentService payments;
     private final ReviewService reviews;
     private final DisputeService disputes;
 
-    public BookingController(BookingService bookings, BookingViewAssembler views,
+    public BookingController(BookingService bookings, BookingSearch search, WarehouseRepository warehouses,
                              WarehouseZoneRepository zones, GoodsCategoryRepository goods,
                              PaymentService payments, ReviewService reviews, DisputeService disputes) {
         this.bookings = bookings;
-        this.views = views;
+        this.search = search;
+        this.warehouses = warehouses;
         this.zones = zones;
         this.goods = goods;
         this.payments = payments;
@@ -58,17 +61,21 @@ public class BookingController {
     // ---- list ---------------------------------------------------------
 
     @GetMapping
-    public String list(@RequestParam(defaultValue = "0") int page, Model model) {
+    public String list(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) BookingGroup show,
+                       @RequestParam(required = false) Long warehouse, @RequestParam(defaultValue = "") String q,
+                       Model model) {
         AppUser me = require();
-        var pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE);
-        Page<BookingCardView> found = me.getRole() == Role.OWNER
-                ? views.pageForOwner(me.getId(), pageable, me.getRole())
-                : views.pageForCustomer(me.getId(), pageable, me.getRole());
-
-        model.addAttribute("bookings", found.getContent());
-        model.addAttribute("pageIndex", found.getNumber());
-        model.addAttribute("pageCount", found.getTotalPages());
-        model.addAttribute("asOwner", me.getRole() == Role.OWNER);
+        if (me.getRole() == Role.ADMIN) {
+            return "redirect:/admin/bookings";
+        }
+        boolean owner = me.getRole() == Role.OWNER;
+        model.addAttribute("found", search.mine(me.getId(), me.getRole(), show, warehouse, q, page, PAGE_SIZE));
+        model.addAttribute("show", show);
+        model.addAttribute("warehouse", warehouse);
+        model.addAttribute("q", q);
+        model.addAttribute("warehouses", owner ? warehouses.findByOwnerIdOrderByCreatedAtDesc(me.getId()).stream()
+                .map(w -> new Choice(w.getId(), w.getName())).toList() : List.of());
+        model.addAttribute("asOwner", owner);
         return "booking/list";
     }
 
@@ -165,7 +172,7 @@ public class BookingController {
                           RedirectAttributes redirect) {
         AppUser me = require();
         try {
-            Booking b = bookings.approve(id, me.getId(), note);
+            Booking b = bookings.approve(id, me.getId(), message(note));
             redirect.addFlashAttribute("flashOk",
                     "Approved. The zone is now held for " + b.getReference() + ".");
             return "redirect:/bookings/" + b.getReference();
@@ -180,13 +187,24 @@ public class BookingController {
                          RedirectAttributes redirect) {
         AppUser me = require();
         try {
-            Booking b = bookings.reject(id, me.getId(), reason);
+            Booking b = bookings.reject(id, me.getId(), message(reason));
             redirect.addFlashAttribute("flashOk", "Request " + b.getReference() + " declined.");
             return "redirect:/bookings/" + b.getReference();
         } catch (ValidationException e) {
             redirect.addFlashAttribute("flashError", e.getMessage());
             return "redirect:/bookings";
         }
+    }
+
+    /** What an owner wrote to the customer, or nothing. */
+    private static String message(String s) {
+        if (s == null || s.isBlank()) {
+            return null;
+        }
+        if (s.strip().length() > 400) {
+            throw new ValidationException("Keep the message under 400 characters.");
+        }
+        return s.strip();
     }
 
     private AppUser require() {

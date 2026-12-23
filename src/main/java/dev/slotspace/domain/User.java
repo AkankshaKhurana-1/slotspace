@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 
@@ -16,6 +17,7 @@ import java.time.Instant;
 @Setter
 @NoArgsConstructor
 @Entity
+@DynamicUpdate   // a change to one thing must not write back an old status or password
 @Table(name = "users")
 public class User extends BaseEntity {
 

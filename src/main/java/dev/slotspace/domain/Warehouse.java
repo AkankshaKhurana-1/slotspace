@@ -95,6 +95,10 @@ public class Warehouse extends BaseEntity {
     @Column(name = "suspended_with_owner", nullable = false)
     private boolean suspendedWithOwner = false;
 
+    /** Was live and the owner took it off sale. It can go straight back. */
+    @Column(name = "paused_by_owner", nullable = false)
+    private boolean pausedByOwner = false;
+
     @Column(name = "verification_notes", columnDefinition = "text")
     private String verificationNotes;
 

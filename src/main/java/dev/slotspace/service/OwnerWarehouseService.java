@@ -181,6 +181,7 @@ public class OwnerWarehouseService {
                     + "to let this space. They are under Photos and documents.");
         }
         w.setStatus(WarehouseStatus.PENDING_VERIFICATION);
+        w.setPausedByOwner(false);
         w.setVerificationNotes(null);
         Warehouse saved = warehouses.save(w);
 
@@ -194,6 +195,11 @@ public class OwnerWarehouseService {
      * facts change it stops being shown until someone has looked at the new ones.
      */
     private void backToReviewIfLive(Warehouse w, String why) {
+        if (w.isPausedByOwner()) {   // off sale already, but no longer what was verified
+            w.setPausedByOwner(false);
+            w.setVerificationNotes(why);
+            return;
+        }
         if (w.getStatus() != WarehouseStatus.VERIFIED) {
             return;
         }
@@ -216,6 +222,55 @@ public class OwnerWarehouseService {
         return warehouses.lockById(warehouseId)
                 .filter(w -> w.getOwner().getId().equals(ownerId))
                 .orElseThrow(() -> new NotFoundException("Warehouse", warehouseId));
+    }
+
+    /** Takes a live listing off sale. Bookings already made stand. */
+    @Transactional
+    public void pause(Long warehouseId, Long ownerId) {
+        Warehouse w = ownedForChange(warehouseId, ownerId);
+        if (w.getStatus() != WarehouseStatus.VERIFIED) {
+            throw new ValidationException("Only a live listing can be paused.");
+        }
+        w.setStatus(WarehouseStatus.INACTIVE);
+        w.setPausedByOwner(true);
+        audit.recordWithin(ownerId, "WAREHOUSE_PAUSED", "Warehouse", warehouseId, java.util.Map.of());
+    }
+
+    @Transactional
+    public void resume(Long warehouseId, Long ownerId) {
+        Warehouse w = ownedForChange(warehouseId, ownerId);
+        if (!w.isPausedByOwner()) {
+            throw new ValidationException("This listing cannot go straight back on sale. Submit it for verification.");
+        }
+        w.setPausedByOwner(false);
+        w.setStatus(WarehouseStatus.VERIFIED);
+        audit.recordWithin(ownerId, "WAREHOUSE_RESUMED", "Warehouse", warehouseId, java.util.Map.of());
+    }
+
+    /** Storage keys of files whose records are gone. */
+    public record LeftOver(List<String> photos, List<String> documents) {}
+
+    /**
+     * Removes a listing that was never booked. What has been booked is part of
+     * somebody's records, and what an administrator closed is part of ours.
+     *
+     * @return the stored files that belonged to it, for the caller to discard
+     */
+    @Transactional
+    public LeftOver delete(Long warehouseId, Long ownerId) {
+        Warehouse w = ownedForChange(warehouseId, ownerId);
+        if (w.getStatus() == WarehouseStatus.SUSPENDED || w.getStatus() == WarehouseStatus.REJECTED) {
+            throw new ValidationException("An administrator closed this listing, so it cannot be deleted. Contact us about it.");
+        }
+        if (bookings.existsByWarehouseId(warehouseId)) {
+            throw new ValidationException("This warehouse has bookings, and those records are kept. Pause it to stop taking new ones.");
+        }
+        LeftOver files = new LeftOver(media.findAllFor(warehouseId).stream().map(m -> m.getStorageKey()).toList(),
+                documents.findByWarehouseIdOrderByIdAsc(warehouseId).stream().map(d -> d.getStorageKey()).toList());
+        audit.recordWithin(ownerId, "WAREHOUSE_DELETED", "Warehouse", warehouseId,
+                java.util.Map.of("name", w.getName(), "city", w.getCity()));
+        warehouses.delete(w);
+        return files;
     }
 
     // ---- zones ------------------------------------------------------------
@@ -298,7 +353,7 @@ public class OwnerWarehouseService {
         Set<GoodsCategory> allowed = new LinkedHashSet<>(
                 form.getAllowedGoodsIds().isEmpty()
                         ? List.of() : goods.findAllById(form.getAllowedGoodsIds()));
-        z.getAllowedGoods().clear();
+        z.getAllowedGoods().removeIf(GoodsCategory::isActive);
         z.getAllowedGoods().addAll(allowed);
 
         WarehouseZone saved = zones.save(z);
@@ -336,6 +391,9 @@ public class OwnerWarehouseService {
                     "This zone is committed to " + held + (held == 1 ? " booking" : " bookings")
                     + ". Mark it inactive instead, so existing bookings stand.");
         }
+        if (bookings.existsByZoneId(zoneId)) {
+            throw new ValidationException("This zone has booking history, which is kept. Mark it inactive to stop offering it.");
+        }
         zones.delete(z);
         audit.record(ownerId, "ZONE_DELETED", "WarehouseZone", zoneId);
     }
@@ -360,14 +418,11 @@ public class OwnerWarehouseService {
         w.setTotalAreaSqft(f.getTotalAreaSqft());
         w.setUsableAreaSqft(f.getUsableAreaSqft());
 
-        w.getFacilities().clear();
-        if (!f.getFacilityIds().isEmpty()) {
-            w.getFacilities().addAll(facilities.findAllById(f.getFacilityIds()));
-        }
-        w.getSupportedGoods().clear();
-        if (!f.getGoodsCategoryIds().isEmpty()) {
-            w.getSupportedGoods().addAll(goods.findAllById(f.getGoodsCategoryIds()));
-        }
+        // One that has been retired is no longer on the form, so its absence says nothing.
+        w.getFacilities().removeIf(Facility::isActive);
+        w.getFacilities().addAll(facilities.findAllById(f.getFacilityIds()));
+        w.getSupportedGoods().removeIf(GoodsCategory::isActive);
+        w.getSupportedGoods().addAll(goods.findAllById(f.getGoodsCategoryIds()));
     }
 
     private String blank(String v) {

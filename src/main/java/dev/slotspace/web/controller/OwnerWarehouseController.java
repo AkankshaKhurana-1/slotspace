@@ -11,13 +11,16 @@ import dev.slotspace.repository.FacilityRepository;
 import dev.slotspace.repository.GoodsCategoryRepository;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
+import dev.slotspace.service.AvailabilityService;
 import dev.slotspace.service.OwnerWarehouseService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.slotspace.dto.response.WarehouseDetailView;
 import dev.slotspace.dto.response.ZoneView;
 import dev.slotspace.service.WarehouseDetailAssembler;
+import dev.slotspace.service.media.WarehouseFileService;
 import dev.slotspace.support.ValidationException;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -26,8 +29,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** The owner's warehouse and zone editor. */
 @Controller
@@ -39,10 +45,15 @@ public class OwnerWarehouseController {
     private final FacilityRepository facilities;
     private final GoodsCategoryRepository goods;
     private final ObjectMapper json;
+    private final AvailabilityService availability;
+    private final WarehouseFileService files;
 
     public OwnerWarehouseController(OwnerWarehouseService service, WarehouseDetailAssembler detail,
                                     FacilityRepository facilities, GoodsCategoryRepository goods,
-                                    ObjectMapper json) {
+                                    ObjectMapper json, AvailabilityService availability,
+                                    WarehouseFileService files) {
+        this.availability = availability;
+        this.files = files;
         this.service = service;
         this.detail = detail;
         this.facilities = facilities;
@@ -188,6 +199,86 @@ public class OwnerWarehouseController {
         return "redirect:/owner/warehouses/" + warehouseId + "/zones";
     }
 
+    @PostMapping("/{warehouseId}/pause")
+    public String pause(@PathVariable Long warehouseId, RedirectAttributes redirect) {
+        return attempt("/owner/warehouses/" + warehouseId + "/zones", redirect, () -> {
+            service.pause(warehouseId, require().getId());
+            return "Paused. Customers can no longer find or book this warehouse. Bookings already made stand.";
+        });
+    }
+
+    @PostMapping("/{warehouseId}/resume")
+    public String resume(@PathVariable Long warehouseId, RedirectAttributes redirect) {
+        return attempt("/owner/warehouses/" + warehouseId + "/zones", redirect, () -> {
+            service.resume(warehouseId, require().getId());
+            return "Back on sale.";
+        });
+    }
+
+    @PostMapping("/{warehouseId}/delete")
+    public String delete(@PathVariable Long warehouseId, RedirectAttributes redirect) {
+        try {
+            OwnerWarehouseService.LeftOver gone = service.delete(warehouseId, require().getId());
+            files.discardAll(gone.photos(), gone.documents());
+            redirect.addFlashAttribute("flashOk", "The listing and its files have been deleted.");
+            return "redirect:/owner/warehouses";
+        } catch (ValidationException e) {
+            redirect.addFlashAttribute("flashError", e.getMessage());
+            return "redirect:/owner/warehouses/" + warehouseId + "/zones";
+        }
+    }
+
+    // ---- availability -------------------------------------------------------
+
+    @GetMapping("/{warehouseId}/availability")
+    public String availability(@PathVariable Long warehouseId,
+                               @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
+        Long me = require().getId();
+        Warehouse w = service.owned(warehouseId, me);
+        model.addAttribute("name", w.getName());
+        model.addAttribute("warehouseId", warehouseId);
+        model.addAttribute("cal", availability.calendar(warehouseId, month, true));
+        model.addAttribute("zones", availability.zonesOf(warehouseId, me));
+        model.addAttribute("closures", availability.closures(warehouseId, me));
+        model.addAttribute("today", LocalDate.now());
+        return "owner/availability";
+    }
+
+    @PostMapping("/{warehouseId}/availability")
+    public String close(@PathVariable Long warehouseId, @RequestParam(required = false) Long zone,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                        @RequestParam(defaultValue = "") String reason, RedirectAttributes redirect) {
+        redirect.addFlashAttribute("draft", new String[] {zone == null ? "" : zone.toString(),
+                from == null ? "" : from.toString(), to == null ? "" : to.toString(), reason});
+        return attempt("/owner/warehouses/" + warehouseId + "/availability"
+                + (from == null ? "" : "?month=" + YearMonth.from(from)), redirect, () -> {
+            AvailabilityService.Closed done = availability.close(warehouseId, require().getId(), zone, from, to, reason);
+            redirect.getFlashAttributes().remove("draft");
+            return (done.zones() == 1 ? "Closed." : "All " + done.zones() + " zones closed.")
+                    + (done.requests() == 0 ? "" : done.requests() == 1
+                            ? " One waiting request falls on these dates and can no longer be accepted."
+                            : " " + done.requests() + " waiting requests fall on these dates and can no longer be accepted.");
+        });
+    }
+
+    @PostMapping("/{warehouseId}/availability/{closureId}/reopen")
+    public String reopen(@PathVariable Long warehouseId, @PathVariable Long closureId, RedirectAttributes redirect) {
+        return attempt("/owner/warehouses/" + warehouseId + "/availability", redirect, () -> {
+            availability.reopen(warehouseId, require().getId(), closureId);
+            return "Open again.";
+        });
+    }
+
+    private static String attempt(String back, RedirectAttributes redirect, Supplier<String> action) {
+        try {
+            redirect.addFlashAttribute("flashOk", action.get());
+        } catch (ValidationException e) {
+            redirect.addFlashAttribute("flashError", e.getMessage());
+        }
+        return "redirect:" + back;
+    }
+
     // ---- shared -----------------------------------------------------------
 
     private ZoneForm blankZone() {
@@ -235,6 +326,7 @@ public class OwnerWarehouseController {
         model.addAttribute("warehouseStatusLabel", w.getStatus().label());
         model.addAttribute("warehouseTone", w.getStatus().tone());
         model.addAttribute("reviewNote", w.getVerificationNotes());
+        model.addAttribute("paused", w.isPausedByOwner());
     }
 
     private void reference(Model model) {

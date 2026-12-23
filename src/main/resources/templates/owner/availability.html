@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Availability', 'Which days your zones are free.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/calendar.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell shell-wide dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/owner">Dashboard</a><span aria-hidden="true">›</span>
+    <a href="/owner/warehouses">Warehouses</a><span aria-hidden="true">›</span>
+    <a th:href="@{'/owner/warehouses/' + ${warehouseId} + '/zones'}" th:text="${name}">Warehouse</a><span aria-hidden="true">›</span><span>Availability</span></nav>
+  <div class="dash-head"><h1>Availability</h1></div>
+
+  <div class="card empty" th:if="${zones.isEmpty()}"><h3>No zones yet</h3><p class="secondary">Add a zone, and its days appear here.</p>
+    <a class="btn" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/zones'}">Add a zone</a></div>
+
+  <th:block th:unless="${zones.isEmpty()}">
+  <section class="card" id="calendar"><div th:replace="~{fragments/calendar :: calendar(${cal}, ${'/owner/warehouses/' + warehouseId + '/availability'}, '')}"></div></section>
+
+  <div class="avail-grid">
+    <section class="card" aria-labelledby="close-h">
+      <h2 id="close-h" class="panel-h">Close dates</h2>
+      <p class="secondary">For maintenance, your own use or a holiday. Customers cannot book a closed day. Bookings you have accepted always stand.</p>
+      <form method="post" th:action="@{'/owner/warehouses/' + ${warehouseId} + '/availability'}" data-guard>
+        <div class="field"><label for="zone">Zone</label><select class="select" id="zone" name="zone"><option value="">All zones</option>
+          <option th:each="z : ${zones}" th:value="${z.id()}" th:selected="${draft != null and draft[0] == z.id().toString()}" th:text="${z.code()} + ' ' + ${z.name()}">A1</option></select></div>
+        <div class="two-up">
+          <div class="field"><label for="from">First day</label><input class="input" type="date" id="from" name="from" required th:min="${today}" th:value="${draft != null ? draft[1] : ''}"></div>
+          <div class="field"><label for="to">Last day</label><input class="input" type="date" id="to" name="to" required th:min="${today}" th:value="${draft != null ? draft[2] : ''}"></div></div>
+        <div class="field"><label for="reason">Reason <span class="muted">(only you see it)</span></label><input class="input" type="text" id="reason" name="reason" maxlength="200" th:value="${draft != null ? draft[3] : ''}"></div>
+        <button class="btn" type="submit">Close these dates</button>
+      </form>
+    </section>
+    <section aria-labelledby="closed-h">
+      <h2 id="closed-h" class="panel-h">Closed dates</h2>
+      <p class="secondary" th:if="${closures.isEmpty()}">No dates are closed.</p>
+      <div class="table-wrap" th:unless="${closures.isEmpty()}"><table class="data">
+        <thead><tr><th>Zone</th><th>Dates</th><th>Reason</th><th></th></tr></thead>
+        <tbody><tr th:each="c : ${closures}"><td th:text="${c.zone()}">A1</td>
+          <td th:text="${#temporals.format(c.from(),'d MMM yyyy')} + ' to ' + ${#temporals.format(c.to(),'d MMM yyyy')}">dates</td>
+          <td th:text="${c.reason() ?: '–'}">Reason</td>
+          <td class="num"><form method="post" th:action="@{'/owner/warehouses/' + ${warehouseId} + '/availability/' + ${c.id()} + '/reopen'}" data-guard>
+            <button class="btn btn-ghost btn-sm" type="submit" th:text="${c.begun()} ? 'Open from today' : 'Open again'">Open again</button></form></td></tr></tbody></table></div>
+    </section>
+  </div>
+  </th:block>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

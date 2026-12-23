@@ -1,5 +1,4 @@
 /* Administrator overview and audit log. */
-.panel-h { font-size: var(--step-1); margin: 0 0 var(--sp-3); }
 .todo { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .todo a { display: inline-flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--border-strong); border-radius: var(--r-md); color: var(--text); text-decoration: none; font-size: var(--step--1); }
@@ -22,14 +21,10 @@
 .chart summary { cursor: pointer; color: var(--accent); }
 .chart .table-wrap { margin-top: var(--sp-3); max-height: 320px; overflow: auto; }
 
-.audit-filter { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; margin-bottom: var(--sp-5); }
-.audit-filter .field { margin: 0; }
-.audit-filter .grow { flex: 1 1 220px; }
 .audit td { vertical-align: top; }
 .audit td:last-child { max-width: 380px; overflow-wrap: anywhere; }
 .audit .when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .chart-grid { grid-template-columns: minmax(0, 1fr); } }
-.audit-filter .input, .audit-filter .select, .audit-filter .btn { height: 2.9rem; }
 
 /* Shares drawn inside a table; the number beside each says the same. */
 .meter { display: block; height: 8px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; }

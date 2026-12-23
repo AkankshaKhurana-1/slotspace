@@ -31,12 +31,16 @@
 
 <!-- the actions a viewer may take, each posted and re-checked server-side -->
 <div th:fragment="bookingActions(b)" class="row" style="gap:var(--sp-3)">
-  <form th:if="${b.canApprove}" method="post" th:action="@{'/bookings/' + ${b.id} + '/approve'}" data-guard>
+  <form th:if="${b.canApprove}" method="post" th:action="@{'/bookings/' + ${b.id} + '/approve'}" data-guard class="answer">
+    <div class="field"><label for="accept-note">Message to the customer <span class="muted">(optional)</span></label>
+      <input class="input" type="text" id="accept-note" name="note" maxlength="400"></div>
     <button class="btn" type="submit">Accept this request</button>
   </form>
   <form th:if="${b.canReject}" method="post" th:action="@{'/bookings/' + ${b.id} + '/reject'}" data-guard>
-    <input type="hidden" name="reason" value="">
-    <button class="btn btn-ghost" type="submit">Decline</button>
+    <details class="cancel-box"><summary class="btn btn-ghost">Decline</summary>
+      <div class="field"><label for="decline-reason">Reason <span class="muted">(optional, the customer reads it)</span></label>
+        <input class="input" type="text" id="decline-reason" name="reason" maxlength="400"></div>
+      <button class="btn btn-ghost btn-danger" type="submit">Decline this request</button></details>
   </form>
   <a th:if="${b.canPay and @paymentMode.on}" class="btn" th:href="@{'/payments/' + ${b.reference}}">Pay to confirm</a>
   <form th:if="${b.canCancel}" method="post" th:action="@{'/bookings/' + ${b.id} + '/cancel'}" data-guard>

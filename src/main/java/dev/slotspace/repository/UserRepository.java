@@ -6,6 +6,7 @@ import dev.slotspace.domain.enums.UserStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -34,4 +35,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> lockAdmins();
 
     List<User> findByRoleAndStatus(Role role, UserStatus status);
+
+    /** @return 0 when the account is not active, so must not be signed in */
+    @Modifying
+    @Query("""
+           update User u set u.lastLoginAt = :at
+           where u.id = :id and u.status = dev.slotspace.domain.enums.UserStatus.ACTIVE
+           """)
+    int recordSignIn(@Param("id") Long id, @Param("at") Instant at);
 }

@@ -226,6 +226,7 @@ public class ListingReviewService {
             w.setVerifiedBy(users.getReferenceById(adminId));
         }
         w.setStatus(decision.to());
+        w.setPausedByOwner(false);
         w.setSuspendedWithOwner(false);
         w.setVerificationNotes(said);
 
@@ -250,8 +251,10 @@ public class ListingReviewService {
     /** Hides every live listing of an account being suspended. The caller holds the account. */
     @Transactional(propagation = Propagation.MANDATORY)
     public int takeDownWithOwner(Long ownerId, Long adminId) {
-        return moveAll(ownerId, adminId, WarehouseStatus.VERIFIED, WarehouseStatus.SUSPENDED,
-                "WAREHOUSE_SUSPEND", "The owner's account was suspended.");
+        String why = "The owner's account was suspended.";
+        // A paused one could otherwise go straight back on sale without a review.
+        moveAll(ownerId, adminId, WarehouseStatus.INACTIVE, WarehouseStatus.SUSPENDED, "WAREHOUSE_SUSPEND", why);
+        return moveAll(ownerId, adminId, WarehouseStatus.VERIFIED, WarehouseStatus.SUSPENDED, "WAREHOUSE_SUSPEND", why);
     }
 
     /** Puts those listings back in the queue, never straight to live. */
@@ -267,9 +270,11 @@ public class ListingReviewService {
         int moved = 0;
         for (Long id : warehouses.findIdsByOwnerAndStatus(ownerId, from)) {
             Warehouse w = lock(id);
-            if (w.getStatus() != from || w.isSuspendedWithOwner() == down) {
-                continue;   // decided in the meantime, or suspended for a reason of its own
+            if (w.getStatus() != from || w.isSuspendedWithOwner() == down
+                    || (from == WarehouseStatus.INACTIVE && !w.isPausedByOwner())) {
+                continue;   // decided in the meantime, suspended for a reason of its own, or never live
             }
+            w.setPausedByOwner(false);
             w.setStatus(to);
             w.setSuspendedWithOwner(down);
             w.setVerificationNotes(why);

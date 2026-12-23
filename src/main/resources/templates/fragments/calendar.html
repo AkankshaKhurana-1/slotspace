@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- One month of zones by day. "keep" is the rest of the address, so changing month loses nothing. -->
+<div th:fragment="calendar(cal, path, keep)" class="cal">
+  <div class="cal-top">
+    <a class="btn btn-ghost btn-sm" th:if="${cal.previous() != null}" th:href="${path + '?month=' + cal.previous() + '&' + keep + '#calendar'}">Previous month</a>
+    <h3 th:text="${cal.title()}">January 2027</h3>
+    <a class="btn btn-ghost btn-sm" th:if="${cal.next() != null}" th:href="${path + '?month=' + cal.next() + '&' + keep + '#calendar'}">Next month</a>
+  </div>
+  <div class="cal-scroll" tabindex="0" role="region" th:attr="aria-label=${'Availability in ' + cal.title()}">
+    <table>
+      <thead><tr><th scope="col">Zone</th><th scope="col" th:each="d : ${cal.days()}" th:classappend="${d.today()} ? 'is-today' : (${d.weekend()} ? 'is-weekend')">
+        <span class="wd" aria-hidden="true" th:text="${d.weekday()}">M</span><span th:text="${d.number()}">1</span></th></tr></thead>
+      <tbody><tr th:each="r : ${cal.rows()}"><th scope="row" th:title="${r.name()}" th:text="${r.code()}">A1</th>
+        <td th:each="c : ${r.cells()}" th:class="'c-' + ${c.state()}" th:title="${c.title()}"><span aria-hidden="true" th:text="${c.mark()}">B</span><span class="sr-only" th:text="${c.title()}">booked</span></td></tr></tbody>
+    </table>
+  </div>
+  <p class="cal-key"><span><i class="c-free"></i>Free</span><span><i class="c-held">B</i>Booked</span><span><i class="c-pending">R</i>Requested, not yet booked</span><span><i class="c-closed">C</i>Closed by the owner</span></p>
+</div>
+</body>
+</html>

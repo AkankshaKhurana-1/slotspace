@@ -10,33 +10,40 @@
 
 <main id="main" class="shell shell-wide dash">
   <div th:replace="~{fragments/header :: flash}"></div>
-  <div class="dash-head">
-    <div>
-      <p class="eyebrow" th:text="${asOwner} ? 'Your warehouses' : 'Your account'">Your account</p>
-      <h1 th:text="${asOwner} ? 'Requests and bookings' : 'Your bookings'">Your bookings</h1>
-    </div>
-    <a class="btn btn-ghost" th:href="${asOwner} ? '/owner' : '/dashboard'">Back to dashboard</a>
+  <nav th:if="${asOwner}" th:insert="~{fragments/owner :: nav('bookings')}" th:remove="tag"></nav>
+  <div class="dash-head"><h1 th:text="${asOwner} ? 'Requests and bookings' : 'Your bookings'">Your bookings</h1></div>
+
+  <form class="audit-filter" method="get" action="/bookings">
+    <input type="hidden" name="show" th:if="${show != null}" th:value="${show.name()}">
+    <div class="field grow"><label for="q" th:text="${asOwner} ? 'Reference, warehouse or customer' : 'Reference or warehouse'">Search</label>
+      <input class="input" type="search" id="q" name="q" maxlength="120" th:value="${q}"></div>
+    <div class="field" th:if="${warehouses.size() > 1}"><label for="warehouse">Warehouse</label><select class="select" id="warehouse" name="warehouse">
+      <option value="">All of them</option><option th:each="w : ${warehouses}" th:value="${w.id()}" th:selected="${w.id() == warehouse}" th:text="${w.name()}">Name</option></select></div>
+    <button class="btn" type="submit">Show</button>
+    <a class="btn btn-ghost" th:if="${!q.isBlank() or warehouse != null}" th:href="@{/bookings(show=${show})}">Clear</a>
+  </form>
+  <nav class="status-tabs" aria-label="Bookings by status">
+    <a th:each="t : ${found.tabs()}" th:href="@{/bookings(show=${t.group()},warehouse=${warehouse},q=${q.isBlank() ? null : q})}"
+       th:classappend="${t.group() == show} ? 'is-on'" th:attr="aria-current=${t.group() == show} ? 'true' : null"><span th:text="${t.label()}">All</span> <b th:text="${t.count()}">0</b></a>
+  </nav>
+
+  <div class="card empty" th:if="${found.rows().isEmpty()}">
+    <h3 th:text="${found.tabs().get(0).count() > 0 or !q.isBlank() or warehouse != null} ? 'Nothing matches' : (${asOwner} ? 'No requests yet' : 'No bookings yet')">No bookings yet</h3>
+    <th:block th:if="${found.tabs().get(0).count() == 0 and q.isBlank() and warehouse == null}">
+    <p class="secondary" th:text="${asOwner} ? 'Requests from customers will appear here for you to accept or decline.' : 'Once you request a zone it will appear here.'">—</p>
+    <a class="btn" th:href="${asOwner} ? '/owner/warehouses' : '/explore'" th:text="${asOwner} ? 'Manage your warehouses' : 'Explore warehouses'">Explore</a></th:block>
   </div>
 
-  <div class="card empty" th:if="${bookings.isEmpty()}">
-    <h3 th:text="${asOwner} ? 'No requests yet' : 'No bookings yet'">No bookings yet</h3>
-    <p class="secondary" th:text="${asOwner}
-        ? 'Requests from customers will appear here for you to accept or decline.'
-        : 'Once you request a zone it will appear here.'">—</p>
-    <a class="btn" th:href="${asOwner} ? '/owner/warehouses' : '/explore'"
-       th:text="${asOwner} ? 'Manage your warehouses' : 'Explore warehouses'">Explore</a>
-  </div>
-
-  <div class="stack" th:unless="${bookings.isEmpty()}">
-    <th:block th:each="b : ${bookings}">
+  <div class="stack" th:unless="${found.rows().isEmpty()}">
+    <th:block th:each="b : ${found.rows()}">
       <div th:replace="~{fragments/booking :: bookingRow(${b}, ${asOwner})}"></div>
     </th:block>
   </div>
 
-  <nav class="pager" th:if="${pageCount > 1}" aria-label="Pages">
-    <a class="pg" th:if="${pageIndex > 0}" th:href="@{/bookings(page=${pageIndex - 1})}">Previous</a>
-    <span class="pg-info" th:text="'Page ' + (${pageIndex} + 1) + ' of ' + ${pageCount}">Page 1</span>
-    <a class="pg" th:if="${pageIndex + 1 < pageCount}" th:href="@{/bookings(page=${pageIndex + 1})}">Next</a>
+  <nav class="pager" th:if="${found.pages() > 1}" aria-label="Pages">
+    <a class="btn btn-ghost btn-sm" th:if="${found.page() > 0}" th:href="@{/bookings(show=${show},warehouse=${warehouse},q=${q},page=${found.page() - 1})}">Previous</a>
+    <span class="muted" th:text="'Page ' + ${found.page() + 1} + ' of ' + ${found.pages()}">Page 1</span>
+    <a class="btn btn-ghost btn-sm" th:if="${found.page() + 1 < found.pages()}" th:href="@{/bookings(show=${show},warehouse=${warehouse},q=${q},page=${found.page() + 1})}">Next</a>
   </nav>
 </main>
 

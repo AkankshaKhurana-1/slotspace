@@ -31,4 +31,12 @@ public interface ZoneBlackoutRepository extends JpaRepository<ZoneBlackout, Long
     List<ZoneBlackout> findOverlappingForZones(@Param("zoneIds") List<Long> zoneIds,
                                                @Param("start") LocalDate start,
                                                @Param("end") LocalDate end);
+
+    /** Not over yet, soonest first. */
+    @Query("""
+           select b from ZoneBlackout b join fetch b.zone z
+           where z.warehouse.id = :warehouseId and b.endDate >= :today
+           order by b.startDate, z.code, b.id
+           """)
+    List<ZoneBlackout> findCurrent(@Param("warehouseId") Long warehouseId, @Param("today") LocalDate today);
 }

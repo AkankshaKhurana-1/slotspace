@@ -74,7 +74,8 @@ public class WarehouseDetailAssembler {
                 .orElseThrow(() -> new NotFoundException("Warehouse", slug));
 
         boolean visible = w.getStatus() == WarehouseStatus.VERIFIED;
-        if (!visible && !privilegedViewer) {
+        // Someone with a confirmed booking still needs the address after a listing comes off sale.
+        if (!visible && !privilegedViewer && !viewerHasBooking) {
             throw new NotFoundException("Warehouse", slug);
         }
 
@@ -146,6 +147,10 @@ public class WarehouseDetailAssembler {
                         .map(m -> new WarehouseDetailView.Photo(m.getPublicUrl(), m.getCaption())).toList(),
                 zoneViews,
                 planExtent(all, true), planExtent(all, false));
+    }
+
+    public boolean isOwnedBy(String slug, Long userId) {
+        return warehouses.findOwnerId(idForSlug(slug)).map(userId::equals).orElse(false);
     }
 
     /** The id behind a slug, so a caller can check access before assembling. */
