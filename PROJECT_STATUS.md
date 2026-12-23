@@ -35,7 +35,9 @@ alone — it has been exercised against the running application or a test.
 | About / How it works / Pricing / Contact / FAQ / Privacy / Terms | Done | All ten public routes return 200; contact reaches administrators as a notification |
 | Explore + 26 filters + 6 sort orders | Done | Filters proven to exclude: city, text, area, height, climate, dates; sorts verified in order |
 | Map view (Leaflet) | Done | Markers, popups and attribution render; map tiles cannot load in this container (OpenStreetMap is outside its network allowlist) — they will load for a normal browser |
-| Warehouse detail page | **Not started** | The "View zones" link has no target yet |
+| Warehouse detail page | Done | Gallery, facilities, goods, side map, and the zone picker |
+| Zone picker: floor plan, 3D, table | Done | One selection drives all three; states come from the allocation engine, and a refused zone names its reason |
+| Exact address withheld until confirmed | Done | Page shows the locality and an approximate-position circle until the viewer holds a confirmed booking |
 
 ## Phase 2b — Accounts · **Done**
 

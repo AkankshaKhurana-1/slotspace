@@ -1,0 +1,116 @@
+/* ===================================================================
+   Warehouse detail: gallery, zone picker (plan / 3D / table), side rail.
+   =================================================================== */
+
+.wh-detail { padding-block: var(--sp-5) var(--sp-9); }
+
+.crumbs { display: flex; gap: var(--sp-2); align-items: center;
+  font-size: var(--step--2); color: var(--text-muted); margin-bottom: var(--sp-4); }
+.crumbs a { color: var(--text-secondary); text-decoration: none; }
+.crumbs a:hover { color: var(--accent); }
+
+.wh-head { display: flex; flex-wrap: wrap; gap: var(--sp-5);
+  align-items: flex-start; justify-content: space-between; margin-bottom: var(--sp-5); }
+.wh-head h1 { font-size: var(--step-4); margin: var(--sp-3) 0 var(--sp-2); }
+.wh-head-price { text-align: right; }
+.wh-head-price strong { display: block; font-family: var(--font-display); font-size: var(--step-3); }
+
+/* ---- gallery ------------------------------------------------------ */
+.gallery { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-6);
+  grid-template-columns: repeat(4, 1fr); border-radius: var(--r-lg); overflow: hidden; }
+.gallery img { width: 100%; height: 170px; object-fit: cover; display: block; background: var(--surface-sunken); }
+.gallery img.lead { grid-column: span 2; grid-row: span 2; height: 348px; }
+.gallery-empty { padding: var(--sp-4); text-align: center; font-size: var(--step--1); margin-bottom: var(--sp-6);
+  background: var(--surface-sunken); border: 1px dashed var(--border); border-radius: var(--r-lg); }
+
+/* ---- two columns -------------------------------------------------- */
+.wh-grid { display: grid; gap: var(--sp-7); grid-template-columns: minmax(0,1fr) 330px; align-items: start; }
+.wh-side { display: flex; flex-direction: column; gap: var(--sp-4);
+  position: sticky; top: calc(var(--header-h) + var(--sp-4)); }
+.wh-side h3 { font-size: var(--step-0); margin: 0 0 var(--sp-3); }
+.wh-side h4 { font-size: var(--step--1); margin: 0 0 var(--sp-2); color: var(--text-secondary); }
+
+.ticks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.ticks li { font-size: var(--step--1); padding-left: 1.3rem; position: relative; }
+.ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+
+.side-map { height: 210px; margin-top: var(--sp-4);
+  border-radius: var(--r-md); border: 1px solid var(--border); overflow: hidden; }
+
+/* ---- requirement form --------------------------------------------- */
+.req-form { display: grid; gap: var(--sp-3); align-items: end;
+  grid-template-columns: repeat(3, minmax(0,1fr)) auto auto; margin-top: var(--sp-4); }
+.req-form .field { margin: 0; }
+
+/* ---- zone views ---------------------------------------------------- */
+.legend { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: center;
+  font-size: var(--step--2); color: var(--text-secondary); margin: 0 0 var(--sp-4); }
+.key { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px;
+  margin-right: .35rem; vertical-align: -1px; }
+.k-avail   { background: #22C08A; }
+.k-held    { background: #E05260; }
+.k-pending { background: #F0A62E; }
+.k-no      { background: #5A6B85; }
+
+.zone-stage { border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface); overflow: hidden; }
+
+/* 2D plan */
+.plan { display: block; width: 100%; height: auto; max-height: 460px; background: var(--surface-sunken); }
+.plan-shell { fill: none; stroke: var(--border-strong); stroke-width: .4; }
+.plan-zone { cursor: pointer; }
+.plan-zone rect { stroke: rgba(255,255,255,.55); stroke-width: .25;
+  transition: fill .18s var(--ease), stroke-width .18s var(--ease); }
+.plan-zone text { font-size: 2.6px; font-weight: 700; fill: #fff; pointer-events: none;
+  font-family: var(--font-display); }
+.plan-zone.is-available   rect { fill: #22C08A; }
+.plan-zone.is-held        rect { fill: #E05260; }
+.plan-zone.is-pending     rect { fill: #F0A62E; }
+.plan-zone.is-unavailable rect { fill: #5A6B85; }
+.plan-zone.is-inactive    rect { fill: #44536B; }
+.plan-zone:hover rect { stroke-width: .7; }
+.plan-zone.is-selected rect { stroke: var(--accent); stroke-width: 1; }
+.plan-zone:focus-visible rect { stroke: var(--accent); stroke-width: 1; }
+.plan-zone:focus { outline: none; }
+
+/* 3D */
+.three-stage { height: min(60vh, 460px); background: #0B1220; }
+.three-stage canvas { display: block; width: 100%; height: 100%; }
+
+/* table */
+tr[data-zone-row] { cursor: pointer; }
+tr[data-zone-row].is-selected { background: var(--accent-soft); }
+
+/* state pill */
+.state { display: inline-block; padding: .18rem .6rem; border-radius: var(--r-pill);
+  font-size: var(--step--2); font-weight: 700; white-space: nowrap; }
+.state.is-available   { background: rgba(34,192,138,.14); color: #0E7A55; }
+.state.is-held        { background: rgba(224,82,96,.14);  color: #A32433; }
+.state.is-pending     { background: rgba(240,166,46,.16); color: #8A5B06; }
+.state.is-unavailable,
+.state.is-inactive    { background: var(--surface-sunken); color: var(--text-muted); }
+
+/* selected zone panel */
+.zone-detail { margin-top: var(--sp-4); }
+.zone-detail h3 { font-size: var(--step-1); margin: 0; }
+.zone-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+  gap: var(--sp-3); margin: var(--sp-4) 0; padding: var(--sp-4) 0;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.zone-facts dt { font-size: var(--step--2); color: var(--text-muted); margin-bottom: 2px; }
+.zone-facts dd { font-size: var(--step--1); font-weight: 600; margin: 0; }
+.zone-detail ul { margin: var(--sp-2) 0 0; padding-left: 1.1rem; }
+.zone-detail li { font-size: var(--step--1); }
+
+@media (max-width: 1040px) {
+  .wh-grid { grid-template-columns: 1fr; }
+  .wh-side { position: static; }
+}
+@media (max-width: 720px) {
+  .gallery { grid-template-columns: repeat(2, 1fr); }
+  .gallery img.lead { grid-column: span 2; height: 220px; }
+  .req-form { grid-template-columns: 1fr 1fr; }
+  .wh-head-price { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-zone rect { transition: none; }
+}

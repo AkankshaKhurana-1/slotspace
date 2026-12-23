@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head(${w.name}, ${w.description})}"></th:block>
+  <link rel="stylesheet" href="/css/warehouse.css">
+</head>
+<body>
+<a class="skip-link" href="#zones">Skip to zones</a>
+<header th:replace="~{fragments/header :: siteHeader('explore', false)}"></header>
+
+<main id="main">
+  <div class="shell shell-wide wh-detail">
+
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/explore">Explore</a>
+      <span aria-hidden="true">›</span>
+      <a th:href="@{/explore(city=${w.city})}" th:text="${w.city}">City</a>
+      <span aria-hidden="true">›</span>
+      <span th:text="${w.name}">Warehouse</span>
+    </nav>
+
+    <!-- heading -->
+    <div class="wh-head">
+      <div>
+        <div class="row" style="gap:var(--sp-3)">
+          <span class="badge badge-live" th:if="${w.verified}">Verified</span>
+          <span class="badge badge-plain" th:text="${w.warehouseType}">General</span>
+        </div>
+        <h1 th:text="${w.name}">Warehouse</h1>
+        <p class="secondary">
+          <span th:text="${w.place()}">Locality, City</span>
+          <span class="tag tag-soft" th:if="${w.approximateLocation}">approximate location</span>
+          <span th:if="${w.hasRating()}" class="rating" style="margin-left:var(--sp-3)">
+            <span aria-hidden="true">★</span>
+            <span th:text="${w.ratingText()}">4.5</span>
+            <span class="muted" th:text="'(' + ${w.ratingCount} + ' reviews)'">(8 reviews)</span>
+          </span>
+        </p>
+      </div>
+      <div class="wh-head-price" th:if="${w.lowestPrice() != null}">
+        <span class="price-from">zones from</span>
+        <strong th:text="'₹' + ${#numbers.formatDecimal(w.lowestPrice(),1,'COMMA',2,'POINT')}">₹14.00</strong>
+        <span class="muted">per sq ft / month</span>
+        <p class="muted" style="margin:var(--sp-2) 0 0;font-size:var(--step--2)"
+           th:text="${w.availableZones()} + ' of ' + ${w.zones.size()} + ' zones available'">3 of 5 zones available</p>
+      </div>
+    </div>
+
+    <!-- gallery -->
+    <section class="gallery" th:if="${w.hasImages()}">
+      <img th:each="url, i : ${w.imageUrls}" th:src="${url}" alt="" loading="lazy"
+           th:classappend="${i.index == 0} ? ' lead'">
+    </section>
+    <section class="gallery-empty" th:unless="${w.hasImages()}">
+      <p class="muted">No photographs have been uploaded for this warehouse yet.</p>
+    </section>
+
+    <div class="wh-grid">
+      <!-- main column -->
+      <div>
+
+        <section class="section-sm" th:if="${w.description != null}">
+          <h2>About this warehouse</h2>
+          <p th:text="${w.description}">Description</p>
+        </section>
+
+        <!-- what you need -->
+        <section class="section-sm">
+          <div class="card">
+            <h2 style="font-size:var(--step-1);margin-top:0">Check a specific requirement</h2>
+            <p class="secondary" style="font-size:var(--step--1)">
+              Give the area and the dates and each zone below is put through the
+              same checks a booking would face.
+            </p>
+            <form class="req-form" method="get" th:action="@{'/warehouses/' + ${w.slug}}">
+              <div class="field">
+                <label for="area">Area (sq ft)</label>
+                <input class="input" type="number" id="area" name="area" min="1" step="any"
+                       th:value="${reqArea}" required>
+              </div>
+              <div class="field">
+                <label for="from">From</label>
+                <input class="input" type="date" id="from" name="from" th:value="${reqFrom}" required>
+              </div>
+              <div class="field">
+                <label for="to">To</label>
+                <input class="input" type="date" id="to" name="to" th:value="${reqTo}" required>
+              </div>
+              <button class="btn" type="submit">Check zones</button>
+              <a class="btn btn-ghost" th:href="@{'/warehouses/' + ${w.slug}}"
+                 th:if="${hasRequest}">Reset</a>
+            </form>
+          </div>
+        </section>
+
+        <!-- zones -->
+        <section class="section-sm" id="zones">
+          <div class="row-between" style="margin-bottom:var(--sp-4)">
+            <h2 style="margin:0">Zones</h2>
+            <div class="segmented" role="group" aria-label="Zone view">
+              <button class="seg is-on" type="button" data-zoneview="plan">Floor plan</button>
+              <button class="seg" type="button" data-zoneview="three">3D</button>
+              <button class="seg" type="button" data-zoneview="table">Table</button>
+            </div>
+          </div>
+
+          <p class="legend" aria-hidden="true">
+            <span class="key k-avail"></span> Available
+            <span class="key k-held"></span> Booked
+            <span class="key k-pending"></span> Request pending
+            <span class="key k-no"></span> Does not fit
+          </p>
+
+          <!-- 2D plan -->
+          <div class="zone-stage" data-panel="plan">
+            <svg class="plan" th:attr="viewBox='0 0 ' + ${w.planWidthFt} + ' ' + ${w.planDepthFt}"
+                 preserveAspectRatio="xMidYMid meet" role="img"
+                 aria-label="Floor plan of the warehouse zones">
+              <rect class="plan-shell" x="0" y="0"
+                    th:attr="width=${w.planWidthFt}, height=${w.planDepthFt}"></rect>
+              <g th:each="z : ${w.zones}" class="plan-zone"
+                 th:classappend="'is-' + ${z.state.toLowerCase()}"
+                 th:attr="data-zone=${z.id}, tabindex='0', role='button',
+                          aria-label=${z.code + ' ' + z.name + ', ' + z.stateLabel()}">
+                <rect th:attr="x=${z.layoutX}, y=${z.layoutY},
+                               width=${z.lengthFt}, height=${z.widthFt}" rx="0.6"></rect>
+                <text th:attr="x=${z.layoutX.doubleValue() + z.lengthFt.doubleValue()/2},
+                               y=${z.layoutY.doubleValue() + z.widthFt.doubleValue()/2}"
+                      text-anchor="middle" dominant-baseline="middle"
+                      th:text="${z.code}">A1</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 3D -->
+          <div class="zone-stage" data-panel="three" hidden>
+            <div id="zone3d" class="three-stage"
+                 th:attr="data-zones=${zonesJson}, data-width=${w.planWidthFt}, data-depth=${w.planDepthFt}"></div>
+            <noscript><p class="muted">The 3D view needs JavaScript. Use the floor plan or table.</p></noscript>
+            <p class="hint" id="zone3d-fallback" hidden>
+              This browser cannot draw 3D graphics. The floor plan and table show the same zones.
+            </p>
+          </div>
+
+          <!-- table -->
+          <div class="zone-stage" data-panel="table" hidden>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr><th>Zone</th><th class="num">Area</th><th class="num">Height</th>
+                      <th class="num">Pallets</th><th>Access</th><th class="num">₹/sq ft</th><th>State</th></tr>
+                </thead>
+                <tbody>
+                  <tr th:each="z : ${w.zones}" th:attr="data-zone-row=${z.id}">
+                    <td><strong th:text="${z.code}">A1</strong>
+                        <div class="muted" th:text="${z.name}">Bay</div></td>
+                    <td class="num" th:text="${#numbers.formatInteger(z.usableAreaSqft,0,'COMMA')}">1,200</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(z.heightFt,1,1)}">28.0</td>
+                    <td class="num" th:text="${z.palletCapacity ?: '—'}">120</td>
+                    <td th:text="${z.accessPath}">Forklift</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(z.pricePerSqftMonth,1,'COMMA',2,'POINT')}">16.00</td>
+                    <td><span class="state" th:classappend="'is-' + ${z.state.toLowerCase()}"
+                              th:text="${z.stateLabel()}">Available</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- selected zone -->
+          <div class="zone-detail card" id="zone-detail" aria-live="polite">
+            <p class="muted" id="zone-detail-empty">Select a zone to see its detail.</p>
+            <div id="zone-detail-body" hidden></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- side column -->
+      <aside class="wh-side">
+        <div class="card">
+          <h3>Location</h3>
+          <p class="secondary" style="font-size:var(--step--1)" th:text="${w.place()}">Locality, City</p>
+          <p class="mono" style="font-size:var(--step--2)" th:if="${w.exactAddressVisible}"
+             th:text="${w.addressLine}">Full address</p>
+          <p class="hint" th:unless="${w.exactAddressVisible}">
+            The exact address is shared with you once a booking is confirmed.
+          </p>
+          <div id="wh-map" class="side-map"
+               th:if="${w.latitude != null}"
+               th:attr="data-lat=${w.latitude}, data-lng=${w.longitude},
+                        data-name=${w.name}, data-approx=${w.approximateLocation}"></div>
+        </div>
+
+        <div class="card">
+          <h3>Facilities</h3>
+          <ul class="ticks" th:if="${!w.facilities.isEmpty()}">
+            <li th:each="f : ${w.facilities}" th:text="${f}">Facility</li>
+          </ul>
+          <p class="muted" th:if="${w.facilities.isEmpty()}">None listed.</p>
+          <h4 style="margin-top:var(--sp-4)" th:if="${!w.securityFacilities.isEmpty()}">Security</h4>
+          <ul class="ticks" th:if="${!w.securityFacilities.isEmpty()}">
+            <li th:each="f : ${w.securityFacilities}" th:text="${f}">CCTV</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Goods accepted</h3>
+          <div class="chip-group">
+            <span class="chip" th:each="g : ${w.supportedGoods}" th:text="${g}">Category</span>
+          </div>
+          <p class="muted" th:if="${w.supportedGoods.isEmpty()}">Not specified.</p>
+        </div>
+
+        <div class="card" th:if="${w.verified}">
+          <h3>Verification</h3>
+          <p class="secondary" style="font-size:var(--step--1)">
+            An administrator reviewed this owner's documents and photographs
+            <span th:if="${w.verifiedOn}" th:text="'on ' + ${w.verifiedOn}">on a date</span>.
+            That is a review of submitted evidence, not an inspection of the premises.
+          </p>
+          <p class="muted" style="font-size:var(--step--2);margin:0"
+             th:if="${w.ownerCompany != null}" th:text="'Listed by ' + ${w.ownerCompany}">Listed by</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script type="module" src="/js/zone-picker.js"></script>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css" th:if="${w.latitude != null}">
+<script src="/vendor/leaflet/leaflet.js" th:if="${w.latitude != null}"></script>
+<script src="/js/warehouse-map.js" th:if="${w.latitude != null}"></script>
+</body>
+</html>
