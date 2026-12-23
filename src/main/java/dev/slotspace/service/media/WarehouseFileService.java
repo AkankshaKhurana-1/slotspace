@@ -357,7 +357,7 @@ public class WarehouseFileService {
     }
 
     /** A name to show, not a path to use. */
-    static String clean(String name) {
+    public static String clean(String name) {
         String n = name == null ? "" : name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
                 .replaceAll("\\p{C}", "").trim();
         if (n.isEmpty()) {

@@ -318,8 +318,8 @@ public class BookingService {
         booking.setCompletedAt(Instant.now());
         transition(booking, BookingStatus.COMPLETED, null, "Stay finished");
         notifications.notify(booking.getCustomer(), NotificationType.BOOKING_COMPLETED,
-                "Stay complete", booking.getReference() + " has ended.",
-                "/bookings/" + booking.getReference());
+                "Stay complete", booking.getReference() + " has ended. How was it? Your review helps other customers.",
+                "/bookings/" + booking.getReference() + "/review");
     }
 
     /** Lets go of a zone nobody paid for. */

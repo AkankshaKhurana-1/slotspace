@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Report a problem', 'SlotSpace')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/feedback.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash" style="max-width:720px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/bookings">Bookings</a><span aria-hidden="true">›</span>
+    <a class="mono" th:href="@{'/bookings/' + ${s.reference()}}" th:text="${s.reference()}">SS</a><span aria-hidden="true">›</span><span>Report a problem</span></nav>
+  <h1>Report a problem</h1>
+  <p class="secondary">Tell us what went wrong at <span th:text="${s.warehouse()}">the warehouse</span>. The other side sees what you write and can answer. A SlotSpace administrator reads both and decides.</p>
+  <form class="card" method="post" enctype="multipart/form-data" th:action="@{'/bookings/' + ${s.reference()} + '/dispute'}" data-upload data-guard>
+    <div class="field"><label for="type">What is it about?</label>
+      <select class="select" id="type" name="type"><option th:each="t : ${types}" th:value="${t.name()}" th:selected="${type == t.name()}" th:text="${t.label()}">Type</option></select></div>
+    <div class="field"><label for="description">What happened?</label>
+      <textarea class="textarea" id="description" name="description" rows="7" minlength="20" maxlength="4000" required th:text="${description}"></textarea>
+      <span class="hint">Give dates, and say what would put it right.</span></div>
+    <div class="field"><label for="file">Photo or document <span class="muted">(optional; PDF, JPEG or PNG, 10 MB)</span></label>
+      <input class="input" type="file" id="file" name="file" accept="application/pdf,image/jpeg,image/png"><span class="err" data-upload-error role="alert"></span></div>
+    <button class="btn" type="submit">Send report</button>
+    <p class="hint" th:text="'Problems with this booking can be reported until ' + ${#temporals.format(s.until(),'d MMM yyyy')} + '.'">Until</p>
+  </form>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/files.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

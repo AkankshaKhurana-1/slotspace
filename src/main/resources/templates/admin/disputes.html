@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Disputes', 'SlotSpace')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/feedback.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash" style="max-width:1200px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('disputes')}"></nav>
+  <div class="dash-head"><div><p class="eyebrow">Administration</p><h1>Disputes</h1></div></div>
+  <nav class="status-tabs" aria-label="Disputes by status"><a th:each="t : ${q.tabs()}" th:href="@{/admin/disputes(status=${t.status()})}" th:classappend="${t.active()} ? 'is-on'" th:attr="aria-current=${t.active()} ? 'page' : null"><span th:text="${t.label()}">Open</span> <b th:text="${t.count()}">0</b></a></nav>
+  <div class="card empty" th:if="${q.rows().isEmpty()}"><h3>Nothing here</h3></div>
+  <div class="table-wrap" th:unless="${q.rows().isEmpty()}"><table class="data">
+    <thead><tr><th>Booking</th><th>About</th><th>Raised by</th><th>Opened</th></tr></thead>
+    <tbody><tr th:each="r : ${q.rows()}"><td><a th:href="@{'/disputes/' + ${r.id()}}"><strong class="mono" th:text="${r.reference()}">SS</strong></a><div class="muted" th:text="${r.warehouse()}">W</div></td>
+      <td th:text="${r.type()}">Type</td><td th:text="${r.raisedBy()}">Who</td><td th:text="${#temporals.format(r.openedAt(),'d MMM yyyy, HH:mm')}">date</td></tr></tbody></table></div>
+  <nav class="pager" th:if="${q.pageCount() > 1}" aria-label="Pages">
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() > 0}" th:href="@{/admin/disputes(status=${status},page=${q.page() - 1})}">Previous</a>
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() + 1 < q.pageCount()}" th:href="@{/admin/disputes(status=${status},page=${q.page() + 1})}">Next</a></nav>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/files.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

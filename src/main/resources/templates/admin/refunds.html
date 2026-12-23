@@ -10,8 +10,8 @@
 <header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
 <main id="main" class="shell dash">
   <div th:replace="~{fragments/header :: flash}"></div>
-  <div class="dash-head"><div><p class="eyebrow">Administration</p><h1>Refunds</h1></div>
-    <a class="btn btn-ghost btn-sm" href="/admin/verification">Verification queue</a></div>
+  <nav th:replace="~{fragments/admin :: nav('refunds')}"></nav>
+  <div class="dash-head"><div><p class="eyebrow">Administration</p><h1>Refunds</h1></div></div>
 
   <h2 style="font-size:var(--step-1)">To decide</h2>
   <div class="card empty" th:if="${cases.isEmpty()}"><h3>Nothing to decide</h3>
@@ -23,6 +23,7 @@
         <dt>Customer</dt><dd th:text="${c.customer()}">Name</dd>
         <dt>Warehouse</dt><dd th:text="${c.warehouse()}">Warehouse</dd>
         <dt>Paid</dt><dd th:text="'₹' + ${#numbers.formatDecimal(c.paid(),1,'COMMA',2,'POINT')}">₹0</dd>
+        <dt th:if="${c.refundable() != c.paid()}">Not yet returned</dt><dd th:if="${c.refundable() != c.paid()}" th:text="'₹' + ${#numbers.formatDecimal(c.refundable(),1,'COMMA',2,'POINT')}">₹0</dd>
         <dt>Cancelled</dt><dd th:text="${#temporals.format(c.cancelledAt(),'d MMM yyyy, HH:mm')} + ', for a stay starting ' + ${#temporals.format(c.starts(),'d MMM yyyy')}">when</dd>
         <dt>Reason given</dt><dd th:text="${c.reason() == null or c.reason().isBlank() ? 'None' : c.reason()}">None</dd>
       </dl>
@@ -30,7 +31,7 @@
         <div th:text="${c.fullRefundDue()} ? 'The published terms promise a full refund here: it was cancelled in time, or not by the customer.' : 'Cancelled by the customer after the free period. The terms leave the amount to you.'">Terms</div></div>
       <form method="post" th:action="@{'/admin/refunds/' + ${c.bookingId()}}" class="refund-form" data-guard>
         <div class="field"><label th:for="'amount' + ${c.bookingId()}">Refund (₹)</label>
-          <input class="input" type="number" name="amount" th:id="'amount' + ${c.bookingId()}" min="0" step="0.01" th:max="${c.paid()}" th:value="${c.paid()}" th:readonly="${c.fullRefundDue()}" required>
+          <input class="input" type="number" name="amount" th:id="'amount' + ${c.bookingId()}" min="0" step="0.01" th:max="${c.refundable()}" th:value="${c.refundable()}" th:readonly="${c.fullRefundDue()}" required>
           <span class="hint" th:unless="${c.fullRefundDue()}">Enter 0 to close it without a refund.</span></div>
         <div class="field"><label th:for="'note' + ${c.bookingId()}">Explanation for the customer</label>
           <input class="input" type="text" name="note" th:id="'note' + ${c.bookingId()}" required minlength="10" maxlength="400"></div>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Dispute · ' + ${d.reference()}, 'SlotSpace')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/feedback.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash" style="max-width:1080px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <th:block th:if="${d.staff()}"><nav th:replace="~{fragments/admin :: nav('disputes')}"></nav></th:block>
+  <nav class="crumbs" aria-label="Breadcrumb" th:unless="${d.staff()}"><a href="/disputes">Disputes</a><span aria-hidden="true">›</span><span class="mono" th:text="${d.reference()}">SS</span></nav>
+  <div class="dash-head"><div>
+    <span class="state" th:classappend="'tone-' + ${d.tone()}" th:text="${d.status()}">Open</span>
+    <h1 style="margin-top:var(--sp-3)" th:text="${d.type()}">Problem</h1>
+    <p class="secondary" style="margin:0">Booking <a class="mono" th:href="@{'/bookings/' + ${d.reference()}}" th:text="${d.reference()}">SS</a> at <span th:text="${d.warehouse()}">W</span>.
+      Raised by <span th:text="${d.raisedBy()}">who</span> on <span th:text="${#temporals.format(d.openedAt(),'d MMM yyyy')}">date</span>.</p></div></div>
+
+  <div class="alert alert-info" th:if="${d.resolution()}"><div><strong th:text="'SlotSpace\'s decision, ' + ${#temporals.format(d.closedAt(),'d MMM yyyy')}">Decision</strong>
+    <span style="white-space:pre-line" th:text="${d.resolution()}">text</span>
+    <p th:if="${d.refund()}" style="margin:var(--sp-2) 0 0" th:text="'₹' + ${#numbers.formatDecimal(d.refund(),1,'COMMA',2,'POINT')} + ' is being returned to the customer.'">refund</p></div></div>
+
+  <div th:class="${d.staff()} ? 'review-grid' : ''">
+    <div>
+      <ol class="talk">
+        <li th:each="m : ${d.messages()}" th:classappend="${m.internal()} ? 'is-internal' : (${m.mine()} ? 'is-mine' : '')">
+          <p class="talk-head"><strong th:text="${m.who()}">Customer</strong> <span class="state tone-pending" th:if="${m.internal()}">Administrators only</span>
+            <span class="muted" th:text="${#temporals.format(m.at(),'d MMM yyyy, HH:mm')}">time</span></p>
+          <p class="talk-body" th:text="${m.body()}">Body</p>
+          <a th:if="${m.file()}" th:href="@{'/disputes/' + ${d.id()} + '/files/' + ${m.id()}}" th:text="${m.file()}">file.pdf</a></li>
+      </ol>
+      <form class="card" method="post" enctype="multipart/form-data" th:if="${d.live()}" th:action="@{'/disputes/' + ${d.id()} + '/messages'}" data-upload>
+        <div class="field"><label for="body">Add a message</label>
+          <textarea class="textarea" id="body" name="body" rows="4" maxlength="4000" required th:text="${draft}"></textarea>
+          <span class="hint" th:unless="${d.staff()}">The other side and SlotSpace will see it. It cannot be changed or removed.</span></div>
+        <div class="field"><label for="file">Photo or document <span class="muted">(optional; PDF, JPEG or PNG, 10 MB)</span></label>
+          <input class="input" type="file" id="file" name="file" accept="application/pdf,image/jpeg,image/png"><span class="err" data-upload-error role="alert"></span></div>
+        <label class="check" th:if="${d.staff()}"><input type="checkbox" name="internal" value="true"><span>Note for administrators only</span></label>
+        <button class="btn" type="submit" style="margin-top:var(--sp-3)">Send</button>
+      </form>
+      <form method="post" th:if="${d.canWithdraw()}" th:action="@{'/disputes/' + ${d.id()} + '/withdraw'}" style="margin-top:var(--sp-4)">
+        <button class="btn btn-ghost btn-sm" type="submit">It is settled: withdraw this</button></form>
+    </div>
+
+    <aside class="card decide" th:if="${d.staff()}">
+      <h2>Decide</h2>
+      <dl class="facts"><dt>Customer</dt><dd th:text="${d.customer()}">c</dd><dt>Owner</dt><dd th:text="${d.owner()}">o</dd></dl>
+      <p class="secondary" th:unless="${d.live()}">This dispute is closed.</p>
+      <form method="post" th:if="${d.canTake()}" th:action="@{'/admin/disputes/' + ${d.id()} + '/take'}" style="margin-top:var(--sp-4)">
+        <button class="btn btn-ghost" type="submit" style="width:100%">I am looking into this</button></form>
+      <form method="post" th:if="${d.live()}" th:action="@{'/admin/disputes/' + ${d.id()} + '/decide'}" style="margin-top:var(--sp-4)">
+        <div class="field"><label for="resolution">Decision and reasons</label>
+          <textarea class="textarea" id="resolution" name="resolution" rows="6" minlength="20" maxlength="2000" required th:text="${draftResolution}"></textarea>
+          <span class="hint">Both sides read this word for word.</span></div>
+        <div class="field" th:if="${d.refundable().signum() > 0}"><label for="refund">Refund to the customer (₹)</label>
+          <input class="input" type="number" id="refund" name="refund" min="0" step="0.01" th:max="${d.refundable()}" value="0">
+          <span class="hint" th:text="'Up to ₹' + ${#numbers.formatDecimal(d.refundable(),1,'COMMA',2,'POINT')} + '. The booking itself is not cancelled.'">Up to</span></div>
+        <div class="decide-actions">
+          <button class="btn" type="submit" name="uphold" value="true">Uphold it</button>
+          <button class="btn btn-ghost" type="submit" name="uphold" value="false">Close without action</button></div>
+      </form>
+      <p class="hint">To take the listing down, <a href="/admin/verification?status=VERIFIED">suspend it</a> separately.</p>
+    </aside>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/files.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

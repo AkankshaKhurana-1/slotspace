@@ -39,7 +39,10 @@ public class FileController {
     /** Always a download: an owner's file is never rendered inside this site. */
     @GetMapping("/documents/{documentId}")
     public ResponseEntity<InputStreamResource> document(@PathVariable Long documentId) {
-        WarehouseFileService.Download d = files.document(documentId, CurrentUser.get().orElse(null));
+        return attachment(files.document(documentId, CurrentUser.get().orElse(null)));
+    }
+
+    static ResponseEntity<InputStreamResource> attachment(WarehouseFileService.Download d) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .contentType(MediaType.parseMediaType(d.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()

@@ -46,7 +46,9 @@ and the schema disagree.
 ### Money
 - **payments** — provider order and payment ids, amount, status, `test_mode`,
   `signature_verified`. No card data.
-- **refunds** — linked to a payment.
+- **refunds** — linked to a payment, with a `cause`. A payment can have several
+  over disputes but only one that settles its cancellation (`uk_refund_settling`).
+  Together they never exceed what was paid, checked under the booking's lock.
 
 ### Trust and engagement
 - **reviews** (one per booking, unique), **disputes**, **notifications**,
@@ -87,3 +89,11 @@ exclusion constraint creates.
 
 Listing and admin queries are paged; no endpoint returns an unbounded result set
 to a user.
+
+## Reviews and disputes
+
+- **reviews** — one per booking. `reported_at` marks one awaiting a second look;
+  it stays published meanwhile. `warehouses.rating_*` is recounted from here.
+- **disputes** — at most one open per booking (`uk_dispute_open`).
+- **dispute_messages** — never edited or deleted. `internal` marks administrators'
+  notes, which are filtered out in the service, files included.

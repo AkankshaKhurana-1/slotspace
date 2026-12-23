@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Reviews', 'SlotSpace')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/feedback.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash" style="max-width:1000px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('reviews')}"></nav>
+  <div class="dash-head"><div><p class="eyebrow">Administration</p><h1>Reviews</h1></div></div>
+  <nav class="status-tabs" aria-label="Which reviews"><a href="/admin/reviews" th:classappend="${!hidden} ? 'is-on'">Reported</a><a href="/admin/reviews?hidden=true" th:classappend="${hidden} ? 'is-on'">Taken down</a></nav>
+  <p class="secondary">Take a review down for abuse, private information, or because it is not about the stay. Being harsh, or bad for business, is not a reason.</p>
+  <div class="card empty" th:if="${reviews.isEmpty()}"><h3>Nothing here</h3></div>
+  <div class="stack"><article class="card" th:each="r : ${reviews}">
+    <p class="talk-head"><span class="rating" th:text="${#strings.repeat('★', r.rating())} + ${#strings.repeat('☆', 5 - r.rating())}" aria-hidden="true">★★★★★</span><span class="sr-only" th:text="${r.rating()} + ' of 5 stars'">5</span>
+      <a th:href="@{'/warehouses/' + ${r.slug()}}" th:text="${r.warehouse()}">W</a> <span class="muted" th:text="'by ' + ${r.customer()}">by</span> <a class="mono" th:href="@{'/bookings/' + ${r.reference()}}" th:text="${r.reference()}">SS</a></p>
+    <h3 th:if="${r.title()}" th:text="${r.title()}">Title</h3><p class="talk-body" th:text="${r.body()}">Body</p>
+    <p class="secondary" th:if="${r.answer()}" th:text="'Owner: ' + ${r.answer()}">Answer</p>
+    <div class="alert alert-warn" th:if="${r.reportReason()}"><div><strong>The owner reported it</strong><span th:text="${r.reportReason()}">why</span></div></div>
+    <p class="secondary" th:if="${r.moderationNote()}" th:text="'Last decision: ' + ${r.moderationNote()}">note</p>
+    <form method="post" th:action="@{'/admin/reviews/' + ${r.id()}}">
+      <div class="field"><label th:for="'note' + ${r.id()}" th:text="${hidden} ? 'Why it can go back up' : 'Reason'">Reason</label>
+        <input class="input" type="text" th:id="'note' + ${r.id()}" name="note" required minlength="10" maxlength="500">
+        <span class="hint" th:unless="${hidden}">Sent to the owner if you keep it, or to the customer if you take it down.</span></div>
+      <div class="row"><button class="btn btn-ghost" type="submit" name="keep" value="true" th:text="${hidden} ? 'Put it back' : 'Keep it up'">Keep</button>
+        <button class="btn btn-ghost btn-danger" type="submit" name="keep" value="false" th:unless="${hidden}">Take it down</button></div>
+    </form></article></div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/files.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

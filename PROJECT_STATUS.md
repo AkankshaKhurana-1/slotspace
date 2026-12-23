@@ -180,7 +180,9 @@ preview — that is what is built.
 | Refunds (`/admin/refunds`) | Built, same caveat | Full, partial and none; the published terms are enforced; failed ones can be retried |
 | Unpaid approvals lapse; finished stays complete | Done | Checked every five minutes. Neither happened before |
 | Owner payouts and commission | **Not started** | Money stays in the platform's Razorpay account. The commission rate is undecided |
-| Reviews, disputes, audit log screen | **Not started** | Audit entries are written; only a listing's own history is shown |
+| Reviews | Done | One per finished stay; owners answer or report but cannot remove; administrators take down with a reason. Ratings are recounted under a lock, so simultaneous reviews all count |
+| Disputes | Done | Either side, until 30 days after the stay. Shared conversation with private evidence files, administrators' own notes, and a decision that can return money without cancelling the booking |
+| Audit log screen | **Not started** | Audit entries are written; only a listing's own history is shown |
 
 **How a listing goes live.** Only by an administrator approving one that is
 waiting. Every decision needs a written note, is refused if the owner changed
@@ -215,7 +217,7 @@ recorded. Not scanned for viruses.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 113 unit tests pass (`mvn test`).
+- 131 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -227,7 +229,7 @@ recorded. Not scanned for viruses.
 
 ## Known gaps and limitations
 
-- The storage assistant, reviews, disputes, payouts and the remaining admin screens are not built yet; see the phase tables above.
+- The storage assistant, payouts and the remaining admin screens are not built yet; see the phase tables above.
 - Times are shown in Indian time for everyone.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys have been available, so payments have only met a stand-in. Nothing is simulated in the application itself.

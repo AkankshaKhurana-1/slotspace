@@ -10,6 +10,7 @@ import dev.slotspace.repository.BookingRepository;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
 import dev.slotspace.service.WarehouseDetailAssembler;
+import dev.slotspace.service.feedback.ReviewService;
 import dev.slotspace.service.allocation.AllocationRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -34,12 +35,14 @@ public class WarehouseDetailController {
     private final WarehouseDetailAssembler assembler;
     private final BookingRepository bookings;
     private final ObjectMapper json;
+    private final ReviewService reviews;
 
     public WarehouseDetailController(WarehouseDetailAssembler assembler, BookingRepository bookings,
-                                     ObjectMapper json) {
+                                     ObjectMapper json, ReviewService reviews) {
         this.assembler = assembler;
         this.bookings = bookings;
         this.json = json;
+        this.reviews = reviews;
     }
 
     @GetMapping("/warehouses/{slug}")
@@ -67,6 +70,7 @@ public class WarehouseDetailController {
         WarehouseDetailView view = assembler.assemble(slug, request, hasBooking, staff);
 
         model.addAttribute("w", view);
+        model.addAttribute("reviews", reviews.published(view.id()));
         model.addAttribute("hasRequest", request != null);
         model.addAttribute("reqArea", area);
         model.addAttribute("reqFrom", from);

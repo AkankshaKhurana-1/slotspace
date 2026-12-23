@@ -25,6 +25,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("select p from Payment p where p.booking.id = :id and p.status in ('CREATED', 'PENDING', 'PAID')")
     Optional<Payment> findOpenFor(@Param("id") Long bookingId);
 
+    /** The payment that was received, however much of it has since gone back. */
+    Optional<Payment> findFirstByBookingIdAndPaidAtIsNotNullOrderByIdDesc(Long bookingId);
+
     List<Payment> findByBookingIdOrderByCreatedAtDesc(Long bookingId);
 
     @Query("""

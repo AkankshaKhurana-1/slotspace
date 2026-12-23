@@ -1,5 +1,6 @@
 package dev.slotspace.domain;
 
+import dev.slotspace.domain.enums.RefundCause;
 import dev.slotspace.domain.enums.RefundStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -30,6 +31,10 @@ public class Refund extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private RefundStatus status = RefundStatus.PENDING;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private RefundCause cause = RefundCause.CANCELLATION;
 
     @Column(name = "provider_refund_id", length = 128)
     private String providerRefundId;

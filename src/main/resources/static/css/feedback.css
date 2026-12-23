@@ -1,0 +1,22 @@
+/* Reviews and disputes. */
+.rating { color: #B7791F; letter-spacing: .05em; }
+.stars { border: 0; margin: 0 0 var(--sp-5); padding: 0; }
+.stars legend { font-weight: 600; font-size: var(--step--1); padding: 0; }
+/* Listed 5 to 1 and drawn reversed, so "this one and those before it" is plain CSS. */
+.star-row { display: inline-flex; flex-direction: row-reverse; }
+.star-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-row label { font-size: 2.4rem; line-height: 1.2; padding-inline: .12em; cursor: pointer; color: var(--border-strong); }
+.star-row input:checked ~ label, .star-row label:hover, .star-row label:hover ~ label { color: #D69E2E; }
+.star-row input:focus-visible + label { outline: 2px solid var(--accent); border-radius: var(--r-sm); }
+
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review-list > li { padding: var(--sp-5) 0; border-top: 1px solid var(--border); }
+.review-list h3 { font-size: var(--step-0); margin: var(--sp-2) 0 var(--sp-1); }
+.answer { margin: var(--sp-3) 0 0; padding: var(--sp-3) var(--sp-4); background: var(--surface-sunken); border-radius: var(--r-md); font-size: var(--step--1); }
+
+.talk { list-style: none; margin: 0 0 var(--sp-5); padding: 0; display: grid; gap: var(--sp-3); }
+.talk li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-4) var(--sp-5); overflow-wrap: anywhere; }
+.talk li.is-mine { background: #EFF5FF; border-color: #CFE0FF; }
+.talk li.is-internal { background: #FFF8EC; border-color: #F7E0B5; }
+.talk-head { margin: 0 0 var(--sp-2); font-size: var(--step--1); display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+.talk-body { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }

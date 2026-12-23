@@ -1,11 +1,13 @@
 package dev.slotspace.domain;
 
 import dev.slotspace.domain.enums.DisputeStatus;
+import dev.slotspace.domain.enums.DisputeType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Getter
@@ -27,8 +29,9 @@ public class Dispute extends BaseEntity {
     @JoinColumn(name = "raised_by", nullable = false)
     private User raisedBy;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "dispute_type", nullable = false, length = 64)
-    private String disputeType;
+    private DisputeType disputeType;
 
     @Column(nullable = false, columnDefinition = "text")
     private String description;
@@ -39,6 +42,10 @@ public class Dispute extends BaseEntity {
 
     @Column(columnDefinition = "text")
     private String resolution;
+
+    /** What the decision returned to the customer, if anything. */
+    @Column(name = "refund_amount", precision = 12, scale = 2)
+    private BigDecimal refundAmount;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "resolved_by")

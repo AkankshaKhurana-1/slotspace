@@ -45,6 +45,7 @@
         <input class="input" type="text" id="cancel-reason" name="reason" maxlength="400"></div>
       <button class="btn btn-ghost btn-danger" type="submit">Yes, cancel it</button></details>
   </form>
+  <a th:if="${b.canReview}" class="btn" th:href="@{'/bookings/' + ${b.reference} + '/review'}">Write a review</a>
 </div>
 
 </body>

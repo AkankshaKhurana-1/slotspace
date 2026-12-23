@@ -50,4 +50,14 @@ public class Review extends BaseEntity {
 
     @Column(name = "owner_responded_at")
     private Instant ownerRespondedAt;
+
+    /** Set while an administrator has yet to look at a report. The review stays up meanwhile. */
+    @Column(name = "reported_at")
+    private Instant reportedAt;
+
+    @Column(name = "report_reason", length = 500)
+    private String reportReason;
+
+    @Column(name = "moderation_note", length = 500)
+    private String moderationNote;
 }

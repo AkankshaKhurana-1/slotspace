@@ -11,9 +11,9 @@
 
 <main id="main" class="shell dash">
   <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('verification')}"></nav>
   <div class="dash-head">
     <div><p class="eyebrow">Administration</p><h1>Verification queue</h1></div>
-    <a class="btn btn-ghost btn-sm" href="/admin/refunds">Refunds</a>
   </div>
 
   <nav class="status-tabs" aria-label="Listings by status">

@@ -3,6 +3,7 @@
 <head>
   <th:block th:replace="~{fragments/head :: head(${w.name}, ${w.description})}"></th:block>
   <link rel="stylesheet" href="/css/warehouse.css">
+  <link rel="stylesheet" href="/css/feedback.css">
 </head>
 <body>
 <a class="skip-link" href="#zones">Skip to zones</a>
@@ -33,7 +34,7 @@
           <span th:if="${w.hasRating()}" class="rating" style="margin-left:var(--sp-3)">
             <span aria-hidden="true">★</span>
             <span th:text="${w.ratingText()}">4.5</span>
-            <span class="muted" th:text="'(' + ${w.ratingCount} + ' reviews)'">(8 reviews)</span>
+            <span class="muted" th:text="'(' + ${w.ratingCount} + (${w.ratingCount} == 1 ? ' review)' : ' reviews)')">(8 reviews)</span>
           </span>
         </p>
       </div>
@@ -173,6 +174,17 @@
             <p class="muted" id="zone-detail-empty">Select a zone to see its detail.</p>
             <div id="zone-detail-body" hidden></div>
           </div>
+        </section>
+        <section id="reviews" class="section-sm">
+          <h2>Reviews</h2>
+          <p class="secondary" th:if="${reviews.isEmpty()}">No reviews yet. Only customers who have stayed here can write one.</p>
+          <p class="secondary" th:unless="${reviews.isEmpty()}"><strong th:text="${w.ratingText()}">4.5</strong> out of 5 from <span th:text="${w.ratingCount} + (${w.ratingCount} == 1 ? ' stay' : ' stays')">8 stays</span>. Every review is from a completed booking.</p>
+          <ul class="review-list" th:unless="${reviews.isEmpty()}"><li th:each="r : ${reviews}">
+            <span class="rating" aria-hidden="true" th:text="${#strings.repeat('★', r.rating())} + ${#strings.repeat('☆', 5 - r.rating())}">★★★★★</span><span class="sr-only" th:text="${r.rating()} + ' of 5 stars'">5</span>
+            <span class="muted" th:text="${r.by()} + ', stayed until ' + ${#temporals.format(r.stayed().atDay(1),'MMMM yyyy')}">who</span>
+            <h3 th:if="${r.title()}" th:text="${r.title()}">Title</h3>
+            <p class="talk-body" th:text="${r.body()}">Body</p>
+            <p class="answer" th:if="${r.answer()}"><strong>The owner answered:</strong> <span th:text="${r.answer()}">answer</span></p></li></ul>
         </section>
       </div>
 

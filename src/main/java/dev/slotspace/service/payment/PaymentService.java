@@ -9,6 +9,7 @@ import dev.slotspace.domain.Refund;
 import dev.slotspace.domain.enums.BookingStatus;
 import dev.slotspace.domain.enums.NotificationType;
 import dev.slotspace.domain.enums.PaymentStatus;
+import dev.slotspace.domain.enums.RefundCause;
 import dev.slotspace.domain.enums.RefundStatus;
 import dev.slotspace.domain.enums.WarehouseStatus;
 import dev.slotspace.repository.BookingRepository;
@@ -70,7 +71,7 @@ public class PaymentService {
                        String providerId, boolean test, BigDecimal refunded, String refundNote) {}
 
     public record RefundCase(Long bookingId, String reference, String warehouse, String customer,
-                             BigDecimal paid, boolean test, Instant cancelledAt, LocalDate starts,
+                             BigDecimal paid, BigDecimal refundable, boolean test, Instant cancelledAt, LocalDate starts,
                              String reason, boolean fullRefundDue) {}
 
     public record UnfinishedRefund(Long id, String reference, String customer, BigDecimal amount,
@@ -256,7 +257,7 @@ public class PaymentService {
             notifications.notify(b.getCustomer(), NotificationType.REFUND_INITIATED, "Your payment is being returned",
                     b.getReference() + " had already closed when the payment arrived, so all of it is being refunded.",
                     "/bookings/" + b.getReference());
-            return owe(p, p.getAmount(), "The booking had already closed when the payment arrived").getId();
+            return owe(p, p.getAmount(), RefundCause.LATE_PAYMENT, "The booking had already closed when the payment arrived").getId();
         });
         if (owed != null) {
             send(owed);
@@ -328,9 +329,11 @@ public class PaymentService {
     @PreAuthorize("hasRole('ADMIN')")
     public List<RefundCase> refundCases() {
         return bookings.findAwaitingRefund().stream()
-                .filter(b -> paid(b.getId()).flatMap(p -> refunds.findLiveFor(p.getId())).isEmpty())
+                .filter(b -> paid(b.getId())
+                        .filter(p -> refunds.existsByPaymentIdAndCause(p.getId(), RefundCause.CANCELLATION)).isEmpty())
                 .map(b -> new RefundCase(b.getId(), b.getReference(), b.getWarehouse().getName(),
                         b.getCustomer().getFullName(), paid(b.getId()).map(Payment::getAmount).orElse(BigDecimal.ZERO),
+                        paid(b.getId()).map(this::refundable).orElse(BigDecimal.ZERO),
                         paid(b.getId()).map(Payment::isTestMode).orElse(true), b.getCancelledAt(), b.getStartDate(),
                         b.getCancellationReason(), b.isFullRefundDue()))
                 .toList();
@@ -340,8 +343,6 @@ public class PaymentService {
     @PreAuthorize("hasRole('ADMIN')")
     public List<UnfinishedRefund> unfinishedRefunds() {
         return refunds.findUnfinished().stream()
-                .filter(r -> r.getStatus() == RefundStatus.PENDING
-                        || refunds.findLiveFor(r.getPayment().getId()).isEmpty())
                 .map(r -> new UnfinishedRefund(r.getId(), r.getPayment().getBooking().getReference(),
                         r.getPayment().getBooking().getCustomer().getFullName(), r.getAmount(),
                         r.getStatus() == RefundStatus.FAILED, r.getProviderRefundId() != null))
@@ -363,18 +364,13 @@ public class PaymentService {
                     .orElseThrow(() -> new NotFoundException("Booking", bookingId));
             Payment p = paid(bookingId).orElse(null);
             if (b.getStatus() != BookingStatus.REFUND_PENDING || p == null
-                    || refunds.findLiveFor(p.getId()).isPresent()) {
+                    || refunds.existsByPaymentIdAndCause(p.getId(), RefundCause.CANCELLATION)) {
                 throw new ValidationException("This refund has already been decided.");
             }
             BigDecimal sum = amount == null ? BigDecimal.ZERO : amount;
-            if (sum.signum() < 0 || sum.scale() > 2 || sum.compareTo(p.getAmount()) > 0) {
-                throw new ValidationException("The refund must be between ₹0 and what was paid, in whole paise.");
-            }
-            if (b.isFullRefundDue() && sum.compareTo(p.getAmount()) != 0) {
+            BigDecimal left = checkRefundable(p, sum);
+            if (b.isFullRefundDue() && sum.compareTo(left) != 0) {
                 throw new ValidationException("The published terms promise a full refund for this cancellation.");
-            }
-            if (sum.signum() > 0 && p.isTestMode() != mode.isTest()) {
-                throw new ValidationException("This was paid in the other payment mode, so it cannot be refunded now.");
             }
             audit.recordWithin(adminId, "REFUND_DECIDED", "Booking", bookingId, Map.of("amount", sum, "note", said));
             if (sum.signum() == 0) {
@@ -386,7 +382,7 @@ public class PaymentService {
             notifications.notify(b.getCustomer(), NotificationType.REFUND_INITIATED, "Refund approved",
                     rupees(sum) + " for " + b.getReference() + " is on its way. " + said,
                     "/bookings/" + b.getReference());
-            return owe(p, sum, said).getId();
+            return owe(p, sum, RefundCause.CANCELLATION, said).getId();
         });
         if (owed != null) {
             send(owed);
@@ -403,6 +399,9 @@ public class PaymentService {
             if (r.getStatus() == RefundStatus.PROCESSED) {
                 throw new ValidationException("That refund has already gone through.");
             }
+            if (r.getStatus() == RefundStatus.FAILED && r.getAmount().compareTo(refundable(r.getPayment())) > 0) {
+                throw new ValidationException("Since it failed, this money has been returned another way.");
+            }
             if (r.getStatus() == RefundStatus.FAILED) {
                 r.setStatus(RefundStatus.PENDING);
                 r.setProviderRefundId(null);
@@ -413,11 +412,53 @@ public class PaymentService {
         send(refundId);
     }
 
+    /** What an administrator could still return on this booking: nothing, if a cancellation is being settled. */
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
+    public BigDecimal refundableFor(Long bookingId) {
+        boolean elsewhere = bookings.findById(bookingId)
+                .filter(b -> b.getStatus() == BookingStatus.REFUND_PENDING).isPresent();
+        return elsewhere ? BigDecimal.ZERO : paid(bookingId).map(this::refundable).orElse(BigDecimal.ZERO);
+    }
+
+    /**
+     * Money returned to settle a dispute. The booking itself carries on. Joins the
+     * caller's transaction, which must hold the booking's lock; the caller then
+     * passes the returned id to {@link #send} once that has committed.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    @PreAuthorize("hasRole('ADMIN')")
+    public Long oweForDispute(Long bookingId, BigDecimal amount, String why) {
+        if (bookings.findById(bookingId).orElseThrow().getStatus() == BookingStatus.REFUND_PENDING) {
+            throw new ValidationException("This booking was cancelled. Decide its refund under Refunds first.");
+        }
+        Payment p = paid(bookingId).orElseThrow(() -> new ValidationException("Nothing was paid for this booking."));
+        checkRefundable(p, amount);
+        return owe(p, amount, RefundCause.DISPUTE, why).getId();
+    }
+
+    private BigDecimal refundable(Payment p) {
+        return p.getAmount().subtract(refunds.committed(p.getId()));
+    }
+
+    private BigDecimal checkRefundable(Payment p, BigDecimal sum) {
+        BigDecimal left = refundable(p);
+        if (sum.signum() < 0 || sum.scale() > 2 || sum.compareTo(left) > 0) {
+            throw new ValidationException("The refund must be between ₹0 and " + rupees(left)
+                    + ", which is what has not been returned yet, in whole paise.");
+        }
+        if (sum.signum() > 0 && p.isTestMode() != mode.isTest()) {
+            throw new ValidationException("This was paid in the other payment mode, so it cannot be refunded now.");
+        }
+        return left;
+    }
+
     /** Written down before it is sent, so a crash in between leaves a debt on record, not a mystery. */
-    private Refund owe(Payment p, BigDecimal amount, String why) {
+    private Refund owe(Payment p, BigDecimal amount, RefundCause cause, String why) {
         Refund r = new Refund();
         r.setPayment(p);
         r.setAmount(amount);
+        r.setCause(cause);
         r.setReason(why);
         return refunds.saveAndFlush(r);
     }
@@ -427,7 +468,7 @@ public class PaymentService {
      * again: one caller at a time holds the claim, and the provider is asked
      * whether it already has this refund before being asked to make it.
      */
-    void send(Long refundId) {
+    public void send(Long refundId) {
         record Debt(String chargeId, long amount) {}
         Debt debt = tx.execute(s -> {
             Instant now = Instant.now();
@@ -470,9 +511,10 @@ public class PaymentService {
             } else if ("processed".equals(made.status())) {
                 r.setStatus(RefundStatus.PROCESSED);
                 Payment p = r.getPayment();
-                p.setStatus(r.getAmount().compareTo(p.getAmount()) == 0
+                refunds.flush();
+                p.setStatus(refunds.returned(p.getId()).compareTo(p.getAmount()) >= 0
                         ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED);
-                if (b.getStatus() == BookingStatus.REFUND_PENDING) {
+                if (r.getCause() == RefundCause.CANCELLATION && b.getStatus() == BookingStatus.REFUND_PENDING) {
                     booking.closeAfterRefund(b.getId(), true, null, rupees(r.getAmount()) + " refunded");
                 }
                 notifications.notify(b.getCustomer(), NotificationType.REFUND_COMPLETED, "Refund sent",
@@ -501,10 +543,11 @@ public class PaymentService {
         BigDecimal done = back.stream().filter(r -> r.getStatus() == RefundStatus.PROCESSED)
                 .map(Refund::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         // A failed refund is the administrators' to fix, so to the customer it is still coming.
-        boolean coming = done.signum() == 0 && !back.isEmpty();
+        BigDecimal coming = back.stream().filter(r -> r.getStatus() != RefundStatus.PROCESSED)
+                .map(Refund::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new Line(p.getBooking().getReference(), p.getBooking().getWarehouse().getName(), p.getAmount(),
                 p.getPaidAt(), p.getProviderPaymentId(), p.isTestMode(), done,
-                coming ? rupees(back.get(back.size() - 1).getAmount()) + " is on its way back" : null);
+                coming.signum() > 0 ? rupees(coming) + " is on its way back" : null);
     }
 
     // ==== shared ==========================================================================
@@ -560,7 +603,7 @@ public class PaymentService {
     }
 
     private Optional<Payment> paid(Long bookingId) {
-        return payments.findOpenFor(bookingId).filter(p -> p.getStatus() == PaymentStatus.PAID);
+        return payments.findFirstByBookingIdAndPaidAtIsNotNullOrderByIdDesc(bookingId);
     }
 
     /** Exact, unlike {@link Money#format}: this is somebody's money. */

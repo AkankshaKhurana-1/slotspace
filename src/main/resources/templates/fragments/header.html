@@ -54,8 +54,9 @@
           <a sec:authorize="hasRole('CUSTOMER')" href="/saved" role="menuitem">Saved warehouses</a>
           <a sec:authorize="hasRole('OWNER')" href="/owner" role="menuitem">Owner dashboard</a>
           <a sec:authorize="hasRole('OWNER')" href="/owner/warehouses" role="menuitem">My warehouses</a>
-          <a sec:authorize="hasRole('ADMIN')" href="/admin/verification" role="menuitem">Verification queue</a>
-          <a sec:authorize="hasRole('ADMIN')" href="/admin/refunds" role="menuitem">Refunds</a>
+          <a sec:authorize="hasRole('OWNER')" href="/bookings" role="menuitem">Bookings</a>
+          <a sec:authorize="hasRole('ADMIN')" href="/admin/verification" role="menuitem">Administration</a>
+          <a sec:authorize="hasAnyRole('CUSTOMER','OWNER')" href="/disputes" role="menuitem">Disputes</a>
           <div class="sep"></div>
           <a href="/profile" role="menuitem">Profile</a>
           <form th:action="@{/logout}" method="post">

@@ -4,6 +4,7 @@
   <th:block th:replace="~{fragments/head :: head('Booking ' + ${b.reference}, 'Booking detail.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/warehouse.css">
+  <link rel="stylesheet" href="/css/feedback.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -72,6 +73,37 @@
     <hr class="divider">
     <div th:replace="~{fragments/booking :: bookingActions(${b})}"></div>
   </div>
+
+  <section class="section-sm" th:if="${review != null}">
+    <h2 style="font-size:var(--step-1)">Review</h2>
+    <div class="card">
+      <p class="talk-head"><span class="rating" aria-hidden="true" th:text="${#strings.repeat('★', review.rating())} + ${#strings.repeat('☆', 5 - review.rating())}">★★★★★</span>
+        <span class="sr-only" th:text="${review.rating()} + ' of 5 stars'">5</span>
+        <span class="state tone-off" th:if="${review.hidden()}">Taken down</span><span class="state tone-pending" th:if="${review.reported()}">Reported, waiting for SlotSpace</span></p>
+      <h3 th:if="${review.title()}" th:text="${review.title()}">Title</h3>
+      <p class="talk-body" th:text="${review.body()}">Body</p>
+      <p class="secondary" th:if="${review.hiddenWhy()}" th:text="'Taken down by SlotSpace: ' + ${review.hiddenWhy()}">why</p>
+      <p class="answer" th:if="${review.answer()}"><strong>The owner answered:</strong> <span th:text="${review.answer()}">answer</span></p>
+      <form method="post" th:if="${review.canAnswer()}" th:action="@{'/bookings/' + ${b.reference} + '/review/answer'}" style="margin-top:var(--sp-4)">
+        <div class="field"><label for="answer">Answer publicly</label>
+          <textarea class="textarea" id="answer" name="answer" rows="3" minlength="10" maxlength="1000" required></textarea>
+          <span class="hint">One answer, shown under the review. It cannot be changed.</span></div>
+        <button class="btn btn-sm" type="submit">Publish answer</button></form>
+      <details th:if="${review.canReport()}" style="margin-top:var(--sp-4)"><summary>Report this review</summary>
+        <form method="post" th:action="@{'/bookings/' + ${b.reference} + '/review/report'}">
+          <div class="field"><label for="reason">What is wrong with it?</label>
+            <input class="input" type="text" id="reason" name="reason" minlength="10" maxlength="500" required>
+            <span class="hint">For abuse, private information, or a review that is not about the stay. It stays up while we look.</span></div>
+          <button class="btn btn-ghost btn-sm" type="submit">Report</button></form></details>
+    </div>
+  </section>
+
+  <section class="section-sm" th:if="${canDispute or !disputes.isEmpty()}">
+    <h2 style="font-size:var(--step-1)">Problems</h2>
+    <p th:each="x : ${disputes}"><a th:href="@{'/disputes/' + ${x.id()}}" th:text="${x.type()}">Problem</a>
+      <span class="state" th:classappend="'tone-' + ${x.tone()}" th:text="${x.status()}">Open</span></p>
+    <p th:if="${canDispute}"><a class="btn btn-ghost btn-sm" th:href="@{'/bookings/' + ${b.reference} + '/dispute'}">Report a problem</a></p>
+  </section>
 
   <section class="section-sm">
     <h2 style="font-size:var(--step-1)">History</h2>

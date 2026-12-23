@@ -11,6 +11,8 @@ import dev.slotspace.security.CurrentUser;
 import dev.slotspace.service.booking.BookingService;
 import dev.slotspace.service.booking.BookingViewAssembler;
 import dev.slotspace.service.allocation.AllocationRequest;
+import dev.slotspace.service.feedback.DisputeService;
+import dev.slotspace.service.feedback.ReviewService;
 import dev.slotspace.service.payment.PaymentService;
 import dev.slotspace.support.ValidationException;
 import org.springframework.data.domain.Page;
@@ -38,15 +40,19 @@ public class BookingController {
     private final WarehouseZoneRepository zones;
     private final GoodsCategoryRepository goods;
     private final PaymentService payments;
+    private final ReviewService reviews;
+    private final DisputeService disputes;
 
     public BookingController(BookingService bookings, BookingViewAssembler views,
                              WarehouseZoneRepository zones, GoodsCategoryRepository goods,
-                             PaymentService payments) {
+                             PaymentService payments, ReviewService reviews, DisputeService disputes) {
         this.bookings = bookings;
         this.views = views;
         this.zones = zones;
         this.goods = goods;
         this.payments = payments;
+        this.reviews = reviews;
+        this.disputes = disputes;
     }
 
     // ---- list ---------------------------------------------------------
@@ -132,6 +138,9 @@ public class BookingController {
         // What was paid is between the customer and the platform.
         model.addAttribute("payments", me.getRole() == Role.OWNER
                 ? java.util.List.of() : payments.linesFor(detail.booking().id()));
+        model.addAttribute("review", reviews.onBooking(detail.booking().id(), me.getId()));
+        model.addAttribute("disputes", disputes.forBooking(detail.booking().id()));
+        model.addAttribute("canDispute", disputes.canOpen(detail.booking().id(), me.getId()));
         return "booking/detail";
     }
 
