@@ -107,6 +107,8 @@ public class OwnerWarehouseService {
         f.setPricePerSqftMonth(z.getPricePerSqftMonth());
         f.setMinBookingDays(z.getMinBookingDays());
         f.setStatus(z.getStatus());
+        f.setTemperatureControlled(z.isTemperatureControlled());
+        f.setHumidityControlled(z.isHumidityControlled());
         f.setLayoutX(z.getLayoutX());
         f.setLayoutY(z.getLayoutY());
         f.setLayoutRotation(z.getLayoutRotation());
@@ -228,6 +230,15 @@ public class OwnerWarehouseService {
             }
         }
 
+        // The same goes for switching off the cooling under someone's goods.
+        boolean losesClimate = (z.isTemperatureControlled() && !form.isTemperatureControlled())
+                || (z.isHumidityControlled() && !form.isHumidityControlled());
+        if (form.getId() != null && losesClimate
+                && bookings.countHoldingForZone(z.getId(), BookingStatus.HOLDING_STATUSES) > 0) {
+            throw new ValidationException("A booking already holds this zone, so its "
+                    + "climate control cannot be removed until that booking ends.");
+        }
+
         z.setCode(code);
         z.setName(form.getName().trim());
         z.setLengthFt(form.getLengthFt());
@@ -240,6 +251,8 @@ public class OwnerWarehouseService {
         z.setPricePerSqftMonth(form.getPricePerSqftMonth());
         z.setMinBookingDays(form.getMinBookingDays());
         z.setStatus(form.getStatus());
+        z.setTemperatureControlled(form.isTemperatureControlled());
+        z.setHumidityControlled(form.isHumidityControlled());
         z.setLayoutX(form.getLayoutX() == null ? BigDecimal.ZERO : form.getLayoutX());
         z.setLayoutY(form.getLayoutY() == null ? BigDecimal.ZERO : form.getLayoutY());
         z.setLayoutRotation(form.getLayoutRotation() == null ? BigDecimal.ZERO : form.getLayoutRotation());

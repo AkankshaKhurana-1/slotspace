@@ -49,6 +49,16 @@ public class SpaceAllocationEngine {
     /** Clearance left around a consignment inside a zone, as a share of area. */
     private static final BigDecimal MANOEUVRING_ALLOWANCE = new BigDecimal("0.05");
 
+    /** Narrower than this and a bay cannot be stacked and reached at all. */
+    private static final double MIN_WORKABLE_WIDTH_FT = 8.0;
+
+    /**
+     * How narrow a zone may be relative to the load it takes. At 0.55 a bay
+     * roughly three times longer than it is wide still works, while a corridor
+     * does not.
+     */
+    private static final double MIN_ASPECT = 0.55;
+
     private final BookingRepository bookings;
     private final ZoneBlackoutRepository blackouts;
     private final WarehouseZoneRepository zones;
@@ -201,9 +211,23 @@ public class SpaceAllocationEngine {
         }
 
         for (String code : request.requiredFacilityCodes()) {
-            if (!warehouseFacilities.contains(code.toUpperCase(Locale.ROOT))) {
-                reasons.add(RejectionReason.FACILITY_MISSING);
-                break;
+            String wanted = code.toUpperCase(Locale.ROOT);
+            // Climate is a property of the zone; everything else is the building's.
+            boolean present = switch (wanted) {
+                case "TEMPERATURE_CONTROL" -> zone.isTemperatureControlled();
+                case "HUMIDITY_CONTROL" -> zone.isHumidityControlled();
+                default -> warehouseFacilities.contains(wanted);
+            };
+            if (!present) {
+                RejectionReason reason = switch (wanted) {
+                    case "TEMPERATURE_CONTROL" -> RejectionReason.TEMPERATURE_CONTROL_MISSING;
+                    case "HUMIDITY_CONTROL" -> RejectionReason.HUMIDITY_CONTROL_MISSING;
+                    case "HAZMAT_CERTIFIED" -> RejectionReason.HAZARDOUS_NOT_PERMITTED;
+                    default -> RejectionReason.FACILITY_MISSING;
+                };
+                if (!reasons.contains(reason)) {
+                    reasons.add(reason);
+                }
             }
         }
 
@@ -242,11 +266,11 @@ public class SpaceAllocationEngine {
             reasons.add(RejectionReason.GOODS_NOT_SUPPORTED);
         }
         if (goods.isRequiresTemperatureControl()
-                && !warehouseFacilities.contains("TEMPERATURE_CONTROL")) {
+                && !zone.isTemperatureControlled()) {
             reasons.add(RejectionReason.TEMPERATURE_CONTROL_MISSING);
         }
         if (goods.isRequiresHumidityControl()
-                && !warehouseFacilities.contains("HUMIDITY_CONTROL")) {
+                && !zone.isHumidityControlled()) {
             reasons.add(RejectionReason.HUMIDITY_CONTROL_MISSING);
         }
         if (goods.isHazardous() && !warehouseFacilities.contains("HAZMAT_CERTIFIED")) {
@@ -265,15 +289,34 @@ public class SpaceAllocationEngine {
     }
 
     /**
-     * Area alone can mislead: a long, narrow zone may have enough square feet
-     * yet no side long enough for the load. The consignment is treated as a
-     * square of the requested area and must fit within the zone's shorter side.
+     * Whether the consignment can actually be laid out in this zone's shape.
+     *
+     * <p>Two things have to hold. The load must fit inside the zone's gross
+     * rectangle at all; and the zone must not be so narrow that the load could
+     * only be strung out along it. A 500 sq ft consignment has no business in a
+     * 140 ft by 10 ft corridor even though the arithmetic says the area is
+     * there, because almost none of that strip can be stacked and reached.
+     *
+     * <p>Goods are not square, so this does not require a square to fit: that
+     * would refuse 2,000 sq ft in a 60 ft by 40 ft bay, which any warehouse
+     * would accept. It requires the shorter side to be a workable width — wide
+     * enough for a pallet and someone to move around it — and to be at least
+     * {@link #MIN_ASPECT} of the load's notional side, which is what rules out
+     * the corridor.
      */
     private boolean footprintFits(WarehouseZone zone, BigDecimal neededArea) {
-        double side = Math.sqrt(neededArea.doubleValue());
-        double shorter = Math.min(zone.getLengthFt().doubleValue(), zone.getWidthFt().doubleValue());
+        double length = zone.getLengthFt().doubleValue();
+        double width = zone.getWidthFt().doubleValue();
+        double shorter = Math.min(length, width);
+        double needed = neededArea.doubleValue();
+
+        if (needed > length * width + 0.5) {
+            return false;           // it does not fit between the walls at all
+        }
+        double notionalSide = Math.sqrt(needed);
+        double required = Math.max(MIN_WORKABLE_WIDTH_FT, notionalSide * MIN_ASPECT);
         // half a foot of tolerance absorbs rounding, not a real shortfall
-        return shorter + 0.5 >= side;
+        return shorter + 0.5 >= required;
     }
 
     private Set<String> facilityCodes(Warehouse warehouse) {

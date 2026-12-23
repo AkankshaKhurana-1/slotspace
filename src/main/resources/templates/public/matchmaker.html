@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('AI Matchmaker', 'Describe what you need to store and get ranked, explainable matches from real listings.')}"></th:block>
+  <link rel="stylesheet" href="/css/matchmaker.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('ai', false)}"></header>
+
+<main id="main">
+
+  <!-- ask ------------------------------------------------------------- -->
+  <section class="band on-dark mm-hero">
+    <div class="shell">
+      <p class="eyebrow">AI Matchmaker</p>
+      <h1>Describe what you need to store.</h1>
+      <p class="lede">
+        Write it the way you would say it. Your sentence is read into a set of
+        requirements, then real listings are filtered and ranked against them —
+        and every position in the list comes with its reasoning.
+      </p>
+
+      <form th:action="@{/ai-matchmaker}" th:object="${form}" method="post" class="mm-ask" novalidate>
+        <label class="sr-only" for="q">What do you need?</label>
+        <textarea class="textarea mm-input" id="q" th:field="*{q}" rows="3"
+                  placeholder="e.g. About 2,000 sq ft in Ludhiana for packaged garments, six months, CCTV and a loading dock, around ₹35,000 a month."></textarea>
+        <div class="mm-ask-foot">
+          <button class="btn btn-lg" type="submit">Find me space</button>
+          <span class="err" th:if="${emptyRequest}" th:text="${emptyRequest}"></span>
+          <span class="err" th:if="${#fields.hasErrors('q')}" th:errors="*{q}"></span>
+        </div>
+      </form>
+
+      <div class="mm-examples">
+        <span class="muted">Try:</span>
+        <button type="button" class="chip" th:each="ex : ${examples}"
+                th:attr="data-example=${ex}" th:text="${#strings.abbreviate(ex, 62)}">Example</button>
+      </div>
+
+      <!-- Which reader is actually in use. Stated before any result, not after. -->
+      <p class="mm-mode" th:if="${modelConfigured}">
+        <span class="dot is-live" aria-hidden="true"></span>
+        <span>A language model is configured and will read your sentence. What you
+        type is sent to that model's provider, so leave out anything confidential.</span>
+      </p>
+      <p class="mm-mode" th:unless="${modelConfigured}">
+        <span class="dot" aria-hidden="true"></span>
+        <span><strong>No language model is configured on this deployment.</strong>
+        Your sentence will be read by local keyword rules instead. They handle
+        areas, budgets, cities, dates, goods and facilities, but they understand
+        less than a model would — and results from them are labelled as such,
+        never presented as AI.</span>
+      </p>
+    </div>
+  </section>
+
+  <th:block th:if="${result != null}">
+  <section class="shell shell-wide mm-body">
+
+    <!-- what was understood ------------------------------------------- -->
+    <div class="mm-read card">
+      <div class="row-between mm-read-head">
+        <h2>What I read from that</h2>
+        <span class="src-badge" th:classappend="${result.requirement.source.live} ? 'is-live' : 'is-local'"
+              th:text="${result.requirement.source.label()}">Local rules</span>
+      </div>
+      <p class="hint" th:text="${result.requirement.source.explanation()}">How this was read.</p>
+
+      <form th:action="@{/ai-matchmaker/refine}" th:object="${form}" method="post" novalidate>
+        <input type="hidden" th:field="*{q}">
+
+        <div class="mm-fields">
+          <div class="field">
+            <label for="city">City</label>
+            <select class="select" id="city" th:field="*{city}">
+              <option value="">Anywhere</option>
+              <option th:each="c : ${vocabulary.cities()}" th:value="${c}" th:text="${c}">City</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="areaSqft">Area (sq ft)</label>
+            <input class="input" type="number" id="areaSqft" th:field="*{areaSqft}" min="1" step="any">
+            <span class="err" th:if="${#fields.hasErrors('areaSqft')}" th:errors="*{areaSqft}"></span>
+          </div>
+          <div class="field">
+            <label for="startDate">From</label>
+            <input class="input" type="date" id="startDate" th:field="*{startDate}">
+          </div>
+          <div class="field">
+            <label for="endDate">Until</label>
+            <input class="input" type="date" id="endDate" th:field="*{endDate}">
+            <span class="err" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}"></span>
+          </div>
+          <div class="field">
+            <label for="monthlyBudget">Budget (₹ / month)</label>
+            <input class="input" type="number" id="monthlyBudget" th:field="*{monthlyBudget}" min="0" step="any">
+            <span class="err" th:if="${#fields.hasErrors('monthlyBudget')}" th:errors="*{monthlyBudget}"></span>
+          </div>
+          <div class="field">
+            <label for="minHeightFt">Clear height (ft)</label>
+            <input class="input" type="number" id="minHeightFt" th:field="*{minHeightFt}" min="0" step="any">
+            <span class="err" th:if="${#fields.hasErrors('minHeightFt')}" th:errors="*{minHeightFt}"></span>
+          </div>
+          <div class="field">
+            <label for="palletCount">Pallets</label>
+            <input class="input" type="number" id="palletCount" th:field="*{palletCount}" min="0" step="1">
+          </div>
+        </div>
+
+        <fieldset class="mm-must">
+          <legend>Must have <span class="muted">(rules a warehouse out)</span></legend>
+          <label class="check"><input type="checkbox" name="temperatureControlled" value="true" th:checked="*{temperatureControlled}"><span>Temperature control</span></label>
+          <label class="check"><input type="checkbox" name="humidityControlled" value="true" th:checked="*{humidityControlled}"><span>Humidity control</span></label>
+          <label class="check"><input type="checkbox" name="hazardous" value="true" th:checked="*{hazardous}"><span>Hazardous goods certified</span></label>
+          <label class="check"><input type="checkbox" name="needsForklift" value="true" th:checked="*{needsForklift}"><span>Forklift access</span></label>
+        </fieldset>
+
+        <details class="sub" th:open="${!result.requirement.goodsCodes.isEmpty() or !result.requirement.facilityCodes.isEmpty()}">
+          <summary>Goods and facilities</summary>
+          <div class="mm-two">
+            <div>
+              <p class="label-ish">Goods</p>
+              <div class="scroll-list">
+                <label class="check" th:each="g : ${vocabulary.goods()}">
+                  <input type="checkbox" th:field="*{goodsCodes}" th:value="${g.code()}">
+                  <span th:text="${g.name()}">Category</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <p class="label-ish">Facilities <span class="muted">(preferences)</span></p>
+              <div class="scroll-list">
+                <label class="check" th:each="f : ${vocabulary.facilities()}"
+                       th:unless="${#lists.contains(hardCodes, f.code())}">
+                  <input type="checkbox" th:field="*{facilityCodes}" th:value="${f.code()}">
+                  <span th:text="${f.name()}">Facility</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <button class="btn btn-ghost" type="submit">Correct this and search again</button>
+      </form>
+
+      <!-- assumptions and gaps, never buried -->
+      <div class="mm-notes" th:if="${!result.requirement.assumptions.isEmpty()}">
+        <h3>What I had to assume</h3>
+        <ul><li th:each="a : ${result.requirement.assumptions}" th:text="${a}">Assumption</li></ul>
+      </div>
+      <div class="mm-notes" th:if="${!result.requirement.unknowns.isEmpty()}">
+        <h3>What would sharpen this</h3>
+        <ul><li th:each="u : ${result.requirement.unknowns}" th:text="${u}">Unknown</li></ul>
+      </div>
+    </div>
+
+    <!-- results -------------------------------------------------------- -->
+    <div class="mm-results">
+
+      <div class="alert alert-warn" th:each="b : ${result.blockers}">
+        <div th:text="${b}">Blocker</div>
+      </div>
+
+      <div class="row-between mm-results-head" th:if="${!result.matches.isEmpty()}">
+        <h2 th:text="${result.matches.size()} + (${result.matches.size()} == 1 ? ' match' : ' matches')">Matches</h2>
+        <p class="hint" style="margin:0">
+          <span th:text="${result.considered}">0</span> listed warehouses were checked.
+          Ineligible ones are excluded, never ranked down.
+        </p>
+      </div>
+
+      <article class="match card" th:each="m, it : ${result.matches}">
+        <div class="match-rank" th:text="${it.index + 1}">1</div>
+
+        <div class="match-main">
+          <div class="row-between">
+            <div>
+              <h3><a th:href="@{'/warehouses/' + ${m.slug()}}" th:text="${m.name()}">Warehouse</a></h3>
+              <p class="secondary" style="margin:0">
+                <span th:text="${m.place()}">City</span>
+                · zone <span th:text="${m.zoneCode()}">A1</span>
+                · <span th:text="${#numbers.formatInteger(m.zoneAreaSqft(),0,'COMMA')}">2,200</span> sq ft
+                · <span th:text="${#numbers.formatDecimal(m.zoneHeightFt(),1,1)}">28.0</span> ft high
+              </p>
+            </div>
+            <div class="match-score">
+              <div class="score-ring" th:attr="style='--pct:' + ${m.scorePercent()}">
+                <span th:text="${m.scorePercent()} + '%'">82%</span>
+              </div>
+              <span class="muted">match</span>
+            </div>
+          </div>
+
+          <p class="match-headline" th:text="${m.headline()}">Why this one.</p>
+
+          <ul class="caveats" th:if="${!m.caveats().isEmpty()}">
+            <li th:each="c : ${m.caveats()}" th:text="${c}">Caveat</li>
+          </ul>
+
+          <div class="match-price">
+            <strong th:text="'₹' + ${#numbers.formatInteger(m.estimatedTotal(),0,'COMMA')}">₹0</strong>
+            for the dates given
+            <span class="muted">
+              (₹<span th:text="${#numbers.formatDecimal(m.pricePerSqftMonth(),1,2)}">16.00</span>
+              per sq ft a month, the owner's listed rate)
+            </span>
+          </div>
+
+          <details class="breakdown">
+            <summary>How this score was worked out</summary>
+            <table class="score-table">
+              <thead><tr><th>Factor</th><th class="num">Weight</th><th class="num">Scored</th><th>Why</th></tr></thead>
+              <tbody>
+                <tr th:each="c : ${m.components()}" th:classappend="${c.informative()} ? '' : 'is-neutral'">
+                  <td th:text="${c.name()}">Location</td>
+                  <td class="num" th:text="${c.weightPercent()} + '%'">25%</td>
+                  <td class="num" th:text="${c.rawPercent()} + '%'">100%</td>
+                  <td th:text="${c.explanation()}">Because.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr><td colspan="2"><strong>Total</strong></td>
+                    <td class="num"><strong th:text="${m.scorePercent()} + '%'">82%</strong></td>
+                    <td></td></tr>
+              </tfoot>
+            </table>
+            <p class="hint">
+              Rows in grey are neutral: you said nothing about them, or there is
+              nothing to judge them by yet.
+            </p>
+          </details>
+
+          <div class="row match-actions">
+            <a class="btn" th:href="@{'/bookings/new'(zoneId=${m.zoneId()}, area=${result.requirement.areaSqft()},
+                                       from=${result.requirement.startDate()}, to=${result.requirement.endDate()})}">Request this zone</a>
+            <a class="btn btn-ghost" th:href="@{'/warehouses/' + ${m.slug()}}">See the warehouse</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- what was ruled out, and why -->
+      <details class="card excluded" th:if="${result.hasExclusions()}">
+        <summary>
+          <span th:text="${result.excluded.size() == 1 ? '1 warehouse was ruled out' : result.excluded.size() + ' warehouses were ruled out'}">0 warehouses were ruled out</span>
+        </summary>
+        <p class="hint">
+          These failed a hard requirement — something the goods physically need.
+          A high score elsewhere cannot bring them back, so they are not ranked,
+          only listed.
+        </p>
+        <table class="data">
+          <thead><tr><th>Warehouse</th><th>City</th><th>Why it was ruled out</th></tr></thead>
+          <tbody>
+            <tr th:each="x : ${result.excluded}">
+              <td th:text="${x.name()}">Name</td>
+              <td th:text="${x.city()}">City</td>
+              <td th:text="${x.reason()}">Reason</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </div>
+  </section>
+  </th:block>
+
+  <!-- how it works, shown before the first search ---------------------- -->
+  <section class="shell mm-explain" th:if="${result == null}">
+    <h2>How the ranking works</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>Eligibility is a filter</h3>
+        <p>First, every zone is checked against what your goods physically
+          need: area and floor dimensions, clear height, pallet capacity, goods
+          compatibility, temperature and humidity, hazardous handling, forklift
+          access, the owner's minimum stay, and whether another booking already
+          holds it on your dates.</p>
+        <p><strong>Anything that fails is removed, not marked down.</strong>
+          A warehouse that cannot take your goods never appears, however well
+          it scores on everything else.</p>
+      </div>
+      <div class="card">
+        <h3>Preference is a score</h3>
+        <p>Only what survives is ranked, on six weighted factors:</p>
+        <ul class="weights">
+          <li><span>Location</span><b>25%</b></li>
+          <li><span>Area fit</span><b>25%</b></li>
+          <li><span>Budget</span><b>20%</b></li>
+          <li><span>Goods</span><b>15%</b></li>
+          <li><span>Facilities</span><b>10%</b></li>
+          <li><span>Rating</span><b>5%</b></li>
+        </ul>
+        <p class="hint">These weights are configuration, not code, and the app
+          refuses to start if they do not sum to 100%.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>What the AI does, and what it does not</h3>
+      <p>A language model reads your sentence into requirements. That is all it
+        does. It is never shown the catalogue, so it cannot name a warehouse,
+        quote a price or claim a facility — every listing, rate and total you
+        see is read from the database and computed in Java.</p>
+      <p th:unless="${modelConfigured}"><strong>On this deployment no model is
+        configured</strong>, so your sentence is read by local keyword rules.
+        That is a development fallback. It is labelled wherever it is used and
+        is never presented as an AI result.</p>
+    </div>
+  </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/js/matchmaker.js"></script>
+</body>
+</html>

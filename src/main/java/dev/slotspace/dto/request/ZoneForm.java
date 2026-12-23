@@ -60,6 +60,9 @@ public class ZoneForm {
     @NotNull
     private ZoneStatus status = ZoneStatus.ACTIVE;
 
+    private boolean temperatureControlled;
+    private boolean humidityControlled;
+
     // position on the floor plan, in feet from the top-left corner
     @DecimalMin("0.0") private BigDecimal layoutX = BigDecimal.ZERO;
     @DecimalMin("0.0") private BigDecimal layoutY = BigDecimal.ZERO;

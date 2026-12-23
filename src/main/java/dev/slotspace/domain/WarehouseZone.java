@@ -71,6 +71,13 @@ public class WarehouseZone extends BaseEntity {
     @Column(nullable = false, length = 32)
     private ZoneStatus status = ZoneStatus.ACTIVE;
 
+    /** Of this zone itself. A cooled building can still have ambient halls. */
+    @Column(name = "temperature_controlled", nullable = false)
+    private boolean temperatureControlled = false;
+
+    @Column(name = "humidity_controlled", nullable = false)
+    private boolean humidityControlled = false;
+
     @Column(name = "layout_x", nullable = false, precision = 8, scale = 2)
     private BigDecimal layoutX = BigDecimal.ZERO;
 

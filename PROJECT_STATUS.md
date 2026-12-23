@@ -138,14 +138,33 @@ status an administrator would set; there is no admin screen for it.
 
 | Item | Status | Notes |
 |---|---|---|
-| Space allocation engine | Done | 15 unit tests; area + clearance, footprint, height, pallets, goods, climate, hazmat, access, facilities, min duration, blackouts, conflicts |
+| Space allocation engine | Done | 19 unit tests; area + clearance, footprint, height, pallets, goods, climate, hazmat, access, facilities, min duration, blackouts, conflicts |
 | Booking state machine | Done | 10 unit tests; terminal states final, no skipping approval or payment |
 | Booking service (request → approve → pay → confirm → complete/cancel) | Done | Availability re-proved at every step that starts or keeps a hold |
 | Concurrency: row lock + DB constraint | Done | `lockConflicting` pessimistic write lock; constraint violation mapped to a readable message |
 | Booking web pages | Done | Request, list and detail pages for both sides (Phase 3b) |
 
-## Phase 6 — AI · **Not started**
-Spring AI 1.1.8 on the classpath and configured; extractor interfaces not written.
+## Phase 6 — AI · **Partial**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Rule-based requirement reader | Done | 14 unit tests; labelled "Local rules" everywhere it is used |
+| Language-model reader (Spring AI) | Built, **not tried with a real model** | Run against a local stand-in for the provider: invented codes dropped, no catalogue data in the request, a failing provider falls back within about a second and says so. No API key has been available, so prompt quality is unproven |
+| Scoring engine | Done | 12 unit tests; removing the eligibility filter makes two of them fail |
+| Matchmaker page and correction form | Done | Driven in a browser at desktop and phone widths, no console errors |
+| Handoff to a booking request | Done | Zone, area and dates carry over; both pages quote the same total |
+| Storage assistant | **Not started** | |
+
+**Climate control now belongs to the zone (migration V3).** It was recorded per
+building, so frozen goods could be offered an ambient hall in a cold store, by
+the matchmaker and by booking alike. Existing zones start as *not* controlled:
+owners of cooled zones must tick it in the zone editor.
+
+**Engine change that affects every page.** The footprint check used to require a
+square of the requested area to fit, which refused 2,000 sq ft in a 60 × 40 ft
+bay. It now requires the load to fit between the walls and the bay not to be a
+corridor (`MIN_ASPECT` 0.55, `MIN_WORKABLE_WIDTH_FT` 8). Those two numbers are
+judgement calls and worth reviewing with someone who runs a warehouse.
 
 ## Phase 7 — 3D warehouse system · **Partial**
 Done: the shared scene builder (floor, shell, racking, pallets, dock doors, zone
@@ -166,7 +185,7 @@ preview — that is what is built.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 25 unit tests pass (`mvn test -Dtest='SpaceAllocationEngineTest,BookingStateMachineTest'`).
+- 55 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -178,7 +197,7 @@ preview — that is what is built.
 
 ## Known gaps and limitations
 
-- The AI matchmaker, payments and the admin screens are not built yet; see the phase tables above.
+- The storage assistant, payments and the admin screens are not built yet; see the phase tables above.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys, so the payment step is structural only — nothing is simulated.
 - No SMTP, so notifications are in-app only and nothing claims an email was sent.

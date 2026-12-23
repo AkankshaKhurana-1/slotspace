@@ -59,11 +59,11 @@ Checks applied, all hard filters:
 |---|---|
 | Zone active | `ZONE_INACTIVE` |
 | Usable area ≥ request + 5% handling clearance | `AREA_TOO_SMALL` |
-| Shorter side ≥ √(needed area) | `FOOTPRINT_TOO_SMALL` |
+| Load fits between the walls, and shorter side ≥ max(8 ft, 0.55 × √needed area) | `FOOTPRINT_TOO_SMALL` |
 | Clear height | `HEIGHT_TOO_LOW` |
 | Pallet capacity | `PALLET_CAPACITY_EXCEEDED` |
 | Zone (or warehouse) permits the goods | `GOODS_NOT_SUPPORTED` |
-| Temperature / humidity / hazmat facilities present | three distinct refusals |
+| *Zone* has the temperature / humidity control needed; *warehouse* is hazmat certified | three distinct refusals |
 | Forklift reachable when the load needs it | `ACCESS_UNSUITABLE` |
 | Customer's required facilities present | `FACILITY_MISSING` |
 | Stay ≥ owner's minimum | `BELOW_MIN_DURATION` |
@@ -115,17 +115,25 @@ scored, and the score only ranks them.
 | Rating | 5% | `rating-weight` |
 
 The weights are validated at startup: if they do not sum to 1.0 the
-application refuses to start. Every stored recommendation keeps its score
-breakdown as JSON, so any suggestion can be explained after the fact.
+application refuses to start. Every match is shown with its full breakdown.
+Recommendations are computed per request and are not stored.
+
+What counts as hard, in `WarehouseMatcher`: everything the allocation engine
+checks, for *every* category of goods named, plus temperature control, humidity
+control and hazardous certification. Other facilities, the city and the budget
+are preferences: they are scored, and a shortfall is written on the card. An
+over-budget or out-of-city warehouse can therefore appear, always labelled.
 
 ## AI boundaries
 
 - The language model only **extracts structured requirements** from free text
-  and **phrases explanations**. It never invents a warehouse, a price, an
+  and nothing else. It is never shown the catalogue, and any goods or
+  facility code it returns that the database does not hold is dropped. It never invents a warehouse, a price, an
   availability window or a policy.
 - Candidate retrieval and scoring are plain Java over PostgreSQL.
 - With no key configured, a deterministic rule-based extractor runs instead and
-  every result is tagged `RULE_BASED_FALLBACK`, shown in the UI. A fallback is
+  every result is tagged `RULE_BASED`, or `RULE_BASED_AFTER_FAILURE` when a
+  configured model could not be reached. The tag is shown in the UI. A fallback is
   never presented as a live model result.
 
 ## Security

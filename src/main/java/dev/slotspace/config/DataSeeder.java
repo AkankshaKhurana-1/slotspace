@@ -125,14 +125,20 @@ public class DataSeeder implements ApplicationRunner {
                         "HUMIDITY_CONTROL", "PEST_CONTROL", "OFFICE_SPACE", "INTERNET"),
                 goodsSet("PACKAGED_FOOD", "PERISHABLE_FOOD", "FROZEN_GOODS",
                         "PHARMACEUTICALS", "COLD_PHARMA", "ELECTRONICS"));
-        zone(w2, "CH1", "Chamber 1 · chilled", "50", "40", "22", "1860", 380,
+        WarehouseZone ch1 = zone(w2, "CH1", "Chamber 1 · chilled", "50", "40", "22", "1860", 380,
                 AccessPath.DOCK_ADJACENT, "42.00", 30, "0", "0");
-        zone(w2, "CH2", "Chamber 2 · frozen", "40", "36", "22", "1340", 290,
+        climate(ch1, "PACKAGED_FOOD", "PERISHABLE_FOOD", "PHARMACEUTICALS", "COLD_PHARMA");
+        WarehouseZone ch2 = zone(w2, "CH2", "Chamber 2 · frozen", "40", "36", "22", "1340", 290,
                 AccessPath.DOCK_ADJACENT, "56.00", 30, "0", "44");
-        zone(w2, "AM1", "Ambient hall A", "80", "50", "30", "3700", 820,
+        climate(ch2, "FROZEN_GOODS");
+        WarehouseZone am1 = zone(w2, "AM1", "Ambient hall A", "80", "50", "30", "3700", 820,
                 AccessPath.AISLE, "19.00", 30, "56", "0");
-        zone(w2, "AM2", "Ambient hall B", "60", "44", "30", "2450", 540,
+        am1.setHumidityControlled(true);   // dehumidified, not cooled
+        accepts(am1, "PACKAGED_FOOD", "ELECTRONICS");
+        WarehouseZone am2 = zone(w2, "AM2", "Ambient hall B", "60", "44", "30", "2450", 540,
                 AccessPath.AISLE, "17.50", 30, "56", "54");
+        am2.setHumidityControlled(true);   // dehumidified, not cooled
+        accepts(am2, "PACKAGED_FOOD", "ELECTRONICS");
 
         // ---- Coimbatore: engineering and machinery --------------------
         Warehouse w3 = warehouse(ownerC, admin,
@@ -240,7 +246,7 @@ public class DataSeeder implements ApplicationRunner {
         return warehouses.save(w);
     }
 
-    private void zone(Warehouse w, String code, String name, String length, String width,
+    private WarehouseZone zone(Warehouse w, String code, String name, String length, String width,
                       String height, String usable, int pallets, AccessPath access,
                       String pricePerSqft, int minDays, String x, String y) {
         WarehouseZone z = new WarehouseZone();
@@ -258,6 +264,21 @@ public class DataSeeder implements ApplicationRunner {
         z.setLayoutX(new BigDecimal(x));
         z.setLayoutY(new BigDecimal(y));
         z.setAllowedGoods(new LinkedHashSet<>(w.getSupportedGoods()));
+        return zones.save(z);
+    }
+
+    private void climate(WarehouseZone z, String... goodsCodes) {
+        z.setTemperatureControlled(true);
+        z.setHumidityControlled(true);
+        accepts(z, goodsCodes);
+    }
+
+    private void accepts(WarehouseZone z, String... goodsCodes) {
+        Set<GoodsCategory> gs = new LinkedHashSet<>();
+        for (String code : goodsCodes) {
+            goodsCategories.findByCodeIgnoreCase(code).ifPresent(gs::add);
+        }
+        z.setAllowedGoods(gs);
         zones.save(z);
     }
 

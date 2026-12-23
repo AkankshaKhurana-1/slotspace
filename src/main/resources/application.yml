@@ -43,7 +43,20 @@ spring:
     username: ${SLOTSPACE_MAIL_USERNAME:}
     password: ${SLOTSPACE_MAIL_PASSWORD:}
 
+  # Applies to the language model's HTTP client.
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: ${slotspace.ai.request-timeout-seconds}s
+
   ai:
+    # A person is waiting on the page, so fail over to the local rules quickly
+    # rather than using the default of ten attempts with a long backoff.
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 500ms
+        max-interval: 1s
     openai:
       api-key: ${SLOTSPACE_AI_API_KEY:not-configured}
       base-url: ${SLOTSPACE_AI_BASE_URL:https://api.openai.com}

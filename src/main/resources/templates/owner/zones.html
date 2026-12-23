@@ -240,6 +240,13 @@
             <span class="hint">Inactive hides it from search; existing bookings stand.</span>
           </div>
 
+          <div class="field">
+            <label class="check"><input type="checkbox" th:field="*{temperatureControlled}"><span>Temperature controlled</span></label>
+            <label class="check"><input type="checkbox" th:field="*{humidityControlled}"><span>Humidity controlled</span></label>
+            <span class="hint">Tick only what this zone itself has. Frozen, chilled and
+              pharmaceutical goods are never offered a zone without it.</span>
+          </div>
+
           <details class="sub">
             <summary>Goods this zone accepts</summary>
             <p class="hint">Leave empty to accept whatever the warehouse accepts.</p>

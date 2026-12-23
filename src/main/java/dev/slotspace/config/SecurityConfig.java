@@ -28,7 +28,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PAGES = {
             "/", "/about", "/how-it-works", "/explore", "/explore/**",
-            "/warehouses/*", "/warehouses/*/zones", "/ai-matchmaker", "/pricing",
+            "/warehouses/*", "/warehouses/*/zones", "/ai-matchmaker", "/ai-matchmaker/**", "/pricing",
             "/contact", "/faq", "/privacy", "/terms",
             "/login", "/register", "/register/**", "/forgot-password", "/reset-password",
             "/css/**", "/js/**", "/img/**", "/media/**", "/fonts/**", "/vendor/**",

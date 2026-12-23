@@ -134,6 +134,14 @@ public class WarehouseSearchDao {
             c.add("z.usable_area_sqft <= :maxArea");
             p.addValue("maxArea", f.getMaxArea());
         }
+        // Climate is a property of the zone, so the zone that is big enough
+        // must be the same one that is cooled.
+        if (Boolean.TRUE.equals(f.getTemperatureControlled())) {
+            c.add("z.temperature_controlled");
+        }
+        if (Boolean.TRUE.equals(f.getHumidityControlled())) {
+            c.add("z.humidity_controlled");
+        }
         if (f.getMinHeightFt() != null) {
             c.add("z.height_ft >= :minHeight");
             p.addValue("minHeight", f.getMinHeightFt());
@@ -247,8 +255,6 @@ public class WarehouseSearchDao {
 
         // Every requested facility must be present, not merely one of them.
         List<Long> wanted = new ArrayList<>(f.getFacilityIds());
-        addFacilityCode(f.getTemperatureControlled(), "TEMPERATURE_CONTROL", c, p, "fTemp");
-        addFacilityCode(f.getHumidityControlled(), "HUMIDITY_CONTROL", c, p, "fHum");
         addFacilityCode(f.getHazmatCertified(), "HAZMAT_CERTIFIED", c, p, "fHaz");
         if (!wanted.isEmpty()) {
             c.add("""

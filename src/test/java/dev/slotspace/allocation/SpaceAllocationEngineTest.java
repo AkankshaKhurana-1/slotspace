@@ -100,6 +100,45 @@ class SpaceAllocationEngineTest {
     }
 
     @Test
+    @DisplayName("a wide bay takes a load that no square would fit in")
+    void acceptsRectangularLoadInRectangularBay() {
+        // 2,400 sq ft between the walls. A 2,000 sq ft load needs 2,100 with the
+        // manoeuvring allowance, which lays out as roughly 52 ft by 40 ft. An
+        // earlier version demanded a 46 ft square and refused this bay.
+        WarehouseZone zone = zone("A1", "60", "40", "2200", 400, AccessPath.AISLE);
+        stub(zone);
+
+        ZoneAllocation verdict = evaluate(zone, request("2000"));
+
+        assertThat(verdict.rejections()).doesNotContain(RejectionReason.FOOTPRINT_TOO_SMALL);
+        assertThat(verdict.feasible()).isTrue();
+    }
+
+    @Test
+    @DisplayName("a load larger than the space between the walls is refused")
+    void rejectsLoadBeyondTheGrossRectangle() {
+        // 30 by 20 is 600 sq ft between the walls, whatever the usable figure says.
+        WarehouseZone zone = zone("D1", "30", "20", "900", 200, AccessPath.AISLE);
+        stub(zone);
+
+        assertThat(evaluate(zone, request("700")).rejections())
+                .contains(RejectionReason.FOOTPRINT_TOO_SMALL);
+    }
+
+    @Test
+    @DisplayName("a narrow bay still takes a small load")
+    void acceptsSmallLoadInNarrowBay() {
+        // 70 by 14 refuses 900 sq ft, but 200 sq ft lays out across it fine.
+        WarehouseZone zone = zone("B2", "70", "14", "920", 150, AccessPath.AISLE);
+        stub(zone);
+
+        assertThat(evaluate(zone, request("200")).rejections())
+                .doesNotContain(RejectionReason.FOOTPRINT_TOO_SMALL);
+        assertThat(evaluate(zone, request("900")).rejections())
+                .contains(RejectionReason.FOOTPRINT_TOO_SMALL);
+    }
+
+    @Test
     @DisplayName("an inactive zone is never offered")
     void rejectsInactiveZone() {
         WarehouseZone zone = zone("C1", "40", "30", "1000", 200, AccessPath.AISLE);
@@ -127,7 +166,7 @@ class SpaceAllocationEngineTest {
     }
 
     @Test
-    @DisplayName("goods needing temperature control are refused where the warehouse has none")
+    @DisplayName("goods needing temperature control are refused where the zone has none")
     void rejectsWhenClimateControlIsMissing() {
         GoodsCategory chilled = goods(5L, "PERISHABLE_FOOD", false, true, true);
         WarehouseZone zone = zone("E1", "40", "30", "1000", 200, AccessPath.AISLE);
@@ -141,6 +180,33 @@ class SpaceAllocationEngineTest {
         assertThat(verdict.rejections())
                 .contains(RejectionReason.TEMPERATURE_CONTROL_MISSING,
                           RejectionReason.HUMIDITY_CONTROL_MISSING);
+    }
+
+    @Test
+    @DisplayName("an ambient hall in a cooled building is still ambient")
+    void climateBelongsToTheZone() {
+        GoodsCategory frozen = goods(6L, "FROZEN_GOODS", false, true, false);
+        Facility cooling = new Facility();
+        cooling.setCode("TEMPERATURE_CONTROL");
+        warehouse.setFacilities(Set.of(cooling));
+        when(goodsCategories.findById(6L)).thenReturn(Optional.of(frozen));
+        AllocationRequest byGoods = new AllocationRequest(
+                new BigDecimal("400"), START, END, 6L, null, Set.of(), false, null);
+        AllocationRequest byNeed = new AllocationRequest(new BigDecimal("400"), START, END,
+                null, null, Set.of("TEMPERATURE_CONTROL"), false, null);
+
+        WarehouseZone hall = zone("AM1", "40", "30", "1000", 200, AccessPath.AISLE);
+        hall.setAllowedGoods(Set.of(frozen));
+        stub(hall);
+        for (AllocationRequest r : List.of(byGoods, byNeed)) {
+            assertThat(evaluate(hall, r).rejections())
+                    .containsExactly(RejectionReason.TEMPERATURE_CONTROL_MISSING);
+        }
+
+        hall.setTemperatureControlled(true);
+        for (AllocationRequest r : List.of(byGoods, byNeed)) {
+            assertThat(evaluate(hall, r).feasible()).isTrue();
+        }
     }
 
     @Test
