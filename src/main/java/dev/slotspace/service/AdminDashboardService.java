@@ -128,6 +128,6 @@ public class AdminDashboardService {
     static String readable(String code) {
         String words = (code.equals(code.toUpperCase(Locale.ROOT)) ? code : code.replaceAll("([a-z])([A-Z])", "$1 $2"))
                 .replace('_', ' ').toLowerCase(Locale.ROOT);
-        return words.isEmpty() ? "" : Character.toUpperCase(words.charAt(0)) + words.substring(1);
+        return words.isEmpty() ? "" : (Character.toUpperCase(words.charAt(0)) + words.substring(1)).replaceAll("\\bGst\\b", "GST");
     }
 }

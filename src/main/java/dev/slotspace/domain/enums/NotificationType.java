@@ -2,6 +2,7 @@ package dev.slotspace.domain.enums;
 
 public enum NotificationType {
     ACCOUNT_REGISTERED,
+    OWNER_DETAILS_CHANGED,
     WAREHOUSE_SUBMITTED,
     WAREHOUSE_VERIFIED,
     WAREHOUSE_REJECTED,

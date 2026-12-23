@@ -4,6 +4,7 @@ import dev.slotspace.domain.SavedWarehouse;
 import dev.slotspace.domain.Warehouse;
 import dev.slotspace.repository.SavedWarehouseRepository;
 import dev.slotspace.repository.WarehouseRepository;
+import dev.slotspace.support.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,8 +29,8 @@ public class SavedWarehouseService {
             saved.deleteByCustomerIdAndWarehouseId(customerId, warehouseId);
             return false;
         }
-        if (!warehouses.existsById(warehouseId)) {
-            return false;
+        if (warehouses.findById(warehouseId).filter(Warehouse::isVerified).isEmpty()) {
+            throw new NotFoundException("Warehouse", warehouseId);
         }
         SavedWarehouse row = new SavedWarehouse();
         row.setCustomerId(customerId);
@@ -42,6 +43,11 @@ public class SavedWarehouseService {
     public List<Warehouse> list(Long customerId) {
         List<Long> ids = saved.findWarehouseIds(customerId);
         return ids.isEmpty() ? List.of() : warehouses.findAllById(ids);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isSaved(Long customerId, Long warehouseId) {
+        return saved.existsByCustomerIdAndWarehouseId(customerId, warehouseId);
     }
 
     @Transactional(readOnly = true)

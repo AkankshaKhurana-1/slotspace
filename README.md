@@ -149,8 +149,15 @@ these settings is absent.
 
 ### Email
 
-Set `SLOTSPACE_MAIL_HOST` and credentials. Unset, notifications are in-app only
-and nothing claims an email was sent.
+Email carries password reset links; everything else is an in-app notification.
+Set `SLOTSPACE_MAIL_HOST` and credentials, `SLOTSPACE_MAIL_FROM`, and
+`SLOTSPACE_PUBLIC_URL`, the address people reach the site at. The connection must
+offer STARTTLS, usually on port 587, unless `SLOTSPACE_MAIL_REQUIRE_TLS=false`.
+
+Without a mail server the page says that no email was sent, and the reset link is
+written to the application log for whoever runs the site to pass on. To try a
+reset on your own computer set `SLOTSPACE_SHOW_RESET_LINK=true`, which shows the
+link on the page. Never do that where others can reach the site.
 
 ## Deployment
 

@@ -8,7 +8,7 @@ passing and [PROJECT_STATUS.md](PROJECT_STATUS.md) updated.
 | 1 | Foundations: build, schema, security, design system | — | **Done** |
 | 2 | Public website: landing, 3D hero, static pages, explore, detail | 1 | **Partial** |
 | 3 | Owner: warehouse CRUD, zones, media, availability | 1 | Not started |
-| 4 | Customer marketplace: search, filters, sorting, map, saved, compare | 2, 3 | Not started |
+| 4 | Customer marketplace: search, filters, sorting, map, saved, compare | 2, 3 | **Done** |
 | 5 | Booking and allocation | 3 | **Partial** (services done, UI not) |
 | 6 | AI: extraction, scoring, matchmaker, assistant | 4, 5 | Built; not yet tried with a real model |
 | 7 | 3D: zone viewer, selection, owner layout editor | 3 | **Partial** (scene builder done) |

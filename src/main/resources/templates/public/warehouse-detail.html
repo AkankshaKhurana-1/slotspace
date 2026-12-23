@@ -3,6 +3,7 @@
 <head>
   <th:block th:replace="~{fragments/head :: head(${w.name}, ${w.description})}"></th:block>
   <link rel="stylesheet" href="/css/warehouse.css">
+  <link rel="stylesheet" href="/css/compare.css">
   <link rel="stylesheet" href="/css/feedback.css">
 </head>
 <body>
@@ -11,6 +12,7 @@
 
 <main id="main">
   <div class="shell shell-wide wh-detail">
+    <div th:replace="~{fragments/header :: flash}"></div>
 
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="/explore">Explore</a>
@@ -47,7 +49,12 @@
       </div>
     </div>
 
-    <p th:if="${me != null and me.role.name() == 'CUSTOMER' and w.verified}"><a th:href="@{/assistant(about=${w.slug})}">Ask the assistant about this warehouse</a></p>
+    <div class="wh-do" th:if="${w.verified}" th:with="customer=${me != null and me.role.name() == 'CUSTOMER'}">
+      <form method="post" th:if="${customer}" th:action="@{'/saved/' + ${w.id}}"><input type="hidden" name="back" th:value="${'/warehouses/' + w.slug}">
+        <button class="btn btn-ghost btn-sm" type="submit" th:attr="aria-pressed=${isSaved}" th:text="${isSaved} ? 'Saved' : 'Save'">Save</button></form>
+      <label th:replace="~{fragments/compare :: tick(${w.slug}, ${w.name})}"></label>
+      <a th:if="${customer}" th:href="@{/assistant(about=${w.slug})}">Ask the assistant about this warehouse</a>
+    </div>
 
     <!-- gallery -->
     <section class="gallery" th:if="${w.hasImages()}">
@@ -239,10 +246,12 @@
       </aside>
     </div>
   </div>
+  <form th:if="${w.verified}" th:insert="~{fragments/compare :: tray(${reqArea}, ${reqFrom}, ${reqTo}, ${reqGoods})}" th:remove="tag"></form>
 </main>
 
 <footer th:replace="~{fragments/footer :: siteFooter}"></footer>
 <script src="/js/app.js"></script>
+<script src="/js/compare.js"></script>
 <script type="module" src="/js/zone-picker.js"></script>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" th:if="${w.latitude != null}">
 <script src="/vendor/leaflet/leaflet.js" th:if="${w.latitude != null}"></script>

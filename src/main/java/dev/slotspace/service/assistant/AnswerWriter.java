@@ -11,6 +11,7 @@ import dev.slotspace.dto.response.BookingCardView;
 import dev.slotspace.repository.GoodsCategoryRepository;
 import dev.slotspace.repository.WarehouseRepository;
 import dev.slotspace.repository.WarehouseZoneRepository;
+import dev.slotspace.service.ListingWords;
 import dev.slotspace.service.ai.ExtractedRequirement;
 import dev.slotspace.service.ai.Vocabulary;
 import dev.slotspace.service.allocation.AllocationRequest;
@@ -45,6 +46,15 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static dev.slotspace.service.ListingWords.climate;
+import static dev.slotspace.service.ListingWords.facilityNames;
+import static dev.slotspace.service.ListingWords.joined;
+import static dev.slotspace.service.ListingWords.least;
+import static dev.slotspace.service.ListingWords.most;
+import static dev.slotspace.service.ListingWords.number;
+import static dev.slotspace.service.ListingWords.plain;
+import static dev.slotspace.service.ListingWords.rating;
 
 /**
  * Writes the answers. Every figure comes from the database as the question is
@@ -169,17 +179,17 @@ public class AnswerWriter {
         List<Warehouse> ws = load(about);
         List<List<WarehouseZone>> zs = ws.stream().map(this::offered).toList();
         List<List<ZoneAllocation>> month = ws.stream().map(w -> verdicts(w, thisMonth(null, null))).toList();
-        Set<String> shared = ws.stream().map(AnswerWriter::facilityNames)
+        Set<String> shared = ws.stream().map(ListingWords::facilityNames)
                 .reduce((a, b) -> { Set<String> s = new LinkedHashSet<>(a); s.retainAll(b); return s; }).orElse(Set.of());
 
         List<List<String>> rows = new ArrayList<>();
         rows.add(row("City", ws, Warehouse::getCity));
-        rows.add(rowOf("Rate per sq ft a month", zs, AnswerWriter::rateRange));
+        rows.add(rowOf("Rate per sq ft a month", zs, ListingWords::rateRange));
         rows.add(rowOf("Zones", zs, z -> z.isEmpty() ? "None on offer" : z.size() + ", from "
                 + number(least(z, WarehouseZone::getUsableAreaSqft)) + " to "
                 + number(most(z, WarehouseZone::getUsableAreaSqft)) + " sq ft"));
-        rows.add(rowOf("Free for the next 30 days", month, v -> v.stream().filter(ZoneAllocation::feasible).count()
-                + " of " + v.stream().filter(a -> a.zone().isBookable()).count() + " zones"));
+        rows.add(rowOf("Free for the next 30 days", month, v -> v.stream().filter(a -> a.zone().isBookable()
+                && a.feasibleForLongEnough()).count() + " of " + v.stream().filter(a -> a.zone().isBookable()).count() + " zones"));
         rows.add(rowOf("Clear height", zs, z -> z.stream().map(WarehouseZone::getHeightFt)
                 .filter(h -> h != null).max(Comparator.naturalOrder()).map(h -> "Up to " + plain(h) + " ft")
                 .orElse("Not stated")));
@@ -190,11 +200,13 @@ public class AnswerWriter {
         rows.add(row("Goods", ws, w -> joined(w.getSupportedGoods().stream().map(GoodsCategory::getName).sorted().toList())));
         rows.add(row("Facilities only here", ws, w -> joined(facilityNames(w).stream()
                 .filter(f -> !shared.contains(f)).toList())));
-        rows.add(row("Rating", ws, AnswerWriter::rating));
+        rows.add(row("Rating", ws, ListingWords::rating));
 
         List<String> text = shared.isEmpty() ? List.of() : List.of("All of them have: " + joined(shared) + ".");
         return new Section("Side by side", text, List.of(),
-                new Table(Stream.concat(Stream.of(""), ws.stream().map(Warehouse::getName)).toList(), rows), links(ws));
+                new Table(Stream.concat(Stream.of(""), ws.stream().map(Warehouse::getName)).toList(), rows),
+                Stream.concat(links(ws).stream(), Stream.of(new Link("Open the full comparison", "/compare?"
+                        + ws.stream().map(w -> "w=" + w.getSlug()).collect(Collectors.joining("&"))))).toList());
     }
 
     /** @param about empty to look at every listed warehouse */
@@ -393,32 +405,6 @@ public class AnswerWriter {
 
     // ---- wording ----------------------------------------------------------------
 
-    private static Set<String> facilityNames(Warehouse w) {
-        return w.getFacilities().stream().map(Facility::getName).sorted()
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
-    /** Climate belongs to a zone, not a building, so the zones are named. */
-    private static String climate(List<WarehouseZone> z, java.util.function.Predicate<WarehouseZone> test) {
-        List<String> with = z.stream().filter(test).map(WarehouseZone::getCode).toList();
-        return with.isEmpty() ? "no zone has it" : with.size() == z.size() ? "every zone"
-                : "only " + (with.size() == 1 ? "zone " : "zones ") + joined(with);
-    }
-
-    private static String rateRange(List<WarehouseZone> z) {
-        if (z.isEmpty()) {
-            return "-";
-        }
-        String low = plain(least(z, WarehouseZone::getPricePerSqftMonth));
-        String high = plain(most(z, WarehouseZone::getPricePerSqftMonth));
-        return low.equals(high) ? "₹" + low : "₹" + low + " to ₹" + high;
-    }
-
-    private static String rating(Warehouse w) {
-        return w.getRatingCount() == 0 ? "no reviews yet" : w.getRatingAverage().setScale(1, RoundingMode.HALF_UP)
-                + " out of 5 from " + w.getRatingCount() + (w.getRatingCount() == 1 ? " review" : " reviews");
-    }
-
     private static String place(Warehouse w) {
         return w.shortLocation();
     }
@@ -433,32 +419,5 @@ public class AnswerWriter {
 
     private static <X> List<String> rowOf(String label, List<X> items, Function<X, String> f) {
         return Stream.concat(Stream.of(label), items.stream().map(f)).toList();
-    }
-
-    private static BigDecimal least(List<WarehouseZone> z, Function<WarehouseZone, BigDecimal> f) {
-        return z.stream().map(f).min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
-    }
-
-    private static BigDecimal most(List<WarehouseZone> z, Function<WarehouseZone, BigDecimal> f) {
-        return z.stream().map(f).max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
-    }
-
-    private static String joined(Collection<String> items) {
-        if (items.isEmpty()) {
-            return "none recorded";
-        }
-        List<String> l = List.copyOf(items);
-        return l.size() == 1 ? l.get(0)
-                : String.join(", ", l.subList(0, l.size() - 1)) + " and " + l.get(l.size() - 1);
-    }
-
-    private static String number(BigDecimal v) {
-        return java.text.NumberFormat.getNumberInstance(new Locale("en", "IN"))
-                .format(v.setScale(0, RoundingMode.HALF_UP));
-    }
-
-    private static String plain(BigDecimal v) {
-        BigDecimal s = v.stripTrailingZeros();
-        return (s.scale() <= 0 ? s.setScale(0) : s.setScale(2, RoundingMode.HALF_UP)).toPlainString();
     }
 }

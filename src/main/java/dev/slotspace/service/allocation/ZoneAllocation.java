@@ -36,6 +36,11 @@ public record ZoneAllocation(
         return new ZoneAllocation(zone, true, List.of(), spare, utilisation, price);
     }
 
+    /** For someone who has not given dates yet: too short a stay is no reason to call a zone taken. */
+    public boolean feasibleForLongEnough() {
+        return rejections.stream().allMatch(RejectionReason.BELOW_MIN_DURATION::equals);
+    }
+
     public String firstReason() {
         return rejections.isEmpty() ? null : rejections.get(0).message();
     }

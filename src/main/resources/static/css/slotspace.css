@@ -309,7 +309,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: .92em; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%236B7A94' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right .8rem center; }
 .on-dark .input, .on-dark .select, .on-dark .textarea {
-  background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.16); color: var(--text);
+  background-color: rgba(255,255,255,.04); border-color: rgba(255,255,255,.16); color: var(--text);
 }
 
 .check { display: flex; align-items: flex-start; gap: var(--sp-2); font-size: var(--step--1); cursor: pointer; }
@@ -432,3 +432,6 @@ details.card > :not(summary) {
 @media (prefers-reduced-motion: reduce) {
   details.card > summary, details.card > summary::after { transition: none; }
 }
+
+/* A note that stands outside a form field. */
+p.hint { font-size: var(--step--1); color: var(--text-muted); }

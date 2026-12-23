@@ -13,7 +13,7 @@ public class ResetPasswordForm {
     private String token;
 
     @NotBlank(message = "Choose a password")
-    @Size(min = 10, max = 128, message = "Use at least 10 characters")
+    @NewPassword
     private String password;
 
     @NotBlank(message = "Repeat the password")

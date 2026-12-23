@@ -46,6 +46,17 @@ public class AppUser implements UserDetails {
         return email;
     }
 
+    /** Two sign-ins by one person are the same principal, which is how their sessions are counted. */
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof AppUser u && u.id.equals(id);
+    }
+
+    @Override
+    public int hashCode() {
+        return id.hashCode();
+    }
+
     @Override
     public boolean isAccountNonLocked() {
         return status != UserStatus.SUSPENDED;

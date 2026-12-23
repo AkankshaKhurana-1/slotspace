@@ -1,0 +1,13 @@
+/* The account page. */
+.pf-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); gap: var(--sp-5); align-items: start; }
+.pf-grid h2 { font-size: var(--step-1); margin: 0 0 var(--sp-4); }
+.pf-note { margin: 0 0 var(--sp-4); font-size: var(--step--1); }
+.pf-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 var(--sp-4); align-items: start; }
+.pf-business { border: 0; border-top: 1px solid var(--border); margin: var(--sp-5) 0 0; padding: var(--sp-4) 0 0; min-width: 0; }
+.pf-business legend { float: left; width: 100%; padding: 0; margin-bottom: var(--sp-2); font-weight: 600; }
+.pf-business legend + * { clear: both; }
+.pf-business > .hint { margin: 0 0 var(--sp-4); }
+.pf-facts { display: grid; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
+.pf-facts dt { font-size: var(--step--2); color: var(--text-muted); }
+.pf-facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .pf-grid { grid-template-columns: minmax(0, 1fr); } }

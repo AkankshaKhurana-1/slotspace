@@ -43,17 +43,19 @@ public class WarehouseDetailAssembler {
     private final BookingRepository bookings;
     private final OwnerProfileRepository ownerProfiles;
     private final SpaceAllocationEngine engine;
+    private final ZoneBlackoutRepository blackouts;
 
     public WarehouseDetailAssembler(WarehouseRepository warehouses, WarehouseZoneRepository zones,
                                     WarehouseMediaRepository media, BookingRepository bookings,
                                     OwnerProfileRepository ownerProfiles,
-                                    SpaceAllocationEngine engine) {
+                                    SpaceAllocationEngine engine, ZoneBlackoutRepository blackouts) {
         this.warehouses = warehouses;
         this.zones = zones;
         this.media = media;
         this.bookings = bookings;
         this.ownerProfiles = ownerProfiles;
         this.engine = engine;
+        this.blackouts = blackouts;
     }
 
     /**
@@ -89,7 +91,7 @@ public class WarehouseDetailAssembler {
         // Which zones are held, and by what kind of booking, over the window asked
         // for — or from today onwards when no window was given.
         LocalDate from = request != null ? request.startDate() : LocalDate.now();
-        LocalDate to = request != null ? request.endDate() : LocalDate.now().plusDays(30);
+        LocalDate to = request != null ? request.endDate() : LocalDate.now().plusDays(29);
         Set<Long> held = new HashSet<>();
         Set<Long> pending = new HashSet<>();
         List<Long> zoneIds = all.stream().map(WarehouseZone::getId).toList();
@@ -106,9 +108,14 @@ public class WarehouseDetailAssembler {
             }
         }
 
+        // Zones the owner has closed for part of that time. With a request the engine has already said so.
+        Set<Long> closed = request != null || zoneIds.isEmpty() ? Set.of()
+                : blackouts.findOverlappingForZones(zoneIds, from, to).stream().map(b -> b.getZone().getId())
+                        .collect(java.util.stream.Collectors.toSet());
+
         List<ZoneView> zoneViews = new ArrayList<>(all.size());
         for (WarehouseZone z : all) {
-            zoneViews.add(toView(z, verdicts.get(z.getId()), held, pending, request));
+            zoneViews.add(toView(z, verdicts.get(z.getId()), held, pending, closed, request));
         }
 
         boolean showExact = viewerHasBooking || privilegedViewer;
@@ -150,7 +157,8 @@ public class WarehouseDetailAssembler {
     // ------------------------------------------------------------------
 
     private ZoneView toView(WarehouseZone z, ZoneAllocation verdict,
-                            Set<Long> held, Set<Long> pending, AllocationRequest request) {
+                            Set<Long> held, Set<Long> pending, Set<Long> closed,
+                            AllocationRequest request) {
 
         String state;
         List<String> reasons = List.of();
@@ -168,6 +176,9 @@ public class WarehouseDetailAssembler {
                     && verdict.rejections().contains(RejectionReason.ALREADY_BOOKED);
             state = onlyBooked ? "HELD" : "UNAVAILABLE";
             reasons = verdict.rejections().stream().map(RejectionReason::message).toList();
+        } else if (closed.contains(z.getId())) {
+            state = "UNAVAILABLE";
+            reasons = List.of(RejectionReason.OWNER_BLACKOUT.message());
         } else if (pending.contains(z.getId())) {
             state = "PENDING";
         } else {

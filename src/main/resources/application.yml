@@ -45,6 +45,13 @@ spring:
     port: ${SLOTSPACE_MAIL_PORT:587}
     username: ${SLOTSPACE_MAIL_USERNAME:}
     password: ${SLOTSPACE_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: ${SLOTSPACE_MAIL_REQUIRE_TLS:true}
+      # JavaMail waits for ever unless told otherwise.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
   # Applies to the language model's HTTP client.
   http:
@@ -144,5 +151,9 @@ slotspace:
     max-booking-days: 730
     # How long an approved booking may hold a zone without being paid for.
     payment-window-hours: ${SLOTSPACE_PAYMENT_WINDOW_HOURS:48}
+  account:
+    public-url: ${SLOTSPACE_PUBLIC_URL:http://localhost:${server.port}}
+    mail-from: ${SLOTSPACE_MAIL_FROM:no-reply@localhost}
+    show-reset-link: ${SLOTSPACE_SHOW_RESET_LINK:false}
   seed:
     enabled: ${SLOTSPACE_SEED_ENABLED:true}

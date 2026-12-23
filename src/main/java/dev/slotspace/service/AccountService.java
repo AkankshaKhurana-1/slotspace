@@ -6,10 +6,14 @@ import dev.slotspace.domain.User;
 import dev.slotspace.domain.enums.NotificationType;
 import dev.slotspace.domain.enums.Role;
 import dev.slotspace.domain.enums.UserStatus;
+import dev.slotspace.domain.enums.WarehouseStatus;
+import dev.slotspace.dto.request.ProfileForm;
 import dev.slotspace.dto.request.RegistrationForm;
 import dev.slotspace.repository.OwnerProfileRepository;
 import dev.slotspace.repository.PasswordResetTokenRepository;
 import dev.slotspace.repository.UserRepository;
+import dev.slotspace.repository.WarehouseRepository;
+import dev.slotspace.security.SignedInSessions;
 import dev.slotspace.support.Hashes;
 import dev.slotspace.support.NotFoundException;
 import dev.slotspace.support.References;
@@ -20,11 +24,17 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /** Registration, profile changes and the password reset flow. */
 @Service
@@ -32,6 +42,7 @@ public class AccountService {
 
     private static final Logger log = LoggerFactory.getLogger(AccountService.class);
     private static final int RESET_TOKEN_MINUTES = 45;
+    private static final int RESET_PAUSE_SECONDS = 60;
 
     private final UserRepository users;
     private final OwnerProfileRepository ownerProfiles;
@@ -39,16 +50,23 @@ public class AccountService {
     private final PasswordEncoder encoder;
     private final NotificationService notifications;
     private final AuditService audit;
+    private final WarehouseRepository warehouses;
+    private final SignedInSessions sessions;
+    private final ResetMailer mailer;
 
     public AccountService(UserRepository users, OwnerProfileRepository ownerProfiles,
                           PasswordResetTokenRepository resetTokens, PasswordEncoder encoder,
-                          NotificationService notifications, AuditService audit) {
+                          NotificationService notifications, AuditService audit,
+                          WarehouseRepository warehouses, SignedInSessions sessions, ResetMailer mailer) {
         this.users = users;
         this.ownerProfiles = ownerProfiles;
         this.resetTokens = resetTokens;
         this.encoder = encoder;
         this.notifications = notifications;
         this.audit = audit;
+        this.warehouses = warehouses;
+        this.sessions = sessions;
+        this.mailer = mailer;
     }
 
     // ------------------------------------------------------------------
@@ -96,41 +114,103 @@ public class AccountService {
         return saved;
     }
 
-    @Transactional
-    public void updateProfile(Long userId, String fullName, String phone, String companyName) {
-        User user = users.findById(userId)
-                .orElseThrow(() -> new NotFoundException("User", userId));
-        if (fullName != null && !fullName.isBlank()) {
-            user.setFullName(fullName.trim());
-        }
-        user.setPhone(blankToNull(phone));
-        users.save(user);
+    /** What the profile page shows. */
+    public record Profile(Long id, String email, String fullName, String phone, Role role, Instant joined, Instant lastSignIn,
+                          String companyName, String gstNumber, String contactAddress) {}
 
-        if (user.getRole() == Role.OWNER) {
-            OwnerProfile profile = ownerProfiles.findByUserId(userId).orElseGet(() -> {
-                OwnerProfile p = new OwnerProfile();
-                p.setUser(user);
-                return p;
-            });
-            profile.setCompanyName(blankToNull(companyName));
-            ownerProfiles.save(profile);
-        }
-        audit.record(userId, "PROFILE_UPDATED", "User", userId);
+    @Transactional(readOnly = true)
+    public Profile profile(Long userId) {
+        User u = find(userId);
+        Optional<OwnerProfile> owner = ownerProfiles.findByUserId(userId);
+        return new Profile(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getCreatedAt(),
+                u.getLastLoginAt(), owner.map(OwnerProfile::getCompanyName).orElse(null),
+                owner.map(OwnerProfile::getGstNumber).orElse(null),
+                owner.map(OwnerProfile::getContactAddress).orElse(null));
     }
 
+    /** @return the account as it now stands */
     @Transactional
-    public void changePassword(Long userId, String current, String replacement) {
-        User user = users.findById(userId)
-                .orElseThrow(() -> new NotFoundException("User", userId));
-        if (!encoder.matches(current, user.getPasswordHash())) {
-            throw new ValidationException("The current password is not right.");
+    public User updateProfile(Long userId, ProfileForm form) {
+        User user = find(userId);
+        Set<String> changed = new LinkedHashSet<>();
+        set("name", user.getFullName(), form.getFullName().trim(), user::setFullName, changed);
+        set("phone", user.getPhone(), blankToNull(form.getPhone()), user::setPhone, changed);
+
+        if (user.getRole() == Role.OWNER) {
+            OwnerProfile p = ownerProfiles.findByUserId(userId).orElseGet(() -> {
+                OwnerProfile fresh = new OwnerProfile();
+                fresh.setUser(user);
+                return ownerProfiles.save(fresh);
+            });
+            String company = p.getCompanyName();
+            String gst = p.getGstNumber();
+            set("company", company, blankToNull(form.getCompanyName()), p::setCompanyName, changed);
+            set("GST number", gst, blankToNull(form.getGstNumber()), p::setGstNumber, changed);
+            set("contact address", p.getContactAddress(), blankToNull(form.getContactAddress()),
+                    p::setContactAddress, changed);
+
+            // Customers read the business name beside "an administrator reviewed this
+            // owner's documents", so a change after that review has to be looked at.
+            boolean business = changed.contains("company") || changed.contains("GST number");
+            if (business) {
+                p.setVerified(false);
+            }
+            if (business && warehouses.existsByOwnerIdAndStatus(userId, WarehouseStatus.VERIFIED)) {
+                notifications.notifyAdmins(NotificationType.OWNER_DETAILS_CHANGED,
+                        "An owner with live listings changed their business details",
+                        user.getEmail() + ". Company: " + said(company) + " to " + said(p.getCompanyName())
+                                + ". GST number: " + said(gst) + " to " + said(p.getGstNumber()) + ".",
+                        UriComponentsBuilder.fromPath("/admin/audit").queryParam("who", "{who}")
+                                .encode().buildAndExpand(user.getEmail()).toUriString());
+                audit.recordWithin(userId, "PROFILE_UPDATED", "User", userId, Map.of(
+                        "changed", String.join(", ", changed),
+                        "companyBefore", said(company), "company", said(p.getCompanyName()),
+                        "gstBefore", said(gst), "gst", said(p.getGstNumber())));
+                return user;
+            }
         }
-        if (replacement == null || replacement.length() < 10) {
-            throw new ValidationException("Use at least 10 characters for the new password.");
+        if (!changed.isEmpty()) {
+            audit.recordWithin(userId, "PROFILE_UPDATED", "User", userId,
+                    Map.of("changed", String.join(", ", changed)));
+        }
+        return user;
+    }
+
+    private static void set(String what, String before, String after, Consumer<String> setter, Set<String> changed) {
+        if (!Objects.equals(before, after)) {
+            setter.accept(after);
+            changed.add(what);
+        }
+    }
+
+    private static String said(String value) {
+        return value == null ? "none" : value;
+    }
+
+    /**
+     * Signs the account out everywhere but here: whoever else knew the old
+     * password must not stay signed in.
+     *
+     * @return how many other sessions were ended
+     */
+    @Transactional
+    public int changePassword(Long userId, String current, String replacement, String thisSession) {
+        User user = find(userId);
+        if (!encoder.matches(current, user.getPasswordHash())) {
+            throw new ValidationException("That is not your current password.");
+        }
+        if (current.equals(replacement)) {
+            throw new ValidationException("Choose a password that is different from your current one.");
         }
         user.setPasswordHash(encoder.encode(replacement));
-        users.save(user);
-        audit.record(userId, "PASSWORD_CHANGED", "User", userId);
+        resetTokens.closeAll(userId, Instant.now());
+        int ended = sessions.signOut(userId, thisSession);
+        audit.recordWithin(userId, "PASSWORD_CHANGED", "User", userId, Map.of("otherSessionsEnded", ended));
+        return ended;
+    }
+
+    private User find(Long userId) {
+        return users.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
     }
 
     // ---- password reset ----------------------------------------------
@@ -148,6 +228,10 @@ public class AccountService {
             return Optional.empty();
         }
         User user = found.get();
+        if (resetTokens.existsByUserIdAndUsedAtIsNullAndCreatedAtAfter(user.getId(),
+                Instant.now().minus(RESET_PAUSE_SECONDS, ChronoUnit.SECONDS))) {
+            return Optional.empty();   // one is already on its way; do not fill somebody's inbox
+        }
         String raw = References.token(32);
 
         PasswordResetToken token = new PasswordResetToken();
@@ -157,6 +241,9 @@ public class AccountService {
         resetTokens.save(token);
 
         audit.record(user.getId(), "PASSWORD_RESET_REQUESTED", "User", user.getId(), null, ipAddress);
+        if (notifications.isEmailConfigured()) {
+            mailer.send(user.getId(), user.getEmail(), raw, RESET_TOKEN_MINUTES);
+        }
         return Optional.of(raw);
     }
 
@@ -173,8 +260,8 @@ public class AccountService {
         user.setPasswordHash(encoder.encode(newPassword));
         users.save(user);
 
-        token.setUsedAt(Instant.now());
-        resetTokens.save(token);
+        resetTokens.closeAll(user.getId(), Instant.now());
+        sessions.signOut(user.getId(), null);
         audit.record(user.getId(), "PASSWORD_RESET_COMPLETED", "User", user.getId());
     }
 

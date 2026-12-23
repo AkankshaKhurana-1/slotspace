@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Compare warehouses', 'Compare listed warehouses side by side: price, free zones, height, goods and facilities.')}"></th:block>
+  <link rel="stylesheet" href="/css/compare.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('explore', false)}"></header>
+
+<main id="main">
+  <section class="on-dark cmp-hero">
+    <div class="shell shell-wide">
+      <h1>Compare warehouses</h1>
+      <p class="lede" th:if="${c.columns().size() < 2}">Put up to four side by side.</p>
+
+      <form class="cmp-need" method="get" action="/compare" th:unless="${c.columns().isEmpty()}">
+        <input type="hidden" name="w" th:each="x : ${c.columns()}" th:value="${x.slug()}">
+        <input type="hidden" name="differences" value="true" th:if="${onlyDifferences}">
+        <div class="field"><label for="area">Area (sq ft)</label>
+          <input class="input" type="number" id="area" name="area" min="1" step="any" inputmode="decimal" th:value="${typed.area()}"></div>
+        <div class="field"><label for="from">From</label>
+          <input class="input" type="date" id="from" name="from" th:value="${typed.from()}"></div>
+        <div class="field"><label for="to">To</label>
+          <input class="input" type="date" id="to" name="to" th:value="${typed.to()}"></div>
+        <div class="field cmp-goods"><label for="goods">Goods</label>
+          <select class="select" id="goods" name="goods"><option value="">Any</option>
+            <option th:each="g : ${allGoods}" th:value="${g.id}" th:selected="${#strings.toString(g.id) == typed.goods()}" th:text="${g.name}">Goods</option></select></div>
+        <button class="btn" type="submit">Check these needs</button>
+      </form>
+      <ul class="cmp-problems" role="alert" th:unless="${problems.isEmpty()}"><li th:each="m : ${problems}" th:text="${m}">Problem</li></ul>
+    </div>
+  </section>
+
+  <div class="shell shell-wide cmp-body">
+    <div th:replace="~{fragments/header :: flash}"></div>
+    <p class="alert alert-warn" th:if="${c.missing() > 0}" th:text="${c.missing() == 1} ? 'One warehouse you chose is not listed at the moment, so it is left out.' : ${c.missing()} + ' warehouses you chose are not listed at the moment, so they are left out.'">Left out</p>
+    <p class="alert alert-info" th:if="${tooMany}" th:text="'Only ' + ${most} + ' fit side by side, so the first ' + ${most} + ' you chose were used.'">Too many</p>
+
+    <div class="card empty" th:if="${c.columns().isEmpty()}">
+      <h2>Nothing to compare yet</h2>
+      <p class="secondary">Tick Compare on the warehouses that interest you.</p>
+      <a class="btn" href="/explore">Explore warehouses</a>
+    </div>
+
+    <th:block th:unless="${c.columns().isEmpty()}">
+      <div class="cmp-bar">
+        <p class="secondary" th:if="${c.columns().size() == 1}">Add another warehouse to compare this one with.</p>
+        <p class="secondary" th:if="${c.columns().size() > 1}"
+           th:text="${need == null ? 'Free zones are for the next 30 days.' : 'Checked for ' + (need.area() != null ? #numbers.formatInteger(need.area(),0,'COMMA') + ' sq ft, ' : '') + #temporals.format(need.from(),'d MMM yyyy') + ' to ' + #temporals.format(need.to(),'d MMM yyyy') + '.'}">Checked for</p>
+        <div class="cmp-actions">
+          <a class="btn btn-ghost btn-sm" th:if="${c.columns().size() > 1 and (same > 0 or onlyDifferences)}" th:href="${toggle}" data-keep
+             th:text="${onlyDifferences} ? 'Show every row' : 'Show only differences'">Show only differences</a>
+          <a class="btn btn-ghost btn-sm" th:if="${c.columns().size() < most}" href="/explore">Add another</a>
+        </div>
+      </div>
+      <p class="cmp-saved" th:unless="${suggestions.isEmpty()}"><span class="muted">Add from saved:</span>
+        <a class="chip" th:each="s : ${suggestions}" th:href="${s.link()}" th:text="${s.name()}">Name</a></p>
+
+      <div class="cmp-scroll" tabindex="0" role="region" aria-label="Comparison">
+        <table class="cmp" role="table" th:attr="style='--n:' + ${c.columns().size()}">
+          <thead role="rowgroup"><tr role="row">
+            <td role="cell" class="cmp-corner"></td>
+            <th role="columnheader" scope="col" th:each="x, i : ${c.columns()}" th:attr="data-compare-slug=${x.slug()}, data-compare-name=${x.name()}">
+              <a class="cmp-name" th:href="${links[i.index].open()}" th:text="${x.name()}">Name</a>
+              <span class="cmp-place" th:text="${x.place()}">Place</span>
+            </th>
+          </tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row" class="cmp-look">
+              <th role="rowheader" scope="row">Floor plan
+                <span class="cmp-key"><span><i class="k-yes"></i>Can be requested</span><span><i class="k-no"></i>Cannot</span></span>
+                <span class="cmp-key" th:if="${c.columns().size() > 1}">All drawn to the same scale</span></th>
+              <td role="cell" th:each="x, i : ${c.columns()}">
+                <img class="cmp-photo" th:if="${x.photo()}" th:src="${x.photo()}" alt="" loading="lazy">
+                <svg class="cmp-plan" th:unless="${x.plan().isEmpty()}" role="img" preserveAspectRatio="xMinYMin meet"
+                     th:attr="viewBox='-1 -1 ' + ${c.planWidth() + 2} + ' ' + ${c.planDepth() + 2}, aria-label=${x.planLabel()}">
+                  <g th:each="z : ${x.plan()}" th:class="${z.free()} ? 'yes' : 'no'">
+                    <title th:text="${z.code() + ': ' + (z.why() ?: 'can be requested')}">A1</title>
+                    <rect th:attr="x=${z.x()}, y=${z.y()}, width=${z.length()}, height=${z.width()}" rx="1"></rect>
+                    <text th:attr="x=${z.x() + z.length() / 2}, y=${z.y() + z.width() / 2}" text-anchor="middle" dominant-baseline="central" th:text="${z.code()}">A1</text>
+                  </g>
+                </svg>
+                <p class="muted" th:if="${x.plan().isEmpty()}">No plan drawn</p>
+                <div class="cmp-do">
+                  <a class="btn btn-sm" th:href="${links[i.index].open()}">View zones</a>
+                  <form method="post" th:if="${canSave}" th:action="@{'/saved/' + ${x.id()}}"><input type="hidden" name="back" th:value="${here}">
+                    <button class="btn btn-ghost btn-sm" type="submit" th:attr="aria-pressed=${x.saved()}, aria-label=${(x.saved() ? 'Remove from saved: ' : 'Save ') + x.name()}" th:text="${x.saved()} ? 'Saved' : 'Save'">Save</button></form>
+                  <a class="cmp-remove" th:href="${links[i.index].remove()}" data-keep th:attr="aria-label='Remove ' + ${x.name()} + ' from the comparison'">Remove</a>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+          <tbody role="rowgroup" th:each="g : ${c.groups()}" th:with="rows=${onlyDifferences ? g.rows().?[differs()] : g.rows()}" th:unless="${g.rows().isEmpty()}">
+            <tr role="row" class="cmp-group" th:unless="${rows.isEmpty()}"><th role="rowheader" scope="rowgroup" th:attr="colspan=${c.columns().size() + 1}" th:text="${g.title()}">Cost</th></tr>
+            <tr role="row" th:each="r : ${rows}">
+              <th role="rowheader" scope="row" th:text="${r.label()}">Row</th>
+              <td role="cell" th:each="v : ${r.cells()}" th:classappend="${v.has() == null ? '' : v.has() ? 'is-yes' : 'is-no'}">
+                <span th:text="${v.text()}">Value</span>
+                <span class="badge badge-ok badge-plain" th:if="${v.best()}" th:text="${v.best()}">Lowest</span>
+                <span class="cmp-note" th:if="${v.note()}" th:text="${v.note()}">Note</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint cmp-foot">Facilities and goods are what each owner has recorded. Nothing is held for you until an owner accepts your request.</p>
+    </th:block>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/js/compare.js"></script>
+</body>
+</html>

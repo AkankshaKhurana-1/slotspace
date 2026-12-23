@@ -9,6 +9,7 @@ import dev.slotspace.service.SearchHistoryService;
 import dev.slotspace.service.WarehouseCardAssembler;
 import dev.slotspace.service.booking.BookingService;
 import dev.slotspace.service.booking.BookingViewAssembler;
+import dev.slotspace.support.LocalPath;
 import dev.slotspace.support.ValidationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
@@ -67,13 +68,13 @@ public class CustomerDashboardController {
     /** Toggling a save returns to where the visitor was. */
     @PostMapping("/saved/{warehouseId}")
     public String toggleSaved(@PathVariable Long warehouseId,
-                              @RequestHeader(value = "Referer", required = false) String referer,
+                              @RequestParam(required = false) String back,
                               RedirectAttributes redirect) {
         AppUser me = require();
         boolean nowSaved = saved.toggle(me.getId(), warehouseId);
         redirect.addFlashAttribute("flashOk",
                 nowSaved ? "Added to your saved warehouses." : "Removed from your saved warehouses.");
-        return "redirect:" + (referer != null && referer.startsWith("/") ? referer : "/saved");
+        return "redirect:" + LocalPath.or(back, "/saved");
     }
 
     private AppUser require() {

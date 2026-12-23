@@ -44,12 +44,16 @@ public class AuthController {
     public String login(@RequestParam(required = false) String error,
                         @RequestParam(required = false) String registered,
                         @RequestParam(required = false) String reset,
+                        @RequestParam(required = false) String ended,
                         Model model) {
         if (error != null) {
             model.addAttribute("flashError", "That email and password did not match an account.");
         }
         if (registered != null) {
             model.addAttribute("flashOk", "Your account is ready. Sign in to continue.");
+        }
+        if (ended != null) {
+            model.addAttribute("flashInfo", "You were signed out here. Sign in again to carry on.");
         }
         if (reset != null) {
             model.addAttribute("flashOk", "Your password is changed. Sign in with it.");
@@ -111,11 +115,13 @@ public class AuthController {
         model.addAttribute("emailConfigured", notifications.isEmailConfigured());
 
         if (token.isPresent() && !notifications.isEmailConfigured()) {
-            // No SMTP: the link cannot be delivered, so it is shown to the operator
-            // in the log rather than pretending an email was sent.
+            // No SMTP: the link cannot be delivered. Whoever runs the platform can
+            // read it in the log and pass it on to the person it belongs to.
             log.warn("No mail server configured. Reset link for {}: /reset-password?token={}",
                     email, token.get());
-            model.addAttribute("devLink", "/reset-password?token=" + token.get());
+            if (properties.getAccount().isShowResetLink()) {
+                model.addAttribute("devLink", "/reset-password?token=" + token.get());
+            }
         }
         return "auth/forgot-password";
     }

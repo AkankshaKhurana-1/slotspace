@@ -272,3 +272,10 @@ dialog.modal[open] { animation: modal-in 220ms var(--ease-out); }
 .state.is-pending     { background: rgba(240,166,46,.16); color: #8A5B06; }
 .state.is-unavailable,
 .state.is-inactive    { background: var(--surface-sunken); color: var(--text-muted); }
+
+/* A phone has room for the menu and one button; joining moves into the menu. */
+.nav-join-link { display: none !important; }
+@media (max-width: 600px) {
+  .site-header .nav-join { display: none; }
+  .nav .nav-join-link { display: block !important; }
+}

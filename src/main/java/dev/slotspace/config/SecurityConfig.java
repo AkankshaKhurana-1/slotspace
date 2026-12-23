@@ -14,7 +14,10 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
@@ -26,8 +29,11 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** Places one person can be signed in at once; one more ends the oldest. */
+    private static final int MOST_SESSIONS = 5;
+
     private static final String[] PUBLIC_PAGES = {
-            "/", "/about", "/how-it-works", "/explore", "/explore/**",
+            "/", "/about", "/how-it-works", "/compare", "/explore", "/explore/**",
             "/warehouses/*", "/warehouses/*/zones", "/ai-matchmaker", "/ai-matchmaker/**", "/pricing",
             "/contact", "/faq", "/privacy", "/terms",
             "/login", "/register", "/register/**", "/forgot-password", "/reset-password",
@@ -38,6 +44,17 @@ public class SecurityConfig {
     private static final String[] PUBLIC_APIS = {
             "/api/public/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
+
+    @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    /** Tells the registry when a session ends or changes its id. */
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -62,7 +79,7 @@ public class SecurityConfig {
     /** Stateless JSON API: token-less, same session cookie, but CSRF handled by the header. */
     @Bean
     @org.springframework.core.annotation.Order(1)
-    public SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain apiChain(HttpSecurity http, SessionRegistry sessions) throws Exception {
         http
             .securityMatcher("/api/**")
             .csrf(csrf -> csrf
@@ -70,7 +87,9 @@ public class SecurityConfig {
                     .ignoringRequestMatchers(
                             new AntPathRequestMatcher("/api/public/**", HttpMethod.GET.name()),
                             new AntPathRequestMatcher("/api/payments/webhook/**")))
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                    .maximumSessions(MOST_SESSIONS).sessionRegistry(sessions)
+                    .expiredSessionStrategy(e -> e.getResponse().sendError(401, "Signed out")))
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/public/**").permitAll()
                     .requestMatchers("/api/payments/webhook/**").permitAll()
@@ -87,7 +106,8 @@ public class SecurityConfig {
     @Bean
     @org.springframework.core.annotation.Order(2)
     public SecurityFilterChain webChain(HttpSecurity http,
-                                        LoginSuccessHandler successHandler) throws Exception {
+                                        LoginSuccessHandler successHandler,
+                                        SessionRegistry sessions) throws Exception {
         http
             .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
             .authorizeHttpRequests(auth -> auth
@@ -120,7 +140,7 @@ public class SecurityConfig {
             .sessionManagement(s -> s
                     .sessionFixation(org.springframework.security.config.annotation.web.configurers
                             .SessionManagementConfigurer.SessionFixationConfigurer::newSession)
-                    .maximumSessions(5))
+                    .maximumSessions(MOST_SESSIONS).sessionRegistry(sessions).expiredUrl("/login?ended"))
             .exceptionHandling(e -> e.accessDeniedPage("/error/403"))
             .headers(headers -> headers
                     .frameOptions(frame -> frame.sameOrigin())

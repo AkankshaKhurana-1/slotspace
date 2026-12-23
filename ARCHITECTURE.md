@@ -35,7 +35,7 @@ dev.slotspace
 │   ├── storage/     pluggable file storage
 │   └── ...
 ├── dto/          request and response records (views never see entities)
-├── security/     AppUser principal, UserDetailsService, login handler
+├── security/     AppUser principal, UserDetailsService, login handler, sessions
 ├── support/      exceptions and small utilities
 └── web/
     ├── controller/  Thymeleaf pages

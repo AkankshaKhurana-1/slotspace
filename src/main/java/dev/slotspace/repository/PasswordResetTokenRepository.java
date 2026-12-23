@@ -13,6 +13,13 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
 
+    boolean existsByUserIdAndUsedAtIsNullAndCreatedAtAfter(Long userId, Instant since);
+
+    /** A changed password leaves no older link working. */
+    @Modifying
+    @Query("update PasswordResetToken t set t.usedAt = :now where t.user.id = :userId and t.usedAt is null")
+    int closeAll(@Param("userId") Long userId, @Param("now") Instant now);
+
     @Modifying
     @Query("delete from PasswordResetToken t where t.expiresAt < :cutoff")
     int deleteExpired(@Param("cutoff") Instant cutoff);

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Your profile', 'Your SlotSpace account details and password.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/profile.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <div class="dash-head">
+    <div><p class="eyebrow">Your account</p><h1>Profile</h1></div>
+  </div>
+
+  <div class="pf-grid" th:with="owner=${p.role().name() == 'OWNER'}">
+    <div class="stack">
+
+      <form class="card" method="post" th:action="@{/profile}" th:object="${form}" data-guard novalidate id="details">
+        <h2>Your details</h2>
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input class="input" type="text" id="fullName" th:field="*{fullName}" autocomplete="name" maxlength="160"
+                 th:attr="aria-invalid=${#fields.hasErrors('fullName')}, aria-describedby='fullName-note'">
+          <span class="hint" id="fullName-note" th:text="${owner} ? 'Shown to customers if you leave the company name empty.' : 'Shown to the owner of a warehouse you request. A review shows your first name and one initial.'">Who sees it</span>
+          <span class="err" role="alert" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+        </div>
+        <div class="field">
+          <label for="phone">Phone <span class="muted">(optional)</span></label>
+          <input class="input" type="tel" id="phone" th:field="*{phone}" autocomplete="tel" maxlength="20"
+                 th:attr="aria-invalid=${#fields.hasErrors('phone')}">
+          <span class="hint">Only administrators can see it.</span>
+          <span class="err" role="alert" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+        </div>
+
+        <fieldset class="pf-business" th:if="${owner}">
+          <legend>Your business</legend>
+          <p class="hint">Changing the company name or GST number tells the administrators when you have a listing that is live.</p>
+          <div class="field">
+            <label for="companyName">Company name</label>
+            <input class="input" type="text" id="companyName" th:field="*{companyName}" autocomplete="organization" maxlength="190">
+            <span class="hint">Shown to customers on your listings.</span>
+            <span class="err" role="alert" th:if="${#fields.hasErrors('companyName')}" th:errors="*{companyName}"></span>
+          </div>
+          <div class="field">
+            <label for="gstNumber">GST number</label>
+            <input class="input mono" type="text" id="gstNumber" th:field="*{gstNumber}" autocomplete="off" spellcheck="false" maxlength="20"
+                   th:attr="aria-invalid=${#fields.hasErrors('gstNumber')}">
+            <span class="hint">Only administrators can see it. We check its format, not whether it is registered.</span>
+            <span class="err" role="alert" th:if="${#fields.hasErrors('gstNumber')}" th:errors="*{gstNumber}"></span>
+          </div>
+          <div class="field">
+            <label for="contactAddress">Contact address</label>
+            <textarea class="textarea" id="contactAddress" th:field="*{contactAddress}" rows="3" maxlength="512" autocomplete="street-address"></textarea>
+            <span class="err" role="alert" th:if="${#fields.hasErrors('contactAddress')}" th:errors="*{contactAddress}"></span>
+          </div>
+        </fieldset>
+        <button class="btn" type="submit">Save details</button>
+      </form>
+
+      <form class="card" method="post" th:action="@{/profile/password}" th:object="${pass}" data-guard novalidate id="password-form">
+        <h2>Password</h2>
+        <p class="secondary pf-note">Changing it signs you out everywhere else.</p>
+        <input type="text" name="username" th:value="${p.email()}" autocomplete="username" hidden>
+        <div class="field">
+          <label for="current">Current password</label>
+          <input class="input" type="password" id="current" name="current" autocomplete="current-password"
+                 th:attr="aria-invalid=${#fields.hasErrors('current')}">
+          <span class="err" role="alert" th:if="${#fields.hasErrors('current')}" th:errors="*{current}"></span>
+        </div>
+        <div class="pf-pair">
+          <div class="field">
+            <label for="password">New password</label>
+            <input class="input" type="password" id="password" name="password" autocomplete="new-password"
+                   th:attr="aria-invalid=${#fields.hasErrors('password')}">
+            <span class="hint">At least 10 characters.</span>
+            <span class="err" role="alert" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Repeat new password</label>
+            <input class="input" type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password"
+                   th:attr="aria-invalid=${#fields.hasErrors('confirmPassword')}">
+            <span class="err" role="alert" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
+          </div>
+        </div>
+        <button class="btn" type="submit">Change password</button>
+      </form>
+    </div>
+
+    <aside class="stack">
+      <div class="card">
+        <h2>Account</h2>
+        <dl class="pf-facts">
+          <div><dt>Email</dt><dd th:text="${p.email()}">you@example.com</dd></div>
+          <div><dt>Account type</dt><dd th:text="${p.role().name() == 'OWNER' ? 'Warehouse owner' : p.role().name() == 'ADMIN' ? 'Administrator' : 'Customer'}">Customer</dd></div>
+          <div><dt>Member since</dt><dd th:text="${#temporals.format(p.joined(), 'd MMMM yyyy')}">1 January 2026</dd></div>
+          <div th:if="${p.lastSignIn()}"><dt>Last sign-in</dt><dd th:text="${#temporals.format(p.lastSignIn(), 'd MMMM yyyy, h:mm a')}">today</dd></div>
+        </dl>
+        <p class="hint">You sign in with this email, so it cannot be changed here. <a href="/contact">Contact us</a> to change it or to close your account.</p>
+      </div>
+      <div class="card">
+        <h2>Where you are signed in</h2>
+        <p class="secondary pf-note" th:text="${elsewhere == 0} ? 'Only here.' : 'Here, and in ' + ${elsewhere} + (${elsewhere == 1} ? ' other place.' : ' other places.')">Only here.</p>
+        <form method="post" th:action="@{/profile/sign-out-others}" th:if="${elsewhere > 0}">
+          <button class="btn btn-ghost btn-sm" type="submit">Sign out everywhere else</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

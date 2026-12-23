@@ -9,6 +9,7 @@ import dev.slotspace.dto.response.ZoneView;
 import dev.slotspace.repository.BookingRepository;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
+import dev.slotspace.service.SavedWarehouseService;
 import dev.slotspace.service.WarehouseDetailAssembler;
 import dev.slotspace.service.feedback.ReviewService;
 import dev.slotspace.service.allocation.AllocationRequest;
@@ -36,9 +37,12 @@ public class WarehouseDetailController {
     private final BookingRepository bookings;
     private final ObjectMapper json;
     private final ReviewService reviews;
+    private final SavedWarehouseService saved;
 
     public WarehouseDetailController(WarehouseDetailAssembler assembler, BookingRepository bookings,
-                                     ObjectMapper json, ReviewService reviews) {
+                                     ObjectMapper json, ReviewService reviews,
+                                     SavedWarehouseService saved) {
+        this.saved = saved;
         this.assembler = assembler;
         this.bookings = bookings;
         this.json = json;
@@ -77,6 +81,7 @@ public class WarehouseDetailController {
         model.addAttribute("reqTo", to);
         model.addAttribute("reqGoods", goods);
         model.addAttribute("signedIn", me.isPresent());
+        model.addAttribute("isSaved", me.map(u -> saved.isSaved(u.getId(), view.id())).orElse(false));
         model.addAttribute("zonesJson", zonesJson(view));
         return "public/warehouse-detail";
     }

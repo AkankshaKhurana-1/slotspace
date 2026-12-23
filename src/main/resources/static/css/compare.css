@@ -1,0 +1,95 @@
+/* The comparison page, and the tray and tick boxes that lead to it. */
+.cmp-hero { background: var(--navy-900); padding-block: var(--sp-7) var(--sp-6); }
+.cmp-hero h1 { margin: 0; }
+.cmp-hero .lede { margin: var(--sp-2) 0 0; }
+.cmp-need { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; margin-top: var(--sp-5); }
+.cmp-need .field { margin: 0; flex: 1 1 150px; max-width: 220px; min-width: 0; }
+.cmp-need .cmp-goods { max-width: 260px; }
+.on-dark .cmp-need input[type=date] { color-scheme: dark; }
+.cmp-problems { list-style: none; margin: var(--sp-4) 0 0; padding: 0; color: #FFB4C0; font-size: var(--step--1); }
+.cmp-body { padding-block: var(--sp-5) var(--sp-8); }
+.cmp-bar { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; justify-content: space-between; margin-bottom: var(--sp-4); }
+.cmp-bar p { margin: 0; }
+.cmp-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.cmp-saved { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; font-size: var(--step--1); margin: 0 0 var(--sp-4); }
+.cmp-saved .chip { text-decoration: none; }
+.cmp-foot { margin-top: var(--sp-4); }
+
+.cmp-scroll { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+.cmp-scroll:focus-visible { outline: none; box-shadow: var(--ring); }
+.cmp { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.cmp th, .cmp td { padding: var(--sp-3) var(--sp-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border);
+  font-size: var(--step--1); overflow-wrap: break-word; }
+.cmp tbody:last-child tr:last-child > * { border-bottom: 0; }
+.cmp thead > tr > * { position: sticky; top: var(--header-h); z-index: 2; background: var(--surface); padding-block: var(--sp-4); }
+.cmp thead > tr > :first-child { border-top-left-radius: var(--r-lg); }
+.cmp thead > tr > :last-child { border-top-right-radius: var(--r-lg); }
+.cmp-corner, .cmp tbody th[scope=row] { width: 210px; }
+.cmp-name { display: block; font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; color: var(--text); line-height: 1.3; }
+.cmp-place { display: block; color: var(--text-muted); font-weight: 400; margin-top: var(--sp-1); }
+.cmp tbody th[scope=row] { color: var(--text-secondary); font-weight: 500; }
+.cmp-group th { background: var(--surface-sunken); color: var(--text); font-weight: 600; padding-block: var(--sp-2); }
+.cmp td .badge { margin-left: var(--sp-2); }
+.cmp-note { display: block; color: var(--text-muted); margin-top: 2px; }
+.cmp .is-yes::before, .cmp .is-no::before { display: inline-block; width: 1.4em; font-weight: 700; }
+.cmp .is-yes::before { content: "✓" / ""; color: #0B7A54; }
+.cmp .is-no::before { content: "–" / ""; color: var(--text-muted); }
+.cmp .is-no { color: var(--text-muted); }
+
+.cmp-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); margin-bottom: var(--sp-3); }
+.cmp-plan { display: block; width: 100%; height: auto; max-height: 220px; }
+.cmp-plan rect { stroke: var(--surface); stroke-width: .8; }
+.cmp-plan .yes rect { fill: #0E8F63; }
+.cmp-plan .no rect { fill: #DCE2EC; }
+.cmp-plan text { font-size: 9px; font-weight: 700; fill: #fff; }
+.cmp-plan .no text { fill: #46556E; text-decoration: line-through; }
+.cmp-key { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); font-size: var(--step--2); color: var(--text-muted); font-weight: 400; margin-top: var(--sp-2); }
+.cmp-key span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.cmp-key i { width: 10px; height: 10px; border-radius: 3px; }
+.cmp-key .k-yes { background: #0E8F63; }
+.cmp-key .k-no { background: #DCE2EC; }
+.cmp-do { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-4); }
+.cmp-do form { margin: 0; }
+.cmp-remove { font-size: var(--step--1); padding: var(--sp-2); }
+
+/* Narrow screens: each label sits above its answers, and only a third or
+   fourth warehouse needs sideways scrolling. */
+@media (max-width: 860px) {
+  .cmp-scroll { overflow-x: auto; }
+  .cmp, .cmp thead, .cmp tbody { display: block; width: max(100%, calc(var(--n) * 150px)); }
+  .cmp tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+  .cmp tbody:last-child tr:last-child { border-bottom: 0; }
+  .cmp th, .cmp td { border: 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+  .cmp thead > tr > * { position: static; padding-block: var(--sp-3); }
+  .cmp-corner { display: none; }
+  .cmp tbody th { grid-column: 1 / -1; width: auto !important; padding-bottom: 0; }
+  .cmp tbody th[scope=row] { font-size: var(--step--2); }
+  .cmp .cmp-group th { padding-bottom: var(--sp-2); }
+  .cmp-name { font-size: var(--step-0); }
+}
+
+/* Choosing */
+.cmp-tick { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 32px; font-size: var(--step--1); color: var(--text-secondary); cursor: pointer; }
+.cmp-tick input { width: 17px; height: 17px; accent-color: var(--accent); }
+.cmp-tick.is-off { opacity: .5; cursor: not-allowed; }
+.cmp-tray { position: sticky; bottom: var(--sp-4); z-index: 30; width: min(calc(100% - 2 * var(--sp-4)), 980px); margin: var(--sp-5) auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4);
+  background: var(--navy-800); color: var(--text-inverse); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+.cmp-tray[hidden] { display: none; }
+.cmp-tray p { margin: 0; font-size: var(--step--1); }
+.cmp-tray ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: 0; padding: 0; flex: 1 1 200px; font-size: var(--step--1); }
+.cmp-tray li { display: inline-flex; align-items: center; background: rgba(255,255,255,.1); border-radius: var(--r-pill); padding-left: var(--sp-3); }
+.cmp-tray li button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.cmp-tray li button:hover { background: rgba(255,255,255,.15); }
+.cmp-tray button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .cmp-tray { justify-content: space-between; }
+  .cmp-tray ul { order: 3; flex: 1 0 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; }
+  .cmp-tray li { flex: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cmp-tray { animation: cmp-up .24s var(--ease-out); }
+  @keyframes cmp-up { from { opacity: 0; transform: translateY(12px); } }
+}
+@media print { .cmp-hero, .cmp-bar, .cmp-do, .cmp-saved, .cmp-tray { display: none; } }
+.cmp-need .input, .cmp-need .select { height: 46px; }

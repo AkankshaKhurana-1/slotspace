@@ -48,7 +48,14 @@ alone — it has been exercised against the running application or a test.
 | Sign in and sign out | Done | Correct credentials redirect by role; wrong password returns to `/login?error` |
 | CSRF | Done | A POST without a token is rejected |
 | Password reset | Done | Only a SHA-256 hash stored; 45-minute expiry; reused token refused; new password signs in |
-| Honest email behaviour | Done | With no SMTP the page says so and shows the link instead of claiming an email was sent |
+| Reset by email | Done, **not tried with a real mail server** | Sent in the background to a stand-in server; the link uses the configured address, never the request's |
+| Honest email behaviour | Done | With no SMTP the page says that nothing was sent. The link goes to the log, and on the page only with `SLOTSPACE_SHOW_RESET_LINK=true` |
+| Profile (`/profile`) | Done | Details, business details for owners, password, and signing out elsewhere. A new password or a reset ends every other session |
+
+A change of company name or GST number by an owner with a live listing is applied
+at once, logged with the old and new values, and sent to every administrator. The
+listing stays live. The list of signed-in sessions is held in one server's memory;
+running several needs a shared session store.
 
 ## Phase 3 — Warehouse management (owner) · **Done**
 
@@ -128,7 +135,8 @@ into `@ModelAttribute` objects, so a path variable named `id` was landing in
 |---|---|---|
 | Customer dashboard | Done | Bookings, saved count, notifications, recent searches |
 | Saved warehouses | Done | Toggle and list |
-| Comparison view | **Not started** | |
+| Comparison (`/compare`) | Done | Up to four side by side, checked for an area, dates and goods by the allocation engine; same price as the listing page. 98 browser checks with the profile |
+| Saving a warehouse | Done | From its page or a comparison. The Saved page existed before, but nothing on the site could add to it |
 
 ## Phase 5 — Booking and allocation · **Done**
 
@@ -237,7 +245,7 @@ such. "Collected" is what customers paid, not what the platform earned.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 167 unit tests pass (`mvn test`).
+- 187 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -249,8 +257,10 @@ such. "Collected" is what customers paid, not what the platform earned.
 
 ## Known gaps and limitations
 
-- Payouts, the comparison page, user management and owner charts are not built yet; see the phase tables above.
+- Payouts, user management and owner charts are not built yet; see the phase tables above.
 - Times are shown in Indian time for everyone.
+- Nothing slows down repeated wrong passwords yet, at sign-in or on the profile page. Needed before launch.
+- An email address can only be changed by an administrator in the database.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys have been available, so payments have only met a stand-in. Nothing is simulated in the application itself.
 - No SMTP, so notifications are in-app only and nothing claims an email was sent.

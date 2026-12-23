@@ -51,6 +51,8 @@ public interface WarehouseRepository
 
     boolean existsBySlug(String slug);
 
+    boolean existsByOwnerIdAndStatus(Long ownerId, WarehouseStatus status);
+
     List<Warehouse> findByOwnerIdOrderByCreatedAtDesc(Long ownerId);
 
     Page<Warehouse> findByStatus(WarehouseStatus status, Pageable pageable);

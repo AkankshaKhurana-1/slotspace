@@ -27,6 +27,7 @@ public class SlotSpaceProperties {
     private Storage storage = new Storage();
     private Booking booking = new Booking();
     private Seed seed = new Seed();
+    private Account account = new Account();
 
     @PostConstruct
     void validate() {
@@ -39,6 +40,9 @@ public class SlotSpaceProperties {
             log.warn("AI is disabled: requirement extraction uses the local rule-based fallback "
                     + "and results are labelled accordingly. Set SLOTSPACE_AI_ENABLED=true with "
                     + "SLOTSPACE_AI_API_KEY to use a language model.");
+        }
+        if (account.showResetLink) {
+            log.warn("SLOTSPACE_SHOW_RESET_LINK is on: anyone can reset any password. For development only.");
         }
         payment.razorpay.validate();
         if (!payment.razorpay.enabled) {
@@ -141,6 +145,20 @@ public class SlotSpaceProperties {
         private int cancellationFreeHours = 48;
         private int maxBookingDays = 730;
         private int paymentWindowHours = 48;
+    }
+
+    @Getter
+    @Setter
+    public static class Account {
+        /** Where this installation is reached, for links in emails. */
+        private String publicUrl = "http://localhost:8080";
+        private String mailFrom = "no-reply@localhost";
+
+        /**
+         * Shows a password reset link on the page that asked for it, for trying the
+         * platform without a mail server. Anyone could then open any account.
+         */
+        private boolean showResetLink = false;
     }
 
     @Getter

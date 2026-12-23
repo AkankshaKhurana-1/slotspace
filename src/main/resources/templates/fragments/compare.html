@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- One warehouse's tick box. It belongs to the tray's form, so it works without scripts. -->
+<label th:fragment="tick(slug, name)" class="cmp-tick">
+  <input type="checkbox" name="w" form="compare-form" th:value="${slug}" th:attr="data-name=${name}, aria-label='Compare ' + ${name}">
+  <span aria-hidden="true">Compare</span>
+</label>
+
+<!-- The tray. area, from, to and goods carry over what has already been asked for. -->
+<form th:fragment="tray(area, from, to, goods)" id="compare-form" class="cmp-tray" method="get" action="/compare" aria-label="Warehouses to compare">
+  <input type="hidden" name="area" th:if="${area}" th:value="${area}">
+  <input type="hidden" name="from" th:if="${from}" th:value="${from}">
+  <input type="hidden" name="to" th:if="${to}" th:value="${to}">
+  <input type="hidden" name="goods" th:if="${goods}" th:value="${goods}">
+  <p id="compare-said" role="status">Tick warehouses to compare them.</p>
+  <ul id="compare-list"></ul>
+  <button class="btn btn-sm" type="submit">Compare</button>
+</form>
+
+</body>
+</html>

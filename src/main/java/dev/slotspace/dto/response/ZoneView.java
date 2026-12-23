@@ -1,5 +1,7 @@
 package dev.slotspace.dto.response;
 
+import dev.slotspace.service.allocation.RejectionReason;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -45,7 +47,9 @@ public record ZoneView(
             case "HELD"        -> "Booked";
             case "PENDING"     -> "Request pending";
             case "INACTIVE"    -> "Not offered";
-            default            -> "Does not fit";
+            // Closed by the owner is not a poor fit.
+            default            -> reasons.equals(List.of(RejectionReason.OWNER_BLACKOUT.message()))
+                    ? "Not available" : "Does not fit";
         };
     }
 

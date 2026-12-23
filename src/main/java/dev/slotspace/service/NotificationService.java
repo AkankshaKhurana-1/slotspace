@@ -7,6 +7,7 @@ import dev.slotspace.domain.enums.Role;
 import dev.slotspace.domain.enums.UserStatus;
 import dev.slotspace.repository.NotificationRepository;
 import dev.slotspace.repository.UserRepository;
+import dev.slotspace.support.LocalPath;
 import dev.slotspace.support.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,9 +104,7 @@ public class NotificationService {
         if (n.getReadAt() == null) {
             n.setReadAt(Instant.now());
         }
-        String link = n.getLink();
-        boolean local = link != null && link.startsWith("/") && !link.startsWith("//") && !link.contains("\\");
-        return local ? link : "/notifications";
+        return LocalPath.or(n.getLink(), "/notifications");
     }
 
     /** Every active administrator, told the same thing. */
