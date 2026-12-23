@@ -124,7 +124,9 @@ public class SecurityConfig {
                     .contentSecurityPolicy(csp -> csp.policyDirectives(
                             "default-src 'self'; "
                             + "img-src 'self' data: blob: https://*.tile.openstreetmap.org; "
-                            + "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; "
+                            + "script-src 'self' https://checkout.razorpay.com; "
+                            // Templates use style attributes for one-off layout; scripts are all
+                            // external, so script-src needs no 'unsafe-inline'.
                             + "style-src 'self' 'unsafe-inline'; "
                             + "font-src 'self' data:; "
                             + "connect-src 'self' https://api.razorpay.com; "

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('FAQ', 'Common questions about booking, listing, verification and payments on SlotSpace.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main">
+  <section class="section">
+    <div class="shell" style="max-width:780px">
+      <p class="eyebrow">FAQ</p>
+      <h1>Questions people actually ask</h1>
+
+      <h2 style="margin-top:var(--sp-6)">Booking</h2>
+      <div class="stack">
+        <details class="card"><summary><strong>What exactly am I booking?</strong></summary>
+          <p style="margin-top:var(--sp-3)">A named zone inside a warehouse, for a
+          date range, at an agreed area. Not a share of the building. The zone has
+          published dimensions, height, capacity, access and permitted goods.</p></details>
+
+        <details class="card"><summary><strong>Why was a warehouse with enough free space not offered to me?</strong></summary>
+          <p style="margin-top:var(--sp-3)">Because free area is not the same as a
+          usable zone. The remaining space may be split across bays that are each
+          too small, too narrow, out of forklift reach, or committed to a goods
+          category yours conflicts with. The listing page tells you which check
+          failed for each zone.</p></details>
+
+        <details class="card"><summary><strong>Can two customers book the same zone?</strong></summary>
+          <p style="margin-top:var(--sp-3)">Several customers can <em>request</em> it;
+          the owner chooses one. From the moment the owner approves, the zone is
+          held and no other booking can take those dates. This is enforced by a
+          database constraint, not by application logic alone.</p></details>
+
+        <details class="card"><summary><strong>How is the price worked out?</strong></summary>
+          <p style="margin-top:var(--sp-3)">The owner sets a rate per square foot
+          per month for each zone. The total is that rate divided by 30, times the
+          area you book, times the number of days inclusive. The quote is shown
+          before you send the request.</p></details>
+
+        <details class="card"><summary><strong>Can I cancel?</strong></summary>
+          <p style="margin-top:var(--sp-3)">A request or an approved booking can be
+          cancelled directly. A confirmed, paid booking moves to refund review
+          rather than cancelling outright, so the refund can be assessed against
+          the cancellation window.</p></details>
+      </div>
+
+      <h2 style="margin-top:var(--sp-7)">Listing</h2>
+      <div class="stack">
+        <details class="card"><summary><strong>How long does verification take?</strong></summary>
+          <p style="margin-top:var(--sp-3)">A person reviews each submission.
+          You will be notified when it is approved, rejected, or when corrections
+          are needed. Until then the listing is not discoverable.</p></details>
+
+        <details class="card"><summary><strong>Do I have to let the whole warehouse?</strong></summary>
+          <p style="margin-top:var(--sp-3)">No. That is the point of the platform.
+          Divide the floor into whichever zones you are willing to let separately,
+          and keep the rest for yourself. You can mark zones inactive or set
+          blackout dates at any time.</p></details>
+
+        <details class="card"><summary><strong>Do I have to accept every request?</strong></summary>
+          <p style="margin-top:var(--sp-3)">No. Every request comes to you with the
+          customer, dates, area and goods. You accept or decline each one.</p></details>
+      </div>
+
+      <h2 style="margin-top:var(--sp-7)">Trust and payments</h2>
+      <div class="stack">
+        <details class="card"><summary><strong>What does "verified" mean?</strong></summary>
+          <p style="margin-top:var(--sp-3)">An administrator has reviewed the
+          owner's documents and photographs for that listing. Automated checks
+          flag suspicious or duplicated images for that person to look at; they do
+          not by themselves establish that a property is genuine.</p></details>
+
+        <details class="card"><summary><strong>Is my money held in escrow?</strong></summary>
+          <p style="margin-top:var(--sp-3)">No. Payments go through a payment
+          gateway. SlotSpace does not operate a regulated escrow account and does
+          not claim to.</p></details>
+
+        <details class="card"><summary><strong>Who can leave a review?</strong></summary>
+          <p style="margin-top:var(--sp-3)">Only a customer whose booking has been
+          completed, and only once per booking.</p></details>
+
+        <details class="card"><summary><strong>Are my documents public?</strong></summary>
+          <p style="margin-top:var(--sp-3)">No. Verification documents are visible
+          only to you and to administrators, and are never served from the public
+          media path.</p></details>
+      </div>
+
+      <div class="row" style="margin-top:var(--sp-7)">
+        <a class="btn" href="/contact">Ask us something else</a>
+        <a class="btn btn-ghost" href="/how-it-works">How allocation works</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

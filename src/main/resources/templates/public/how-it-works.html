@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('How it works', 'The checks a zone must pass before SlotSpace offers it, and the booking lifecycle that follows.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('how', false)}"></header>
+<main id="main">
+
+  <section class="section">
+    <div class="shell" style="max-width:860px">
+      <p class="eyebrow">How it works</p>
+      <h1>From a sentence to a held zone.</h1>
+      <p class="lede">
+        You describe the consignment. SlotSpace turns that into structured
+        requirements, filters out every zone that physically cannot take it,
+        ranks what remains, and holds the one you book.
+      </p>
+    </div>
+  </section>
+
+  <section class="section-sm">
+    <div class="shell">
+      <div class="grid grid-2" style="gap:var(--sp-6)">
+        <div class="card reveal">
+          <span class="badge badge-accent badge-plain">Step 1</span>
+          <h3 style="margin-top:var(--sp-3)">Say what you need</h3>
+          <p class="secondary">
+            Use the filters, or write it plainly: "about 500 sq ft in Ludhiana for
+            packaged garments for three months, ₹15,000 a month, CCTV and loading
+            access". Both routes end in the same structured requirement.
+          </p>
+        </div>
+        <div class="card reveal" data-delay="1">
+          <span class="badge badge-accent badge-plain">Step 2</span>
+          <h3 style="margin-top:var(--sp-3)">Zones are filtered, not scored</h3>
+          <p class="secondary">
+            Every requirement that must hold is a filter. A zone that fails any
+            one of them is excluded and told to you with the reason. Ranking only
+            orders the zones that already qualify.
+          </p>
+        </div>
+        <div class="card reveal" data-delay="2">
+          <span class="badge badge-accent badge-plain">Step 3</span>
+          <h3 style="margin-top:var(--sp-3)">Request, approve, pay</h3>
+          <p class="secondary">
+            You request a zone; the owner accepts or declines; payment confirms
+            it. Availability is proved again at each of those three points, not
+            assumed from the first.
+          </p>
+        </div>
+        <div class="card reveal" data-delay="3">
+          <span class="badge badge-accent badge-plain">Step 4</span>
+          <h3 style="margin-top:var(--sp-3)">The zone is held</h3>
+          <p class="secondary">
+            From approval onwards the zone is yours for those dates. No second
+            booking can take it, because the database itself will not accept one.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-dark">
+    <div class="shell" style="max-width:860px">
+      <p class="eyebrow">The checks</p>
+      <h2>What a zone must satisfy</h2>
+      <p class="secondary">
+        All of these are hard filters. A high match score never overrides one.
+      </p>
+
+      <div class="table-wrap" style="margin-top:var(--sp-5)">
+        <table class="data">
+          <thead><tr><th>Check</th><th>Why it matters</th></tr></thead>
+          <tbody>
+            <tr><td>Usable area, plus 5% handling clearance</td>
+                <td>Goods need room to be moved, not only to stand still</td></tr>
+            <tr><td>Footprint against the zone's shorter side</td>
+                <td>A long narrow bay can have the area and still not take the load</td></tr>
+            <tr><td>Clear height</td><td>Stacked and racked goods need headroom</td></tr>
+            <tr><td>Pallet capacity</td><td>Racked positions are finite</td></tr>
+            <tr><td>Permitted goods</td><td>Food-grade, pharmaceutical and hazardous stock are not interchangeable</td></tr>
+            <tr><td>Temperature and humidity control</td><td>Required by the goods category, not chosen by preference</td></tr>
+            <tr><td>Hazardous goods certification</td><td>Regulated stock needs a certified site</td></tr>
+            <tr><td>Access path</td><td>A palletised load cannot go into a manual-only zone</td></tr>
+            <tr><td>Facilities you require</td><td>CCTV, dock, power backup and the rest</td></tr>
+            <tr><td>Owner's minimum booking period</td><td>Short stays are not always offered</td></tr>
+            <tr><td>Owner blackout dates</td><td>Maintenance and the owner's own use</td></tr>
+            <tr><td>Existing bookings</td><td>Another customer may already hold the zone</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="shell" style="max-width:860px">
+      <p class="eyebrow">Ranking</p>
+      <h2>How qualifying zones are ordered</h2>
+      <p>
+        Only zones that passed every filter are scored. The weights are published
+        and configurable, and every recommendation stores its own breakdown, so a
+        suggestion can always be explained after the event.
+      </p>
+      <div class="grid grid-3" style="margin-top:var(--sp-5)">
+        <div class="stat accent"><span class="k">Location</span><span class="v">25%</span></div>
+        <div class="stat accent"><span class="k">Area fit</span><span class="v">25%</span></div>
+        <div class="stat accent"><span class="k">Budget</span><span class="v">20%</span></div>
+        <div class="stat accent"><span class="k">Goods fit</span><span class="v">15%</span></div>
+        <div class="stat accent"><span class="k">Facilities</span><span class="v">10%</span></div>
+        <div class="stat accent"><span class="k">Rating</span><span class="v">5%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm">
+    <div class="shell" style="max-width:860px">
+      <p class="eyebrow">For owners</p>
+      <h2>Listing space</h2>
+      <p>
+        Add the warehouse, divide it into the zones you are willing to let
+        separately, say what each one takes, and submit it. An administrator
+        reviews your documents and photographs before the listing goes live.
+        Requests come to you: you accept or decline each one.
+      </p>
+      <p>
+        Goods categories SlotSpace currently recognises:
+      </p>
+      <div class="chip-group" th:if="${goodsCategories}">
+        <span class="chip" th:each="g : ${goodsCategories}" th:text="${g.name}">Category</span>
+      </div>
+      <div class="row" style="margin-top:var(--sp-6)">
+        <a class="btn" href="/register?role=OWNER">List your warehouse</a>
+        <a class="btn btn-ghost" href="/faq">Read the FAQ</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

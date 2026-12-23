@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Terms and conditions', 'The terms on which SlotSpace is offered.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main">
+  <section class="section">
+    <div class="shell" style="max-width:720px">
+      <p class="eyebrow">Terms and conditions</p>
+      <h1>Terms of use</h1>
+      <div class="alert alert-warn">
+        <div><strong>This is a working draft, not legal advice.</strong>
+        It sets out how the platform behaves. Have it drafted properly by a
+        qualified adviser before operating commercially.</div>
+      </div>
+
+      <h2>1. What SlotSpace is</h2>
+      <p>
+        SlotSpace is a marketplace. It introduces customers who need storage to
+        owners who have space, and it manages the booking between them. SlotSpace
+        is not the owner, operator, bailee or insurer of any warehouse listed on
+        it, and does not take custody of any goods.
+      </p>
+
+      <h2>2. The contract for space</h2>
+      <p>
+        A confirmed booking is an agreement between the customer and the
+        warehouse owner. SlotSpace records it, holds the zone and handles
+        payment, but is not a party to it.
+      </p>
+
+      <h2>3. Owners' obligations</h2>
+      <ul class="stack">
+        <li>Describe each zone accurately: dimensions, height, capacity, access
+          and the goods it can take.</li>
+        <li>Hold the zone for the dates of a confirmed booking.</li>
+        <li>Supply genuine documents for verification, and keep the listing
+          current when the floor changes.</li>
+        <li>Hold whatever licences and insurance the stored goods require.</li>
+      </ul>
+
+      <h2>4. Customers' obligations</h2>
+      <ul class="stack">
+        <li>Declare the goods honestly, including anything hazardous, perishable
+          or regulated.</li>
+        <li>Store only what the zone permits and stay within the booked area.</li>
+        <li>Pay the agreed amount and vacate by the end date.</li>
+      </ul>
+
+      <h2>5. Cancellation and refunds</h2>
+      <p>
+        A request or an approved booking may be cancelled without charge. A
+        confirmed booking cancelled within the free-cancellation window is
+        refunded; outside it, a refund is assessed case by case. Cancellations
+        move to refund review rather than closing immediately.
+      </p>
+
+      <h2>6. Verification</h2>
+      <p>
+        "Verified" means an administrator reviewed the documents and photographs
+        the owner supplied. It is a review of submitted evidence, not an
+        inspection, a survey, or a guarantee of title, condition or safety.
+      </p>
+
+      <h2>7. Payments</h2>
+      <p>
+        Payments are processed by a third-party gateway. SlotSpace does not
+        operate an escrow account and does not hold customer funds in one. In
+        this installation the gateway runs in test mode and no live transaction
+        is processed.
+      </p>
+
+      <h2>8. Liability</h2>
+      <p>
+        SlotSpace is not liable for loss of or damage to stored goods, for a
+        warehouse's condition or availability in practice, or for any act or
+        omission of an owner or customer. Nothing excludes liability that cannot
+        be excluded by law.
+      </p>
+
+      <h2>9. Suspension</h2>
+      <p>
+        Accounts and listings may be suspended where the platform is misused,
+        where a listing is materially inaccurate, or where a dispute requires it.
+      </p>
+
+      <h2>10. Changes</h2>
+      <p>
+        These terms may change. Material changes will be notified in the
+        application. [GOVERNING LAW AND JURISDICTION] is not set in this draft.
+      </p>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

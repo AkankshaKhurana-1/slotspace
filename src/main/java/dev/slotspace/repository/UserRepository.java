@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -33,4 +34,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
                       @Param("role") Role role,
                       @Param("status") UserStatus status,
                       Pageable pageable);
+
+    List<User> findByRoleAndStatus(Role role, UserStatus status);
 }

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Pricing', 'What SlotSpace costs customers and warehouse owners.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('pricing', false)}"></header>
+<main id="main">
+  <section class="section">
+    <div class="shell" style="max-width:900px">
+      <p class="eyebrow">Pricing</p>
+      <h1>Space is priced by the owner. The platform is priced simply.</h1>
+      <p class="lede">
+        Every zone carries the owner's own rate per square foot per month.
+        SlotSpace charges on completed bookings, not on listing or browsing.
+      </p>
+
+      <div class="grid grid-2" style="margin-top:var(--sp-6)">
+        <div class="card">
+          <span class="badge badge-live">Customers</span>
+          <h3 style="margin-top:var(--sp-3)">Free to search and book</h3>
+          <p class="secondary">
+            Searching, the AI matchmaker, the assistant and booking requests cost
+            nothing. You pay the owner's rate for the space you take, charged on
+            the area you actually book and pro-rated by day.
+          </p>
+          <hr class="divider">
+          <p class="mono" style="font-size:var(--step--1)">
+            total = rate per sq ft per month ÷ 30 × area × days
+          </p>
+          <p class="muted" style="font-size:var(--step--2)">
+            A 500 sq ft zone at ₹16 per sq ft a month, taken for 45 days, is
+            ₹12,000. The quote is shown before you request.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="badge badge-accent">Warehouse owners</span>
+          <h3 style="margin-top:var(--sp-3)">Commission on confirmed bookings</h3>
+          <p class="secondary">
+            Listing, verification and zone management are free. A commission
+            applies only when a booking is confirmed and paid.
+          </p>
+          <hr class="divider">
+          <p class="muted" style="font-size:var(--step--2)">
+            <strong>[COMMISSION RATE]</strong> — the commercial rate is not set in
+            this build. It is a single configured figure, applied at confirmation
+            and shown on every payout line.
+          </p>
+        </div>
+      </div>
+
+      <h2 style="margin-top:var(--sp-7)">What is included</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Included</th><th>Customer</th><th>Owner</th></tr></thead>
+          <tbody>
+            <tr><td>Search, filters and map</td><td>Yes</td><td>—</td></tr>
+            <tr><td>AI matchmaker and storage assistant</td><td>Yes</td><td>—</td></tr>
+            <tr><td>3D zone viewer</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Listing and zone management</td><td>—</td><td>Free</td></tr>
+            <tr><td>Human verification of a listing</td><td>—</td><td>Free</td></tr>
+            <tr><td>Booking management and notifications</td><td>Yes</td><td>Yes</td></tr>
+            <tr><td>Occupancy and revenue analytics</td><td>—</td><td>Yes</td></tr>
+            <tr><td>Dispute handling</td><td>Yes</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="alert alert-warn" style="margin-top:var(--sp-6)">
+        <div>
+          <strong>Payments run in test mode</strong>
+          This installation is connected to a payment gateway in test mode. No
+          live transaction is processed and no money moves. SlotSpace does not
+          operate an escrow account.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

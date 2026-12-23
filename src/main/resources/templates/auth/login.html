@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Sign in', 'Sign in to SlotSpace to book or list warehouse space.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="section">
+  <div class="shell" style="max-width:430px">
+    <div class="card">
+      <p class="eyebrow">Welcome back</p>
+      <h1 style="font-size:var(--step-3)">Sign in</h1>
+
+      <div th:replace="~{fragments/header :: flash}"></div>
+
+      <form th:action="@{/login}" method="post" data-guard>
+        <div class="field">
+          <label for="email">Email</label>
+          <input class="input" type="email" id="email" name="email"
+                 autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" type="password" id="password" name="password"
+                 autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-lg" type="submit" style="width:100%">Sign in</button>
+      </form>
+
+      <div class="row-between" style="margin-top:var(--sp-4);font-size:var(--step--1)">
+        <a href="/forgot-password">Forgotten your password?</a>
+        <a href="/register">Create an account</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--sp-4);background:var(--surface-sunken)">
+      <h4 style="font-size:var(--step-0);margin-bottom:var(--sp-2)">Demonstration accounts</h4>
+      <p class="muted" style="font-size:var(--step--2);margin-bottom:var(--sp-3)">
+        Sample data. Every account below uses the password
+        <code class="kbd">SlotSpace#2026</code>.
+      </p>
+      <table class="data" style="font-size:var(--step--2)">
+        <tbody>
+          <tr><td>Customer</td><td class="mono">customer@slotspace.dev</td></tr>
+          <tr><td>Owner</td><td class="mono">owner.ludhiana@slotspace.dev</td></tr>
+          <tr><td>Administrator</td><td class="mono">admin@slotspace.dev</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

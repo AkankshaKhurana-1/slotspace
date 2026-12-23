@@ -4,7 +4,13 @@ import dev.slotspace.domain.Warehouse;
 import dev.slotspace.domain.enums.WarehouseStatus;
 import dev.slotspace.repository.FacilityRepository;
 import dev.slotspace.repository.GoodsCategoryRepository;
+import dev.slotspace.repository.UserRepository;
 import dev.slotspace.repository.WarehouseRepository;
+import dev.slotspace.domain.User;
+import dev.slotspace.domain.enums.NotificationType;
+import dev.slotspace.domain.enums.Role;
+import dev.slotspace.domain.enums.UserStatus;
+import dev.slotspace.service.NotificationService;
 import dev.slotspace.service.PlatformStatsService;
 import dev.slotspace.service.WarehouseCardAssembler;
 import dev.slotspace.security.CurrentUser;
@@ -12,12 +18,20 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
 /** Pages anyone can read without signing in. */
 @Controller
+@Validated
 public class PublicController {
 
     private final PlatformStatsService stats;
@@ -25,17 +39,23 @@ public class PublicController {
     private final GoodsCategoryRepository goodsCategories;
     private final FacilityRepository facilities;
     private final WarehouseCardAssembler cards;
+    private final UserRepository users;
+    private final NotificationService notifications;
 
     public PublicController(PlatformStatsService stats,
                             WarehouseRepository warehouses,
                             GoodsCategoryRepository goodsCategories,
                             FacilityRepository facilities,
-                            WarehouseCardAssembler cards) {
+                            WarehouseCardAssembler cards,
+                            UserRepository users,
+                            NotificationService notifications) {
         this.stats = stats;
         this.warehouses = warehouses;
         this.goodsCategories = goodsCategories;
         this.facilities = facilities;
         this.cards = cards;
+        this.users = users;
+        this.notifications = notifications;
     }
 
     @GetMapping("/")
@@ -83,5 +103,27 @@ public class PublicController {
     @GetMapping("/terms")
     public String terms() {
         return "public/terms";
+    }
+
+    /**
+     * The contact form reaches administrators as in-app notifications. No email
+     * is sent and none is claimed: the page says so when SMTP is not configured.
+     */
+    @PostMapping("/contact")
+    public String submitContact(@RequestParam @NotBlank @Size(max = 160) String name,
+                                @RequestParam @NotBlank @Email @Size(max = 190) String email,
+                                @RequestParam @Size(max = 80) String subject,
+                                @RequestParam @NotBlank @Size(max = 2000) String message,
+                                RedirectAttributes redirect) {
+        List<User> admins = users.findByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE);
+        String title = (subject == null || subject.isBlank()) ? "Contact message" : subject;
+        String body = name.trim() + " <" + email.trim() + "> wrote:\n\n" + message.trim();
+        for (User admin : admins) {
+            notifications.notify(admin, NotificationType.CONTACT_MESSAGE, title, body, "/admin/messages");
+        }
+        redirect.addFlashAttribute("flashOk", admins.isEmpty()
+                ? "Your message is recorded. No administrator account is active to read it yet."
+                : "Thank you. Your message has reached our administrators.");
+        return "redirect:/contact";
     }
 }

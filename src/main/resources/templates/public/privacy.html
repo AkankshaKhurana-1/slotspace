@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Privacy policy', 'What SlotSpace stores, why, and who can see it.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main">
+  <section class="section">
+    <div class="shell" style="max-width:720px">
+      <p class="eyebrow">Privacy policy</p>
+      <h1>What we store and who sees it</h1>
+      <div class="alert alert-warn">
+        <div><strong>This is a working draft, not legal advice.</strong>
+        It describes what the software actually does. Have it reviewed by a
+        qualified adviser before operating the platform commercially.</div>
+      </div>
+
+      <h2>What we hold</h2>
+      <ul class="stack">
+        <li><strong>Account</strong> — name, email, optional phone, role, and a
+          BCrypt hash of your password. Your password itself is never stored.</li>
+        <li><strong>Owner profile</strong> — company name, GST number, contact
+          address, and an opaque payout reference. No bank details are stored.</li>
+        <li><strong>Listings</strong> — warehouse details, photographs, zones, and
+          verification documents.</li>
+        <li><strong>Bookings</strong> — dates, area, goods description, status
+          history and the price.</li>
+        <li><strong>Payments</strong> — gateway order and payment identifiers,
+          amount and status. Card details never reach our servers.</li>
+        <li><strong>Searches</strong> — your filters and any free-text request, so
+          recommendations can be explained afterwards.</li>
+        <li><strong>Audit</strong> — sign-ins, verification decisions and booking
+          transitions, with an IP address.</li>
+      </ul>
+
+      <h2>Who can see it</h2>
+      <ul class="stack">
+        <li>Your name is shown to the owner of a warehouse you request, and the
+          owner's company is shown to you.</li>
+        <li>Verification documents are visible only to you and to administrators.
+          They are never served from the public media path.</li>
+        <li>A warehouse's exact address is shown to a customer with a confirmed
+          booking. Before that, the map shows an approximate location.</li>
+        <li>Administrators can see accounts, listings, bookings and disputes in
+          order to run the platform. Those views are recorded in the audit log.</li>
+      </ul>
+
+      <h2>Third parties</h2>
+      <p>
+        A payment gateway processes payments and receives the amount and a
+        booking reference. When an AI feature is enabled, the text of your
+        free-form request is sent to the configured language model provider to be
+        turned into structured requirements; warehouse records are not sent for
+        training. Map tiles are fetched from OpenStreetMap by your browser.
+        Fonts and all scripts are served from this site.
+      </p>
+
+      <h2>Retention</h2>
+      <p>
+        Bookings, payments and audit entries are kept as business records.
+        Password reset tokens are stored only as hashes and are deleted after a
+        day. You can ask for your account to be deactivated; records tied to
+        completed bookings are retained.
+      </p>
+
+      <h2>Cookies</h2>
+      <p>
+        One session cookie keeps you signed in and one holds a CSRF token. Both
+        are strictly necessary. There is no advertising or analytics cookie.
+      </p>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

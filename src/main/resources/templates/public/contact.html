@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Contact', 'Get in touch with the SlotSpace team.')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main">
+  <section class="section">
+    <div class="shell" style="max-width:860px">
+      <p class="eyebrow">Contact</p>
+      <h1>Talk to us</h1>
+
+      <div th:replace="~{fragments/header :: flash}"></div>
+
+      <div class="grid grid-2" style="gap:var(--sp-6);margin-top:var(--sp-5)">
+        <div class="card">
+          <h3>Send a message</h3>
+          <p class="secondary" style="font-size:var(--step--1)">
+            This reaches the platform administrators as an in-app message. If you
+            leave an email address we will use it to reply.
+          </p>
+          <form th:action="@{/contact}" method="post" data-guard>
+            <div class="field">
+              <label for="name">Your name</label>
+              <input class="input" type="text" id="name" name="name" required maxlength="160">
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input class="input" type="email" id="email" name="email" required maxlength="190">
+            </div>
+            <div class="field">
+              <label for="subject">Subject</label>
+              <select class="select" id="subject" name="subject">
+                <option value="Booking question">Booking question</option>
+                <option value="Listing a warehouse">Listing a warehouse</option>
+                <option value="Verification">Verification</option>
+                <option value="Payment or refund">Payment or refund</option>
+                <option value="Report a problem">Report a problem</option>
+                <option value="Something else">Something else</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="message">Message</label>
+              <textarea class="textarea" id="message" name="message" required
+                        maxlength="2000" placeholder="What can we help with?"></textarea>
+            </div>
+            <button class="btn" type="submit">Send message</button>
+          </form>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h4>Where things are handled</h4>
+            <table class="data" style="font-size:var(--step--1)">
+              <tbody>
+                <tr><td>A booking</td><td>Your bookings page, or the owner directly</td></tr>
+                <tr><td>A listing under review</td><td>Your owner dashboard</td></tr>
+                <tr><td>A dispute</td><td>Open one from the booking</td></tr>
+                <tr><td>Anything else</td><td>This form</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card" style="background:var(--surface-sunken)">
+            <h4>Response time</h4>
+            <p class="muted" style="font-size:var(--step--1);margin:0">
+              Messages are read by administrators during working hours. Disputes
+              raised against an active booking are looked at first.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>
