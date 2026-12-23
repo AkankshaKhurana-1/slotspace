@@ -20,6 +20,13 @@ public interface WarehouseRepository
 
     Optional<Warehouse> findBySlug(String slug);
 
+    /** Live listings with photos customers cannot see yet. */
+    @Query("""
+           select w from Warehouse w where w.status = 'VERIFIED'
+             and exists (select 1 from WarehouseMedia m where m.warehouse = w and m.approved = false)
+           """)
+    Page<Warehouse> findLiveWithNewPhotos(Pageable pageable);
+
     /** Held for the rest of the transaction, so an edit and a decision cannot interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from Warehouse w where w.id = :id")

@@ -259,3 +259,16 @@ dialog.modal[open] { animation: modal-in 220ms var(--ease-out); }
   .site-header, .side, .site-footer, .hero-canvas, .btn { display: none !important; }
   body { background: #fff; }
 }
+
+/* ---- breadcrumbs and status pills, used across the site ---- */
+.crumbs { display: flex; gap: var(--sp-2); align-items: center;
+  font-size: var(--step--2); color: var(--text-muted); margin-bottom: var(--sp-4); }
+.crumbs a { color: var(--text-secondary); text-decoration: none; }
+.crumbs a:hover { color: var(--accent); }
+.state { display: inline-block; padding: .18rem .6rem; border-radius: var(--r-pill);
+  font-size: var(--step--2); font-weight: 700; white-space: nowrap; }
+.state.is-available   { background: rgba(34,192,138,.14); color: #0E7A55; }
+.state.is-held        { background: rgba(224,82,96,.14);  color: #A32433; }
+.state.is-pending     { background: rgba(240,166,46,.16); color: #8A5B06; }
+.state.is-unavailable,
+.state.is-inactive    { background: var(--surface-sunken); color: var(--text-muted); }

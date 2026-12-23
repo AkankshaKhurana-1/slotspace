@@ -94,10 +94,21 @@ public class SlotSpaceProperties {
     @Getter
     @Setter
     public static class Storage {
-        /** local | cloudinary | s3 */
+        /** local | s3 */
         private String provider = "local";
         private String localPath = "./storage";
-        private String publicBaseUrl = "/media";
+        private S3 s3 = new S3();
+
+        @Getter
+        @Setter
+        public static class S3 {
+            private String bucket = "";
+            private String region = "";
+            /** Only for S3-compatible services other than AWS. */
+            private String endpoint = "";
+            private String accessKey = "";
+            private String secretKey = "";
+        }
     }
 
     @Getter

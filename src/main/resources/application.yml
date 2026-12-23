@@ -34,8 +34,11 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 8MB
-      max-request-size: 40MB
+      # The real limit is 10 MB a file, checked by WarehouseFileService. These sit
+      # above it because a request the server itself refuses loses its CSRF token
+      # and would be answered with "no access" instead of the reason.
+      max-file-size: 60MB
+      max-request-size: 60MB
 
   mail:
     host: ${SLOTSPACE_MAIL_HOST:}
@@ -126,7 +129,12 @@ slotspace:
   storage:
     provider: ${SLOTSPACE_STORAGE_PROVIDER:local}
     local-path: ${SLOTSPACE_STORAGE_PATH:./storage}
-    public-base-url: ${SLOTSPACE_STORAGE_PUBLIC_URL:/media}
+    s3:
+      bucket: ${S3_BUCKET:}
+      region: ${S3_REGION:}
+      endpoint: ${S3_ENDPOINT:}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
   booking:
     cancellation-free-hours: 48
     max-booking-days: 730

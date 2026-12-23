@@ -50,7 +50,7 @@ alone — it has been exercised against the running application or a test.
 | Password reset | Done | Only a SHA-256 hash stored; 45-minute expiry; reused token refused; new password signs in |
 | Honest email behaviour | Done | With no SMTP the page says so and shows the link instead of claiming an email was sent |
 
-## Phase 3 — Warehouse management (owner) · **Partial**  _(upload outstanding)_
+## Phase 3 — Warehouse management (owner) · **Done**
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -59,7 +59,7 @@ alone — it has been exercised against the running application or a test.
 | Warehouse create / edit | Done | Created a listing end to end; area and PIN validation refuse bad input |
 | Zone editor with a draggable floor plan | Done | Two zones added, dragged, saved; see Phase 5 below |
 | Submit for verification | Done | Moves to PENDING_VERIFICATION and notifies administrators |
-| Image and document upload | **Not started** | `service/storage/` is empty, so a listing carries no photographs |
+| Photo and document upload | Done | See Phase 8. Local disk and S3 both driven end to end; S3 against a local stand-in, not AWS |
 
 ## Phase 3b — Bookings, end to end · **Done**
 
@@ -121,9 +121,6 @@ against the documents makes them verified. Nothing in this phase upgrades that.
 into `@ModelAttribute` objects, so a path variable named `id` was landing in
 `ZoneForm.id` and every zone POST was read as an edit of a non-existent zone
 (`Zone 5 was not found`). The path variable is now `warehouseId`.
-
-**Not yet built.** Photograph and document upload — `service/storage/` is still
-empty, so a listing carries no images.
 
 ## Phase 4 — Customer marketplace · **Partial**
 
@@ -191,9 +188,19 @@ separate tick. Reject and suspend cannot be undone by the owner resubmitting.
 the building's details, a new zone, or a zone's size, climate or goods. Price,
 minimum stay, availability and floor-plan positions stay the owner's to change.
 
-**The limit.** Owners cannot upload documents or photographs, so nothing on the
-review page is evidence. The administrator has to obtain it elsewhere and write
-down what they saw.
+**What approval requires.** At least one photo and one document an administrator
+has accepted, and no document left flagged. This is what the public Terms and
+FAQ say "verified" means. The three seeded live listings predate the rule.
+
+**Photos.** Decoded and re-encoded, never copied, so GPS, camera details and
+anything appended are gone from the public file. Where and when the camera
+claimed it was is kept for the owner and administrators. A photo added to a live
+listing waits, unseen by customers, until an administrator publishes it.
+
+**Documents.** Stored exactly as sent, readable only by the owner and
+administrators, always as a download. Each administrator opening one is
+recorded. Not scanned for viruses.
+
 ## Phase 9 — Admin and analytics · **Not started** _(`/admin` opens the verification queue)_
 ## Phase 10 — Final QA and deployment · **Not started**
 
@@ -204,7 +211,7 @@ down what they saw.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 74 unit tests pass (`mvn test`).
+- 95 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across

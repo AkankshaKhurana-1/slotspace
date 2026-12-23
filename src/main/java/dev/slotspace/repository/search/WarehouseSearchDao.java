@@ -53,8 +53,8 @@ public class WarehouseSearchDao {
                 SELECT w.id, w.slug, w.name, w.city, w.state, w.locality, w.warehouse_type,
                        w.status, w.location_precision, w.latitude, w.longitude,
                        w.rating_average, w.rating_count,
-                       (SELECT m.public_url FROM warehouse_media m
-                         WHERE m.warehouse_id = w.id
+                       (SELECT regexp_replace(m.public_url, '\\.jpg$', '-s.jpg') FROM warehouse_media m
+                         WHERE m.warehouse_id = w.id AND m.approved
                          ORDER BY m.primary_image DESC, m.sort_order, m.id LIMIT 1) AS image_url,
                        COUNT(mz.id)                      AS matching_zones,
                        MIN(mz.usable_area_sqft)          AS smallest_sqft,

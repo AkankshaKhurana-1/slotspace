@@ -32,7 +32,7 @@ public record WarehouseDetailView(
         List<String> facilities,
         List<String> securityFacilities,
         List<String> supportedGoods,
-        List<String> imageUrls,
+        List<Photo> photos,
         // zones
         List<ZoneView> zones,
         // the floor plan's extent in feet, so the plan and the 3D view can scale
@@ -46,7 +46,9 @@ public record WarehouseDetailView(
         return hasRating() ? ratingAverage.setScale(1, RoundingMode.HALF_UP).toPlainString() : "—";
     }
 
-    public boolean hasImages() { return imageUrls != null && !imageUrls.isEmpty(); }
+    public record Photo(String url, String caption) {}
+
+    public boolean hasImages() { return !photos.isEmpty(); }
 
     public long availableZones() {
         return zones.stream().filter(ZoneView::available).count();

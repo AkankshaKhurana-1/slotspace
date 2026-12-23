@@ -1,5 +1,7 @@
 package dev.slotspace.service.review;
 
+import dev.slotspace.domain.enums.DocumentReviewStatus;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -14,7 +16,7 @@ public record ListingReview(
         List<String> facilities, List<String> goods,
         String ownerName, String ownerCompany, String ownerEmail, String ownerPhone, String gstNumber,
         List<Zone> zones, List<Check> checks,
-        int documentCount, int photoCount, long liveBookings,
+        List<Photo> photos, List<Document> documents, long liveBookings,
         List<Event> history, List<ReviewDecision> decisions,
         /** Sent back with the decision, to prove what was read is what is decided on. */
         String fingerprint) {
@@ -24,6 +26,12 @@ public record ListingReview(
                        BigDecimal pricePerSqftMonth, boolean active,
                        boolean temperatureControlled, boolean humidityControlled,
                        List<String> goods) {}
+
+    /** @param origin what the camera claimed, in words; never proof */
+    public record Photo(Long id, String url, String thumbUrl, String caption, boolean approved, String origin) {}
+
+    public record Document(Long id, String type, String name, long kilobytes, Instant addedAt,
+                           DocumentReviewStatus status, String note) {}
 
     /** Something the system could compare. A pass is never proof the claim is true. */
     public record Check(boolean ok, boolean blocking, String text) {}
@@ -35,7 +43,7 @@ public record ListingReview(
 
     public record Queue(List<Row> rows, int page, int pageCount, List<Tab> tabs) {}
 
-    public record Tab(String status, String label, long count, boolean active) {}
+    public record Tab(String href, String label, long count, boolean active) {}
 
     public boolean canApprove() {
         return decisions.contains(ReviewDecision.APPROVE)

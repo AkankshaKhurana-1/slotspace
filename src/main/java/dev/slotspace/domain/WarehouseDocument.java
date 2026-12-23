@@ -1,6 +1,7 @@
 package dev.slotspace.domain;
 
 import dev.slotspace.domain.enums.DocumentReviewStatus;
+import dev.slotspace.domain.enums.DocumentType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,8 +29,9 @@ public class WarehouseDocument {
     @JoinColumn(name = "warehouse_id", nullable = false)
     private Warehouse warehouse;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "document_type", nullable = false, length = 64)
-    private String documentType;
+    private DocumentType documentType;
 
     @Column(name = "storage_key", nullable = false, length = 512)
     private String storageKey;
@@ -49,6 +51,10 @@ public class WarehouseDocument {
 
     @Column(name = "review_notes", columnDefinition = "text")
     private String reviewNotes;
+
+    /** SHA-256 of the file, so the same paper on two listings can be pointed out. */
+    @Column(name = "content_hash", length = 128)
+    private String contentHash;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();

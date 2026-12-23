@@ -37,11 +37,14 @@ public class OwnerWarehouseService {
     private final BookingRepository bookings;
     private final NotificationService notifications;
     private final AuditService audit;
+    private final WarehouseMediaRepository media;
+    private final WarehouseDocumentRepository documents;
 
     public OwnerWarehouseService(WarehouseRepository warehouses, WarehouseZoneRepository zones,
                                  FacilityRepository facilities, GoodsCategoryRepository goods,
                                  UserRepository users, BookingRepository bookings,
-                                 NotificationService notifications, AuditService audit) {
+                                 NotificationService notifications, AuditService audit,
+                                 WarehouseMediaRepository media, WarehouseDocumentRepository documents) {
         this.warehouses = warehouses;
         this.zones = zones;
         this.facilities = facilities;
@@ -50,6 +53,8 @@ public class OwnerWarehouseService {
         this.bookings = bookings;
         this.notifications = notifications;
         this.audit = audit;
+        this.media = media;
+        this.documents = documents;
     }
 
     // ---- read ---------------------------------------------------------
@@ -170,6 +175,10 @@ public class OwnerWarehouseService {
         if (w.getLatitude() == null || w.getLongitude() == null) {
             throw new ValidationException(
                     "Set the map position so customers can see roughly where this is.");
+        }
+        if (documents.countByWarehouseId(warehouseId) == 0 || media.countByWarehouseId(warehouseId) == 0) {
+            throw new ValidationException("Add at least one photo and one document showing your right "
+                    + "to let this space. They are under Photos and documents.");
         }
         w.setStatus(WarehouseStatus.PENDING_VERIFICATION);
         w.setVerificationNotes(null);

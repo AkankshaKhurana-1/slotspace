@@ -146,7 +146,9 @@ over-budget or out-of-city warehouse can therefore appear, always labelled.
   Leaflet and Chart.js are self-hosted, so no third-party script host is allowed.
 - Session fixation protection, HTTP-only cookies, `secure` flag via configuration.
 - Verification documents are private: served to the owner and administrators only,
-  never from the public media path.
+  never from the public media path. They are always sent as downloads.
+- An upload is judged by its first bytes, not its name. Storage keys are made by
+  the application, so a file name never becomes a path.
 - Audit log for login, verification decisions and booking transitions; writes in
   its own transaction so auditing cannot break the operation it records.
 

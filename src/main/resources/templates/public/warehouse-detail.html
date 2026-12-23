@@ -48,7 +48,8 @@
 
     <!-- gallery -->
     <section class="gallery" th:if="${w.hasImages()}">
-      <img th:each="url, i : ${w.imageUrls}" th:src="${url}" alt="" loading="lazy"
+      <img th:each="p, i : ${w.photos}" th:src="${p.url()}" loading="lazy"
+           th:alt="${p.caption() ?: 'Photo ' + i.count + ' of ' + w.name}"
            th:classappend="${i.index == 0} ? ' lead'">
     </section>
     <section class="gallery-empty" th:unless="${w.hasImages()}">

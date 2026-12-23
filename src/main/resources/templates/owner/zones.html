@@ -30,6 +30,7 @@
       </p>
     </div>
     <div class="row">
+      <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/files'}">Photos and documents</a>
       <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/edit'}">Edit details</a>
       <form th:if="${warehouseStatus == 'DRAFT' or warehouseStatus == 'CHANGES_REQUESTED' or warehouseStatus == 'INACTIVE'}" method="post"
             th:action="@{'/owner/warehouses/' + ${warehouseId} + '/submit'}" data-guard>

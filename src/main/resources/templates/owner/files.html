@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Photos and documents · ' + ${f.name()}, 'Photos and verification documents.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/files.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/owner/warehouses">Warehouses</a><span aria-hidden="true">›</span>
+    <a th:href="@{'/owner/warehouses/' + ${f.warehouseId()} + '/zones'}" th:text="${f.name()}">Warehouse</a><span aria-hidden="true">›</span>
+    <span>Photos and documents</span>
+  </nav>
+  <h1>Photos and documents</h1>
+
+  <section class="file-section">
+    <div class="file-intro">
+      <h2>Photos</h2>
+      <p class="secondary">What customers see. Up to <span th:text="${maxPhotos}">12</span>, JPEG or PNG, 10 MB each.</p>
+      <p class="muted">Location and camera details are removed from the photo customers get.
+        Administrators can see where and when the file says it was taken.</p>
+      <p class="muted" th:if="${f.live()}">This listing is live, so new photos appear once an administrator has looked at them.</p>
+    </div>
+
+    <div>
+      <ul class="photo-grid" th:unless="${f.photos().isEmpty()}">
+        <li th:each="p : ${f.photos()}">
+          <a th:href="${p.url()}" target="_blank" rel="noopener"><img th:src="${p.thumbUrl()}" th:alt="${p.caption() ?: 'Photo of the warehouse'}" loading="lazy"></a>
+          <div class="photo-meta">
+            <span class="state tone-ok" th:if="${p.main()}">Main photo</span>
+            <span class="state tone-pending" th:unless="${p.approved()}">Not shown yet</span>
+            <p th:if="${p.caption()}" th:text="${p.caption()}">Caption</p>
+          </div>
+          <div class="photo-actions">
+            <form method="post" th:unless="${p.main()}" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/photos/' + ${p.id()} + '/main'}">
+              <button class="btn btn-ghost btn-sm" type="submit">Make main</button></form>
+            <form method="post" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/photos/' + ${p.id()} + '/remove'}">
+              <button class="btn btn-ghost btn-sm btn-danger" type="submit">Remove</button></form>
+          </div>
+        </li>
+      </ul>
+
+      <form class="card upload" method="post" enctype="multipart/form-data" data-guard data-upload
+            th:if="${f.photos().size() < maxPhotos}"
+            th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/photos'}">
+        <div class="field">
+          <label for="photos">Add photos</label>
+          <input class="input" type="file" id="photos" name="photos" accept="image/jpeg,image/png" multiple required>
+          <span class="err" data-upload-error role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="caption">Caption <span class="muted">(optional, used for all of these)</span></label>
+          <input class="input" type="text" id="caption" name="caption" maxlength="200" placeholder="Loading apron from the main gate">
+        </div>
+        <button class="btn" type="submit">Upload photos</button>
+      </form>
+      <p class="secondary" th:unless="${f.photos().size() < maxPhotos}">You have reached the limit. Remove a photo to add another.</p>
+    </div>
+  </section>
+
+  <section class="file-section">
+    <div class="file-intro">
+      <h2>Documents</h2>
+      <p class="secondary">Evidence for the review. PDF, JPEG or PNG, 10 MB each.</p>
+      <p class="muted">Only you and SlotSpace administrators can open these. Please do not
+        upload Aadhaar, PAN or other personal identity documents.</p>
+    </div>
+
+    <div>
+      <ul class="doc-list" th:unless="${f.documents().isEmpty()}">
+        <li th:each="d : ${f.documents()}">
+          <div><strong th:text="${d.type()}">Lease</strong>
+            <a th:href="@{'/documents/' + ${d.id()}}" th:text="${d.name()}">lease.pdf</a>
+            <span class="muted" th:text="${d.kilobytes()} + ' KB'">12 KB</span>
+            <p class="muted" th:if="${d.note()}" th:text="${d.note()}">Why</p></div>
+          <span class="state" th:classappend="'tone-' + ${d.tone()}" th:text="${d.status()}">Waiting</span>
+          <form method="post" th:if="${d.removable()}" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/documents/' + ${d.id()} + '/remove'}">
+            <button class="btn btn-ghost btn-sm btn-danger" type="submit">Remove</button></form>
+        </li>
+      </ul>
+
+      <form class="card upload" method="post" enctype="multipart/form-data" data-guard data-upload
+            th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/documents'}">
+        <div class="field">
+          <label for="type">What is it?</label>
+          <select class="select" id="type" name="type">
+            <option th:each="t : ${documentTypes}" th:value="${t.name()}" th:text="${t.label()}">Lease</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="document">Add a document</label>
+          <input class="input" type="file" id="document" name="document" accept="application/pdf,image/jpeg,image/png" required>
+          <span class="err" data-upload-error role="alert"></span>
+        </div>
+        <button class="btn" type="submit">Upload document</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/files.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

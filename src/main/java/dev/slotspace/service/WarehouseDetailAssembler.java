@@ -135,9 +135,8 @@ public class WarehouseDetailAssembler {
                 w.getRatingAverage(), w.getRatingCount(),
                 facilityNames, securityNames,
                 w.getSupportedGoods().stream().map(GoodsCategory::getName).sorted().toList(),
-                media.findByWarehouseIdOrderBySortOrderAsc(w.getId()).stream()
-                        .sorted(Comparator.comparing(WarehouseMedia::isPrimaryImage).reversed())
-                        .map(WarehouseMedia::getPublicUrl).filter(Objects::nonNull).toList(),
+                media.findPublicFor(w.getId()).stream()
+                        .map(m -> new WarehouseDetailView.Photo(m.getPublicUrl(), m.getCaption())).toList(),
                 zoneViews,
                 planExtent(all, true), planExtent(all, false));
     }

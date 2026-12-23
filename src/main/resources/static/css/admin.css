@@ -49,3 +49,5 @@
   .checks li, .facts { grid-template-columns: 1fr; gap: var(--sp-1); }
   .facts dd { margin-bottom: var(--sp-2); }
 }
+
+.review-grid h3 { font-size: var(--step-0); margin: var(--sp-5) 0 var(--sp-2); }

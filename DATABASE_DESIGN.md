@@ -26,7 +26,8 @@ and the schema disagree.
 - **warehouse_facilities**, **warehouse_goods** — join tables to the
   administrator-managed reference tables.
 - **warehouse_media** — public images, with `content_hash` so the same bytes
-  appearing on another listing can be flagged for human review.
+  appearing on another listing can be flagged for human review. `approved` gates
+  what customers see; `captured_*` holds what the camera claimed and is private.
 - **warehouse_documents** — private verification evidence with its own review status.
 
 ### Physical space

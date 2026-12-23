@@ -66,7 +66,7 @@ class WarehouseMatcherTest {
     void setUp() {
         SlotSpaceProperties props = new SlotSpaceProperties();
         matcher = new WarehouseMatcher(warehouses, media, goodsCategories, engine, props);
-        when(media.findByWarehouseIdOrderBySortOrderAsc(anyLong())).thenReturn(List.of());
+        when(media.findPublicFor(anyLong())).thenReturn(List.of());
         when(goodsCategories.findByCodeIgnoreCase(any())).thenReturn(java.util.Optional.empty());
     }
 

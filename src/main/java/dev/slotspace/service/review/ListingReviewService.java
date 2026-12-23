@@ -9,9 +9,13 @@ import dev.slotspace.domain.GoodsCategory;
 import dev.slotspace.domain.OwnerProfile;
 import dev.slotspace.domain.User;
 import dev.slotspace.domain.Warehouse;
+import dev.slotspace.domain.WarehouseDocument;
+import dev.slotspace.domain.WarehouseMedia;
 import dev.slotspace.domain.WarehouseZone;
 import dev.slotspace.domain.enums.BookingStatus;
+import dev.slotspace.domain.enums.DocumentReviewStatus;
 import dev.slotspace.domain.enums.LocationPrecision;
+import dev.slotspace.domain.enums.NotificationType;
 import dev.slotspace.domain.enums.WarehouseStatus;
 import dev.slotspace.domain.enums.ZoneStatus;
 import dev.slotspace.repository.AuditLogRepository;
@@ -24,6 +28,7 @@ import dev.slotspace.repository.WarehouseRepository;
 import dev.slotspace.repository.WarehouseZoneRepository;
 import dev.slotspace.service.AuditService;
 import dev.slotspace.service.NotificationService;
+import dev.slotspace.service.media.WarehouseFileService;
 import dev.slotspace.support.NotFoundException;
 import dev.slotspace.support.ValidationException;
 import org.springframework.data.domain.Page;
@@ -31,10 +36,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -60,6 +69,9 @@ public class ListingReviewService {
     static final int MIN_NOTE = 10;
     static final int MAX_NOTE = 900;
     private static final int PAGE_SIZE = 25;
+    private static final double FAR_METRES = 1000;
+    private static final DateTimeFormatter TAKEN =
+            DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
 
     private final WarehouseRepository warehouses;
     private final WarehouseZoneRepository zones;
@@ -72,13 +84,16 @@ public class ListingReviewService {
     private final AuditService audit;
     private final NotificationService notifications;
     private final ObjectMapper json;
+    private final WarehouseFileService files;
+    private final TransactionTemplate tx;
 
     public ListingReviewService(WarehouseRepository warehouses, WarehouseZoneRepository zones,
                                 WarehouseDocumentRepository documents, WarehouseMediaRepository media,
                                 BookingRepository bookings, OwnerProfileRepository profiles,
                                 UserRepository users, AuditLogRepository auditLogs,
                                 AuditService audit, NotificationService notifications,
-                                ObjectMapper json) {
+                                ObjectMapper json, WarehouseFileService files,
+                                PlatformTransactionManager transactions) {
         this.warehouses = warehouses;
         this.zones = zones;
         this.documents = documents;
@@ -90,15 +105,18 @@ public class ListingReviewService {
         this.audit = audit;
         this.notifications = notifications;
         this.json = json;
+        this.files = files;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     // ---- reading --------------------------------------------------------
 
     /** Longest-waiting first, so nobody is overtaken in the queue. */
     @Transactional(readOnly = true)
-    public ListingReview.Queue queue(WarehouseStatus status, int page) {
-        Page<Warehouse> found = warehouses.findByStatus(status,
-                PageRequest.of(Math.max(0, page), PAGE_SIZE, Sort.by("updatedAt", "id")));
+    public ListingReview.Queue queue(WarehouseStatus status, boolean newPhotos, int page) {
+        PageRequest slice = PageRequest.of(Math.max(0, page), PAGE_SIZE, Sort.by("updatedAt", "id"));
+        Page<Warehouse> found = newPhotos
+                ? warehouses.findLiveWithNewPhotos(slice) : warehouses.findByStatus(status, slice);
 
         List<ListingReview.Row> rows = found.getContent().stream()
                 .map(w -> new ListingReview.Row(w.getId(), w.getName(), w.shortLocation(),
@@ -106,12 +124,14 @@ public class ListingReviewService {
                         zones.findByWarehouseIdOrderByCodeAsc(w.getId()).size(), w.getUpdatedAt()))
                 .toList();
 
-        List<ListingReview.Tab> tabs = Stream.of(WarehouseStatus.PENDING_VERIFICATION,
+        List<ListingReview.Tab> tabs = new ArrayList<>(Stream.of(WarehouseStatus.PENDING_VERIFICATION,
                         WarehouseStatus.CHANGES_REQUESTED, WarehouseStatus.VERIFIED,
                         WarehouseStatus.SUSPENDED, WarehouseStatus.REJECTED)
-                .map(s -> new ListingReview.Tab(s.name(), s.label(),
-                        warehouses.countByStatus(s), s == status))
-                .toList();
+                .map(s -> new ListingReview.Tab("/admin/verification?status=" + s.name(), s.label(),
+                        warehouses.countByStatus(s), !newPhotos && s == status))
+                .toList());
+        tabs.add(1, new ListingReview.Tab("/admin/verification?newPhotos=true", "New photos",
+                warehouses.findLiveWithNewPhotos(PageRequest.of(0, 1)).getTotalElements(), newPhotos));
         return new ListingReview.Queue(rows, found.getNumber(), found.getTotalPages(), tabs);
     }
 
@@ -120,6 +140,8 @@ public class ListingReviewService {
         Warehouse w = warehouses.findById(warehouseId)
                 .orElseThrow(() -> new NotFoundException("Warehouse", warehouseId));
         List<WarehouseZone> zs = zones.findByWarehouseIdOrderByCodeAsc(warehouseId);
+        List<WarehouseMedia> photos = media.findAllFor(warehouseId);
+        List<WarehouseDocument> papers = documents.findByWarehouseIdOrderByIdAsc(warehouseId);
         User owner = w.getOwner();
         Optional<OwnerProfile> profile = profiles.findByUserId(owner.getId());
 
@@ -139,13 +161,16 @@ public class ListingReviewService {
                 owner.getEmail(), owner.getPhone(),
                 profile.map(OwnerProfile::getGstNumber).orElse(null),
                 zs.stream().map(ListingReviewService::zone).toList(),
-                checks(w, zs),
-                documents.findByWarehouseId(warehouseId).size(),
-                media.findByWarehouseIdOrderBySortOrderAsc(warehouseId).size(),
+                checks(w, zs, photos, papers),
+                photos.stream().map(m -> new ListingReview.Photo(m.getId(), m.getPublicUrl(),
+                        m.getThumbUrl(), m.getCaption(), m.isApproved(), origin(m, w))).toList(),
+                papers.stream().map(d -> new ListingReview.Document(d.getId(), d.getDocumentType().label(),
+                        d.getOriginalName(), Math.max(1, d.getSizeBytes() / 1024), d.getCreatedAt(),
+                        d.getReviewStatus(), d.getReviewNotes())).toList(),
                 bookings.countLiveForWarehouse(warehouseId, BookingStatus.HOLDING_STATUSES),
                 history(warehouseId),
                 ReviewDecision.availableFrom(w.getStatus()),
-                ListingFacts.of(w, zs));
+                fingerprint(w, zs, photos, papers));
     }
 
     // ---- deciding -------------------------------------------------------
@@ -180,16 +205,19 @@ public class ListingReviewService {
                     + "\", so it can no longer be decided that way.");
         }
         List<WarehouseZone> zs = zones.findByWarehouseIdOrderByCodeAsc(warehouseId);
-        if (!ListingFacts.of(w, zs).equals(fingerprint)) {
+        List<WarehouseMedia> photos = media.findAllFor(warehouseId);
+        List<WarehouseDocument> papers = documents.findByWarehouseIdOrderByIdAsc(warehouseId);
+        if (!fingerprint(w, zs, photos, papers).equals(fingerprint)) {
             throw new ValidationException("The owner changed this listing after you opened it. "
                     + "Nothing was decided: read it again first.");
         }
 
         if (decision == ReviewDecision.APPROVE) {
-            checks(w, zs).stream().filter(c -> c.blocking() && !c.ok()).findFirst()
+            checks(w, zs, photos, papers).stream().filter(c -> c.blocking() && !c.ok()).findFirst()
                     .ifPresent(c -> { throw new ValidationException("Not approved. " + c.text()); });
             w.setLocationPrecision(confirmLocation
                     ? LocationPrecision.VERIFIED : LocationPrecision.APPROXIMATE);
+            photos.forEach(m -> m.setApproved(true));   // they were on the page that was read
             w.setVerifiedAt(Instant.now());
             w.setVerifiedBy(users.getReferenceById(adminId));
         }
@@ -212,9 +240,95 @@ public class ListingReviewService {
         return decision;
     }
 
+    // ---- single photos and documents -----------------------------------------
+
+    /** Shows customers a photo that was added after the listing went live. */
+    @Transactional
+    public void publishPhoto(Long warehouseId, Long photoId, Long adminId) {
+        Warehouse w = lock(warehouseId);
+        if (w.getStatus() != WarehouseStatus.VERIFIED) {
+            throw new ValidationException("Photos are published with the listing when it is approved.");
+        }
+        photo(warehouseId, photoId).setApproved(true);
+        audit.recordWithin(adminId, "WAREHOUSE_PHOTO_PUBLISHED", "Warehouse", warehouseId,
+                Map.of("photoId", photoId));
+    }
+
+    /** Takes a photo down for good and tells the owner why. */
+    public void removePhoto(Long warehouseId, Long photoId, String reason, Long adminId) {
+        String said = reason(reason);
+        String key = tx.execute(s -> {
+            Warehouse w = lock(warehouseId);
+            String gone = files.detachPhoto(warehouseId, photoId);
+            audit.recordWithin(adminId, "WAREHOUSE_PHOTO_REMOVED", "Warehouse", warehouseId,
+                    Map.of("photoId", photoId, "note", said));
+            notifications.notify(w.getOwner(), NotificationType.WAREHOUSE_PHOTO_REMOVED,
+                    "A photo of " + w.getName() + " was removed", said,
+                    "/owner/warehouses/" + warehouseId + "/files");
+            return gone;
+        });
+        files.discardPhoto(key);
+    }
+
+    /**
+     * Records what an administrator made of one document. A refusal is shown to
+     * the owner; a flag is not, so nobody is warned that they are suspected.
+     */
+    @Transactional
+    public void markDocument(Long warehouseId, Long documentId, DocumentReviewStatus status,
+                             String note, Long adminId) {
+        String said = status == DocumentReviewStatus.REJECTED || status == DocumentReviewStatus.FLAGGED
+                ? reason(note) : (note == null || note.isBlank() ? null : note.trim());
+        if (said != null && said.length() > MAX_NOTE) {
+            throw new ValidationException("Keep the note under " + MAX_NOTE + " characters.");
+        }
+        lock(warehouseId);
+        WarehouseDocument d = documents.findById(documentId)
+                .filter(x -> x.getWarehouse().getId().equals(warehouseId))
+                .orElseThrow(() -> new NotFoundException("Document", documentId));
+        d.setReviewStatus(status);
+        d.setReviewNotes(said);
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("documentId", documentId);
+        details.put("note", d.getDocumentType().label() + (said == null ? "" : ": " + said));
+        audit.recordWithin(adminId, "DOCUMENT_" + status.name(), "Warehouse", warehouseId, details);
+        if (status == DocumentReviewStatus.REJECTED) {
+            notifications.notify(d.getWarehouse().getOwner(), NotificationType.DOCUMENT_REJECTED,
+                    "A document for " + d.getWarehouse().getName() + " was not accepted", said,
+                    "/owner/warehouses/" + warehouseId + "/files");
+        }
+    }
+
+    private static String reason(String text) {
+        String said = text == null ? "" : text.trim();
+        if (said.length() < MIN_NOTE || said.length() > MAX_NOTE) {
+            throw new ValidationException("Give a reason of " + MIN_NOTE + " to " + MAX_NOTE + " characters.");
+        }
+        return said;
+    }
+
+    private Warehouse lock(Long warehouseId) {
+        return warehouses.lockById(warehouseId)
+                .orElseThrow(() -> new NotFoundException("Warehouse", warehouseId));
+    }
+
+    private WarehouseMedia photo(Long warehouseId, Long photoId) {
+        return media.findById(photoId).filter(m -> m.getWarehouse().getId().equals(warehouseId))
+                .orElseThrow(() -> new NotFoundException("Photo", photoId));
+    }
+
+    private static String fingerprint(Warehouse w, List<WarehouseZone> zs, List<WarehouseMedia> photos,
+                                      List<WarehouseDocument> papers) {
+        return ListingFacts.withFiles(ListingFacts.of(w, zs),
+                photos.stream().map(WarehouseMedia::getId).toList(),
+                papers.stream().map(WarehouseDocument::getId).toList());
+    }
+
     // ---- what the system can compare for itself ---------------------------
 
-    private List<ListingReview.Check> checks(Warehouse w, List<WarehouseZone> zs) {
+    private List<ListingReview.Check> checks(Warehouse w, List<WarehouseZone> zs,
+                                             List<WarehouseMedia> photos, List<WarehouseDocument> papers) {
         List<ListingReview.Check> out = new ArrayList<>();
         List<WarehouseZone> active = zs.stream()
                 .filter(z -> z.getStatus() == ZoneStatus.ACTIVE).toList();
@@ -255,7 +369,67 @@ public class ListingReviewService {
         boolean described = w.getDescription() != null && !w.getDescription().isBlank();
         out.add(new ListingReview.Check(described, false,
                 described ? "Has a description." : "Has no description."));
+
+        // The public pages say "verified" means these were reviewed, so they must exist.
+        long accepted = papers.stream()
+                .filter(d -> d.getReviewStatus() == DocumentReviewStatus.ACCEPTED).count();
+        long flagged = papers.stream()
+                .filter(d -> d.getReviewStatus() == DocumentReviewStatus.FLAGGED).count();
+        out.add(new ListingReview.Check(accepted > 0, true, papers.isEmpty() ? "No document is attached."
+                : accepted == 0 ? "No document has been accepted yet."
+                : accepted + " of " + papers.size() + " documents accepted."));
+        if (flagged > 0) {
+            out.add(new ListingReview.Check(false, true, "A document is flagged. Settle that first."));
+        }
+        out.add(new ListingReview.Check(!photos.isEmpty(), true, photos.isEmpty()
+                ? "No photo is attached." : "Has " + photos.size()
+                + (photos.size() == 1 ? " photo" : " photos") + " to look at."));
+
+        List<String> samePhoto = photos.isEmpty() ? List.of() : media.findOtherListingsWith(
+                photos.stream().map(WarehouseMedia::getContentHash).toList(), w.getId());
+        if (!samePhoto.isEmpty()) {
+            out.add(new ListingReview.Check(false, false,
+                    "Shares an identical photo with: " + String.join(", ", samePhoto) + "."));
+        }
+        List<String> samePaper = papers.isEmpty() ? List.of() : documents.findOtherOwnersListingsWith(
+                papers.stream().map(WarehouseDocument::getContentHash).toList(), w.getOwner().getId());
+        if (!samePaper.isEmpty()) {
+            out.add(new ListingReview.Check(false, false,
+                    "Another owner sent an identical document for: " + String.join(", ", samePaper) + "."));
+        }
+        long far = photos.stream().map(m -> metresFrom(m, w)).filter(m -> m != null && m > FAR_METRES).count();
+        if (far > 0) {
+            out.add(new ListingReview.Check(false, false, far + (far == 1 ? " photo says it was" : " photos say they were")
+                    + " taken more than 1 km from the claimed position."));
+        }
         return out;
+    }
+
+    /** Null when either side is unknown. */
+    private static Double metresFrom(WarehouseMedia m, Warehouse w) {
+        if (m.getCapturedLat() == null || !w.hasCoordinates()) {
+            return null;
+        }
+        double lat1 = Math.toRadians(m.getCapturedLat().doubleValue());
+        double lat2 = Math.toRadians(w.getLatitude().doubleValue());
+        double dLat = lat2 - lat1;
+        double dLng = Math.toRadians(w.getLongitude().subtract(m.getCapturedLng()).doubleValue());
+        double h = Math.pow(Math.sin(dLat / 2), 2)
+                + Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin(dLng / 2), 2);
+        return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+    }
+
+    private static String origin(WarehouseMedia m, Warehouse w) {
+        List<String> parts = new ArrayList<>();
+        Double metres = metresFrom(m, w);
+        if (metres != null) {
+            parts.add(metres < 1000 ? Math.round(metres / 10) * 10 + " m from the claimed position"
+                    : String.format(Locale.ENGLISH, "%.1f km from the claimed position", metres / 1000));
+        }
+        if (m.getCapturedAt() != null) {
+            parts.add("taken " + TAKEN.format(m.getCapturedAt()));
+        }
+        return parts.isEmpty() ? "The file does not say where or when" : String.join(", ", parts);
     }
 
     private static List<String> overlaps(List<WarehouseZone> zs) {

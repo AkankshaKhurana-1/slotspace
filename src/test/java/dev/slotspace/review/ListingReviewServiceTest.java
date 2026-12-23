@@ -3,7 +3,10 @@ package dev.slotspace.review;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.slotspace.domain.User;
 import dev.slotspace.domain.Warehouse;
+import dev.slotspace.domain.WarehouseDocument;
+import dev.slotspace.domain.WarehouseMedia;
 import dev.slotspace.domain.WarehouseZone;
+import dev.slotspace.domain.enums.DocumentReviewStatus;
 import dev.slotspace.domain.enums.LocationPrecision;
 import dev.slotspace.domain.enums.WarehouseStatus;
 import dev.slotspace.domain.enums.ZoneStatus;
@@ -70,15 +73,19 @@ class ListingReviewServiceTest {
     @Mock AuditLogRepository auditLogs;
     @Mock AuditService audit;
     @Mock NotificationService notifications;
+    @Mock dev.slotspace.service.media.WarehouseFileService files;
+    @Mock org.springframework.transaction.PlatformTransactionManager transactions;
 
     private ListingReviewService service;
     private Warehouse w;
     private List<WarehouseZone> zs;
+    private final List<WarehouseMedia> photos = new ArrayList<>();
+    private final List<WarehouseDocument> papers = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         service = new ListingReviewService(warehouses, zones, documents, media, bookings, profiles,
-                users, auditLogs, audit, notifications, new ObjectMapper());
+                users, auditLogs, audit, notifications, new ObjectMapper(), files, transactions);
         w = new Warehouse();
         w.setId(1L);
         w.setName("Transit Shed");
@@ -98,13 +105,28 @@ class ListingReviewServiceTest {
         when(warehouses.lockById(1L)).thenReturn(Optional.of(w));
         when(zones.findByWarehouseIdOrderByCodeAsc(1L)).thenReturn(zs);
         when(warehouses.findPossibleDuplicates(anyLong(), any(), any(), any(), any())).thenReturn(List.of());
+        photos.add(photo(1L));
+        WarehouseDocument lease = new WarehouseDocument();
+        lease.setId(1L);
+        lease.setContentHash("lease");
+        lease.setReviewStatus(DocumentReviewStatus.ACCEPTED);
+        papers.add(lease);
+        when(media.findAllFor(1L)).thenReturn(photos);
+        when(documents.findByWarehouseIdOrderByIdAsc(1L)).thenReturn(papers);
         User admin = new User();
         admin.setId(ADMIN);
         when(users.getReferenceById(ADMIN)).thenReturn(admin);
     }
 
+    /** What the page would have sent back. */
+    private String read() {
+        return ListingFacts.withFiles(ListingFacts.of(w, zs),
+                photos.stream().map(WarehouseMedia::getId).toList(),
+                papers.stream().map(WarehouseDocument::getId).toList());
+    }
+
     private void decide(ReviewDecision d, String note, boolean location) {
-        service.decide(1L, d, note, location, ListingFacts.of(w, zs), ADMIN);
+        service.decide(1L, d, note, location, read(), ADMIN);
     }
 
     @Test
@@ -135,13 +157,36 @@ class ListingReviewServiceTest {
     @Test
     @DisplayName("a listing edited after it was opened cannot be decided on")
     void refusesAStaleDecision() {
-        String read = ListingFacts.of(w, zs);
+        String read = read();
         zs.get(0).setTemperatureControlled(true);
 
         assertThatThrownBy(() -> service.decide(1L, ReviewDecision.APPROVE, NOTE, false, read, ADMIN))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("changed this listing");
         assertThat(w.getStatus()).isEqualTo(WarehouseStatus.PENDING_VERIFICATION);
         verifyNoInteractions(audit, notifications);
+    }
+
+    @Test
+    @DisplayName("approving publishes the photos that were read, and a late one makes the decision stale")
+    void photosAreDecidedOnTogether() {
+        WarehouseMedia first = photo(7L);
+        photos.add(first);
+        String read = read();
+        photos.add(photo(8L));
+
+        assertThatThrownBy(() -> service.decide(1L, ReviewDecision.APPROVE, NOTE, false, read, ADMIN))
+                .hasMessageContaining("changed this listing");
+        assertThat(first.isApproved()).isFalse();
+
+        decide(ReviewDecision.APPROVE, NOTE, false);
+        assertThat(photos).allMatch(WarehouseMedia::isApproved);
+    }
+
+    private WarehouseMedia photo(Long id) {
+        WarehouseMedia m = new WarehouseMedia();
+        m.setId(id);
+        m.setContentHash("hash" + id);
+        return m;
     }
 
     @Test
@@ -154,6 +199,23 @@ class ListingReviewServiceTest {
         w.setLatitude(null);
         assertThatThrownBy(() -> decide(ReviewDecision.APPROVE, NOTE, false))
                 .hasMessageContaining("No map position");
+
+        w.setLatitude(new BigDecimal("30.9"));
+
+        papers.get(0).setReviewStatus(DocumentReviewStatus.PENDING);
+        assertThatThrownBy(() -> decide(ReviewDecision.APPROVE, NOTE, false))
+                .hasMessageContaining("No document has been accepted");
+        papers.get(0).setReviewStatus(DocumentReviewStatus.ACCEPTED);
+        WarehouseDocument doubtful = new WarehouseDocument();
+        doubtful.setId(2L);
+        doubtful.setContentHash("x");
+        doubtful.setReviewStatus(DocumentReviewStatus.FLAGGED);
+        papers.add(doubtful);
+        assertThatThrownBy(() -> decide(ReviewDecision.APPROVE, NOTE, false)).hasMessageContaining("flagged");
+        papers.remove(doubtful);
+        photos.clear();
+        assertThatThrownBy(() -> decide(ReviewDecision.APPROVE, NOTE, false))
+                .hasMessageContaining("No photo");
 
         decide(ReviewDecision.REQUEST_CHANGES, "Please set the map position.", false);
         assertThat(w.getStatus()).isEqualTo(WarehouseStatus.CHANGES_REQUESTED);

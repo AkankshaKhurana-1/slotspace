@@ -115,8 +115,24 @@ Signatures are verified server-side; a browser-reported success is never trusted
 
 ### File storage
 
-`SLOTSPACE_STORAGE_PROVIDER=local` writes under `SLOTSPACE_STORAGE_PATH`.
-Set `cloudinary` or `s3` and fill the matching variables in `.env.example`.
+`SLOTSPACE_STORAGE_PROVIDER=local` writes under `SLOTSPACE_STORAGE_PATH`. Back
+that folder up with the database: neither is much use without the other. On a
+host that discards its disk on redeploy, every upload is lost, so use `s3` there.
+
+```bash
+SLOTSPACE_STORAGE_PROVIDER=s3
+S3_BUCKET=...
+S3_REGION=ap-south-1
+S3_ACCESS_KEY=...
+S3_SECRET_KEY=...
+# S3_ENDPOINT=https://...   only for S3-compatible services other than AWS
+```
+
+Keep the bucket private. The application serves every file itself, because it
+has to check who is asking. The key needs `s3:PutObject`, `s3:GetObject` and
+`s3:DeleteObject` on `photos/*` and `documents/*`, plus `s3:ListBucket` so that a
+missing file is reported as missing. The application refuses to start if any of
+these settings is absent.
 
 ### Email
 

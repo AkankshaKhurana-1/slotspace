@@ -51,6 +51,8 @@ class OwnerEditsLiveListingTest {
     @Mock BookingRepository bookings;
     @Mock NotificationService notifications;
     @Mock AuditService audit;
+    @Mock dev.slotspace.repository.WarehouseMediaRepository media;
+    @Mock dev.slotspace.repository.WarehouseDocumentRepository documents;
 
     private OwnerWarehouseService service;
     private Warehouse w;
@@ -58,7 +60,7 @@ class OwnerEditsLiveListingTest {
     @BeforeEach
     void setUp() {
         service = new OwnerWarehouseService(warehouses, zones, facilities, goods, users, bookings,
-                notifications, audit);
+                notifications, audit, media, documents);
         User owner = new User();
         owner.setId(2L);
         w = new Warehouse();
@@ -127,6 +129,10 @@ class OwnerEditsLiveListingTest {
     @DisplayName("a listing sent back for changes can be resubmitted")
     void canAnswerARequestForChanges() {
         w.setStatus(WarehouseStatus.CHANGES_REQUESTED);
+        when(media.countByWarehouseId(1L)).thenReturn(1L);
+        assertThatThrownBy(() -> service.submitForVerification(1L, 2L))
+                .hasMessageContaining("one photo and one document");
+        when(documents.countByWarehouseId(1L)).thenReturn(1L);
         service.submitForVerification(1L, 2L);
         assertThat(w.getStatus()).isEqualTo(WarehouseStatus.PENDING_VERIFICATION);
     }

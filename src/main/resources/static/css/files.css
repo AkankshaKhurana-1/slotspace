@@ -1,0 +1,32 @@
+/* An owner's photos and documents, and the same evidence on the review page. */
+.file-section { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-6);
+  padding-block: var(--sp-6); border-top: 1px solid var(--border); }
+.file-section:first-of-type { margin-top: var(--sp-5); }
+.file-section > * { min-width: 0; }
+.file-intro h2 { font-size: var(--step-1); margin: 0 0 var(--sp-2); }
+.file-intro p { font-size: var(--step--1); }
+
+.photo-grid { list-style: none; margin: 0 0 var(--sp-5); padding: 0; display: grid; gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.photo-grid li { display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.photo-grid img { display: block; width: 100%; height: 140px; object-fit: cover; background: var(--surface-sunken); }
+.photo-meta { flex: 1; padding: var(--sp-3) var(--sp-3) 0; }
+.photo-meta p { margin: var(--sp-2) 0 0; font-size: var(--step--2); overflow-wrap: anywhere; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3); }
+
+.doc-list { list-style: none; margin: 0 0 var(--sp-5); padding: 0; }
+.doc-list > li { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center;
+  padding: var(--sp-3) 0; border-bottom: 1px solid var(--border); font-size: var(--step--1); }
+.doc-list > li > div:first-child { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.doc-list strong { display: block; }
+.doc-list p { margin: var(--sp-1) 0 0; }
+
+.upload .btn { margin-top: var(--sp-2); }
+.upload input[type=file] { padding: var(--sp-2); }
+
+.evidence-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; width: 100%; }
+.evidence-form .input { flex: 1 1 160px; min-width: 0; }
+.evidence-form .select { flex: 0 1 170px; }
+
+@media (max-width: 860px) { .file-section { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } }

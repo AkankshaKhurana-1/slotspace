@@ -149,8 +149,8 @@ public class WarehouseMatcher {
 
         for (Warehouse w : candidates) {
             List<ZoneAllocation> verdicts = verdicts(w, hardNeeds);
-            String image = media.findByWarehouseIdOrderBySortOrderAsc(w.getId()).stream()
-                    .map(WarehouseMedia::getPublicUrl).findFirst().orElse(null);
+            String image = media.findPublicFor(w.getId()).stream()
+                    .map(WarehouseMedia::getThumbUrl).findFirst().orElse(null);
 
             // Every zone that can take the goods is scored, and the warehouse
             // is represented by its best one. Zones that cannot never get here.

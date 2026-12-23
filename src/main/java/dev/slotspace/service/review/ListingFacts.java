@@ -39,6 +39,12 @@ public final class ListingFacts {
         return Hashes.sha256(String.join("\u001e", parts));
     }
 
+    /** The facts together with the evidence under them, for an administrator's decision. */
+    public static String withFiles(String facts, Collection<Long> photoIds, Collection<Long> documentIds) {
+        return Hashes.sha256(facts + "|" + photoIds.stream().sorted().toList()
+                + "|" + documentIds.stream().sorted().toList());
+    }
+
     public static String of(WarehouseZone z) {
         return String.join("\u001f", text(z.getCode()), text(z.getName()),
                 number(z.getLengthFt()), number(z.getWidthFt()), number(z.getHeightFt()),

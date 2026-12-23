@@ -54,8 +54,8 @@ public class WarehouseCardAssembler {
                 .map(WarehouseZone::getPricePerSqftMonth)
                 .min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
 
-        String image = media.findByWarehouseIdOrderBySortOrderAsc(w.getId()).stream()
-                .map(WarehouseMedia::getPublicUrl)
+        String image = media.findPublicFor(w.getId()).stream()
+                .map(WarehouseMedia::getThumbUrl)
                 .findFirst().orElse(null);
 
         return new WarehouseCardView(

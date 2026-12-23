@@ -16,7 +16,7 @@
   </div>
 
   <nav class="status-tabs" aria-label="Listings by status">
-    <a th:each="t : ${q.tabs()}" th:href="@{/admin/verification(status=${t.status()})}"
+    <a th:each="t : ${q.tabs()}" th:href="${t.href()}"
        th:classappend="${t.active()} ? 'is-on'" th:attr="aria-current=${t.active()} ? 'page' : null">
       <span th:text="${t.label()}">Awaiting review</span> <b th:text="${t.count()}">0</b>
     </a>
@@ -24,8 +24,8 @@
 
   <div class="card empty" th:if="${q.rows().isEmpty()}">
     <h3>Nothing here</h3>
-    <p class="secondary" th:text="${status == 'PENDING_VERIFICATION'}
-        ? 'No listing is waiting for review.' : 'No listing has this status.'">Nothing.</p>
+    <p class="secondary" th:text="${newPhotos ? 'No live listing has new photos to look at.' : (status == 'PENDING_VERIFICATION'
+        ? 'No listing is waiting for review.' : 'No listing has this status.')}">Nothing.</p>
   </div>
 
   <div class="table-wrap" th:unless="${q.rows().isEmpty()}">
@@ -45,9 +45,9 @@
   </div>
 
   <nav class="pager" th:if="${q.pageCount() > 1}" aria-label="Pages">
-    <a class="btn btn-ghost btn-sm" th:if="${q.page() > 0}" th:href="@{/admin/verification(status=${status},page=${q.page() - 1})}">Previous</a>
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() > 0}" th:href="@{/admin/verification(status=${status},newPhotos=${newPhotos},page=${q.page() - 1})}">Previous</a>
     <span class="muted" th:text="'Page ' + ${q.page() + 1} + ' of ' + ${q.pageCount()}">Page 1</span>
-    <a class="btn btn-ghost btn-sm" th:if="${q.page() + 1 < q.pageCount()}" th:href="@{/admin/verification(status=${status},page=${q.page() + 1})}">Next</a>
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() + 1 < q.pageCount()}" th:href="@{/admin/verification(status=${status},newPhotos=${newPhotos},page=${q.page() + 1})}">Next</a>
   </nav>
 </main>
 

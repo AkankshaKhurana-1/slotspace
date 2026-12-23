@@ -5,6 +5,7 @@
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/warehouse.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/files.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" th:if="${r.latitude() != null}">
 </head>
 <body>
@@ -46,11 +47,51 @@
 
       <section class="card">
         <h2>Evidence</h2>
-        <p th:if="${r.documentCount() == 0 and r.photoCount() == 0}">
-          <strong>No documents or photographs are attached.</strong> Owners cannot upload
-          them yet, so ask for them directly and write down what you saw in your note.</p>
-        <p th:unless="${r.documentCount() == 0 and r.photoCount() == 0}"
-           th:text="${r.documentCount()} + ' documents and ' + ${r.photoCount()} + ' photographs on file.'">On file.</p>
+        <p class="muted">Photos and papers can be borrowed or forged, and a file's own
+          location can be edited. Treat all of it as something to ask about.</p>
+
+        <h3>Documents</h3>
+        <p class="secondary" th:if="${r.documents().isEmpty()}">None attached.</p>
+        <ul class="doc-list" th:unless="${r.documents().isEmpty()}">
+          <li th:each="d : ${r.documents()}">
+            <div><strong th:text="${d.type()}">Lease</strong>
+              <a th:href="@{'/documents/' + ${d.id()}}" th:text="${d.name()}">lease.pdf</a>
+              <span class="muted" th:text="${d.kilobytes()} + ' KB, sent ' + ${#temporals.format(d.addedAt(),'d MMM yyyy')}">12 KB</span></div>
+            <form class="evidence-form" method="post" th:action="@{'/admin/verification/' + ${r.id()} + '/documents/' + ${d.id()}}">
+              <select class="select" name="status" th:attr="aria-label='Verdict on ' + ${d.name()}">
+                <option value="PENDING" th:selected="${d.status().name() == 'PENDING'}">Not read yet</option>
+                <option value="ACCEPTED" th:selected="${d.status().name() == 'ACCEPTED'}">Accept</option>
+                <option value="REJECTED" th:selected="${d.status().name() == 'REJECTED'}">Do not accept (owner told)</option>
+                <option value="FLAGGED" th:selected="${d.status().name() == 'FLAGGED'}">Flag (owner not told)</option>
+              </select>
+              <input class="input" type="text" name="note" maxlength="900" th:value="${d.note()}" placeholder="Note" th:attr="aria-label='Note on ' + ${d.name()}">
+              <button class="btn btn-ghost btn-sm" type="submit">Save</button>
+            </form>
+          </li>
+        </ul>
+
+        <h3>Photos</h3>
+        <p class="secondary" th:if="${r.photos().isEmpty()}">None attached.</p>
+        <ul class="photo-grid" th:unless="${r.photos().isEmpty()}">
+          <li th:each="p : ${r.photos()}">
+            <a th:href="${p.url()}" target="_blank" rel="noopener"><img th:src="${p.thumbUrl()}" th:alt="${p.caption() ?: 'Photo sent by the owner'}" loading="lazy"></a>
+            <div class="photo-meta">
+              <span class="state tone-pending" th:unless="${p.approved()}">Not shown yet</span>
+              <p th:if="${p.caption()}" th:text="${p.caption()}">Caption</p>
+              <p class="muted" th:text="${p.origin()}">120 m from the claimed position</p></div>
+            <div class="photo-actions">
+              <form method="post" th:if="${r.status() == 'VERIFIED' and !p.approved()}" th:action="@{'/admin/verification/' + ${r.id()} + '/photos/' + ${p.id()} + '/publish'}">
+                <button class="btn btn-sm" type="submit">Publish</button></form>
+              <details><summary>Remove</summary>
+                <form class="evidence-form" method="post" th:action="@{'/admin/verification/' + ${r.id()} + '/photos/' + ${p.id()} + '/remove'}">
+                  <input class="input" type="text" name="reason" required minlength="10" maxlength="900" placeholder="Reason, sent to the owner" aria-label="Reason for removing this photo">
+                  <button class="btn btn-ghost btn-sm btn-danger" type="submit">Remove photo</button>
+                </form></details>
+            </div>
+          </li>
+        </ul>
+
+        <h3>Owner</h3>
         <dl class="facts">
           <dt>Owner</dt><dd><span th:text="${r.ownerName()}">Name</span><span th:if="${r.ownerCompany()}" th:text="', ' + ${r.ownerCompany()}"></span></dd>
           <dt>Email</dt><dd><a th:href="'mailto:' + ${r.ownerEmail()}" th:text="${r.ownerEmail()}">email</a></dd>

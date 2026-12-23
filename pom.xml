@@ -22,6 +22,8 @@
     <spring-ai.version>1.1.8</spring-ai.version>
     <springdoc.version>2.10.2</springdoc.version>
     <razorpay.version>1.4.11</razorpay.version>
+    <awssdk.version>2.61.6</awssdk.version>
+    <metadata-extractor.version>2.22.0</metadata-extractor.version>
   </properties>
 
   <dependencyManagement>
@@ -30,6 +32,13 @@
         <groupId>org.springframework.ai</groupId>
         <artifactId>spring-ai-bom</artifactId>
         <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${awssdk.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -105,6 +114,31 @@
       <groupId>com.razorpay</groupId>
       <artifactId>razorpay-java</artifactId>
       <version>${razorpay.version}</version>
+    </dependency>
+
+    <!-- Uploads: S3-compatible storage, and reading a photo's own metadata -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>netty-nio-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache5-client</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>url-connection-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.drewnoakes</groupId>
+      <artifactId>metadata-extractor</artifactId>
+      <version>${metadata-extractor.version}</version>
     </dependency>
 
     <!-- API documentation -->
