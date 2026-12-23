@@ -11,7 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -29,6 +32,19 @@ public class WebExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public Object notFound(NotFoundException e, HttpServletRequest request) {
         return respond(request, HttpStatus.NOT_FOUND, e.getMessage(), "error/404");
+    }
+
+    /** An address nothing answers to is a 404, not a fault at our end. */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Object noSuchPage(NoResourceFoundException e, HttpServletRequest request) {
+        return respond(request, HttpStatus.NOT_FOUND, "There is no page at this address.", "error/404");
+    }
+
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class})
+    public Object malformed(Exception e, HttpServletRequest request) {
+        return respond(request, HttpStatus.BAD_REQUEST,
+                "Part of that address or form was missing or not understood.", "error/400");
     }
 
     @ExceptionHandler(ValidationException.class)

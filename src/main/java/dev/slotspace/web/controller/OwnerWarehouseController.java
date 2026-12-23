@@ -99,7 +99,7 @@ public class OwnerWarehouseController {
         model.addAttribute("w", view);
         model.addAttribute("zonesJson", zonesJson(view));
         model.addAttribute("warehouseId", warehouseId);
-        model.addAttribute("warehouseStatus", w.getStatus().name());
+        reviewState(w, model);
         model.addAttribute("form", blankZone());
         reference(model);
         return "owner/zones";
@@ -113,7 +113,7 @@ public class OwnerWarehouseController {
         model.addAttribute("w", view);
         model.addAttribute("zonesJson", zonesJson(view));
         model.addAttribute("warehouseId", warehouseId);
-        model.addAttribute("warehouseStatus", w.getStatus().name());
+        reviewState(w, model);
         model.addAttribute("form", service.zoneFormFor(zoneId, me.getId()));
         reference(model);
         return "owner/zones";
@@ -138,7 +138,7 @@ public class OwnerWarehouseController {
         model.addAttribute("w", view);
         model.addAttribute("zonesJson", zonesJson(view));
         model.addAttribute("warehouseId", warehouseId);
-        model.addAttribute("warehouseStatus", w.getStatus().name());
+        reviewState(w, model);
         reference(model);
         return "owner/zones";
     }
@@ -181,7 +181,7 @@ public class OwnerWarehouseController {
         try {
             service.submitForVerification(warehouseId, me.getId());
             redirect.addFlashAttribute("flashOk",
-                    "Submitted. An administrator will review the documents and photographs.");
+                    "Submitted. An administrator will review the listing, and may contact you for evidence.");
         } catch (ValidationException e) {
             redirect.addFlashAttribute("flashError", e.getMessage());
         }
@@ -227,6 +227,14 @@ public class OwnerWarehouseController {
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             return "[]";
         }
+    }
+
+    /** Where the listing stands, and what the administrator said about it. */
+    private void reviewState(Warehouse w, Model model) {
+        model.addAttribute("warehouseStatus", w.getStatus().name());
+        model.addAttribute("warehouseStatusLabel", w.getStatus().label());
+        model.addAttribute("warehouseTone", w.getStatus().tone());
+        model.addAttribute("reviewNote", w.getVerificationNotes());
     }
 
     private void reference(Model model) {

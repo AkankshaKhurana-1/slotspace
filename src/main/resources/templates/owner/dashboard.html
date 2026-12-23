@@ -65,7 +65,7 @@
                      <th class="num">Occupied</th><th class="num">From</th></tr></thead>
           <tbody>
             <tr th:each="w : ${s.warehouses()}">
-              <td><a th:href="@{'/warehouses/' + ${w.slug}}" th:text="${w.name}">Name</a>
+              <td><a th:href="@{'/owner/warehouses/' + ${w.id} + '/zones'}" th:text="${w.name}">Name</a>
                   <div class="muted" th:text="${w.city}">City</div></td>
               <td><span class="state" th:classappend="'tone-' + ${w.tone()}"
                         th:text="${w.statusLabel}">Live</span></td>

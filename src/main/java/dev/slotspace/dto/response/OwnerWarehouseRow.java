@@ -28,11 +28,6 @@ public record OwnerWarehouseRow(
     public boolean awaitingReview() { return "PENDING_VERIFICATION".equals(status); }
 
     public String tone() {
-        return switch (status) {
-            case "VERIFIED" -> "ok";
-            case "PENDING_VERIFICATION", "CHANGES_REQUESTED" -> "pending";
-            case "REJECTED", "SUSPENDED" -> "off";
-            default -> "off";
-        };
+        return dev.slotspace.domain.enums.WarehouseStatus.valueOf(status).tone();
     }
 }

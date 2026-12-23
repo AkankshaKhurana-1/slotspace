@@ -123,8 +123,7 @@ into `@ModelAttribute` objects, so a path variable named `id` was landing in
 (`Zone 5 was not found`). The path variable is now `warehouseId`.
 
 **Not yet built.** Photograph and document upload — `service/storage/` is still
-empty, so a listing carries no images. Verification itself is still only a
-status an administrator would set; there is no admin screen for it.
+empty, so a listing carries no images.
 
 ## Phase 4 — Customer marketplace · **Partial**
 
@@ -174,8 +173,28 @@ preview of the same arrangement. Outstanding: nothing in the brief requires full
 3D drag-and-drop, which the brief itself allows to be a 2D editor beside a 3D
 preview — that is what is built.
 
-## Phase 8 — Payments and trust · **Not started**
-## Phase 9 — Admin and analytics · **Not started**
+## Phase 8 — Payments and trust · **Partial**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Listing verification by an administrator | Done | `/admin/verification`: queue, review page, five decisions, history. 19 unit tests, and the whole loop driven in a browser as administrator, owner, customer and visitor |
+| Notifications page (`/notifications`) | Done | The bell led nowhere before; decisions and contact messages are read here |
+| Payments, reviews, disputes, audit log screen | **Not started** | Audit entries are written; only a listing's own history is shown |
+
+**How a listing goes live.** Only by an administrator approving one that is
+waiting. Every decision needs a written note, is refused if the owner changed
+the listing after the page was opened, and is saved together with its audit
+entry or not at all. Approving does not confirm the map position; that is a
+separate tick. Reject and suspend cannot be undone by the owner resubmitting.
+
+**What sends a live listing back for review.** Any change to what was verified:
+the building's details, a new zone, or a zone's size, climate or goods. Price,
+minimum stay, availability and floor-plan positions stay the owner's to change.
+
+**The limit.** Owners cannot upload documents or photographs, so nothing on the
+review page is evidence. The administrator has to obtain it elsewhere and write
+down what they saw.
+## Phase 9 — Admin and analytics · **Not started** _(`/admin` opens the verification queue)_
 ## Phase 10 — Final QA and deployment · **Not started**
 
 ---
@@ -185,7 +204,7 @@ preview — that is what is built.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 55 unit tests pass (`mvn test`).
+- 74 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -197,7 +216,8 @@ preview — that is what is built.
 
 ## Known gaps and limitations
 
-- The storage assistant, payments and the admin screens are not built yet; see the phase tables above.
+- The storage assistant, payments and the remaining admin screens are not built yet; see the phase tables above.
+- Times are shown in the server's time zone, not the reader's.
 - No LLM key is configured, so AI features will use the labelled local fallback.
 - No Razorpay keys, so the payment step is structural only — nothing is simulated.
 - No SMTP, so notifications are in-app only and nothing claims an email was sent.

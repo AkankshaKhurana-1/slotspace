@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Review · ' + ${r.name()}, 'Review a listing.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/warehouse.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" th:if="${r.latitude() != null}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/admin/verification">Verification queue</a><span aria-hidden="true">›</span>
+    <span th:text="${r.name()}">Warehouse</span>
+  </nav>
+
+  <div class="dash-head">
+    <div>
+      <h1 th:text="${r.name()}">Warehouse</h1>
+      <p class="secondary" style="margin:0"><span th:text="${r.type()}">Type</span> ·
+        <span th:text="${r.city()} + ', ' + ${r.state()}">City</span></p>
+    </div>
+    <div class="row">
+      <span class="state" th:classappend="'tone-' + ${r.tone()}" th:text="${r.statusLabel()}">Status</span>
+      <a class="btn btn-ghost btn-sm" th:href="@{'/warehouses/' + ${r.slug()}}">Open the listing page</a>
+    </div>
+  </div>
+
+  <div class="review-grid">
+    <div class="stack">
+      <section class="card">
+        <h2>Worth checking</h2>
+        <p class="hint">Comparisons the system can make for itself. A pass means the
+          listing agrees with itself, not that it is true.</p>
+        <ul class="checks">
+          <li th:each="c : ${r.checks()}" th:classappend="${c.ok()} ? 'is-ok' : (${c.blocking()} ? 'is-stop' : 'is-look')">
+            <b th:text="${c.ok()} ? 'OK' : (${c.blocking()} ? 'Blocks approval' : 'Look')">OK</b>
+            <span th:text="${c.text()}">Check</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Evidence</h2>
+        <p th:if="${r.documentCount() == 0 and r.photoCount() == 0}">
+          <strong>No documents or photographs are attached.</strong> Owners cannot upload
+          them yet, so ask for them directly and write down what you saw in your note.</p>
+        <p th:unless="${r.documentCount() == 0 and r.photoCount() == 0}"
+           th:text="${r.documentCount()} + ' documents and ' + ${r.photoCount()} + ' photographs on file.'">On file.</p>
+        <dl class="facts">
+          <dt>Owner</dt><dd><span th:text="${r.ownerName()}">Name</span><span th:if="${r.ownerCompany()}" th:text="', ' + ${r.ownerCompany()}"></span></dd>
+          <dt>Email</dt><dd><a th:href="'mailto:' + ${r.ownerEmail()}" th:text="${r.ownerEmail()}">email</a></dd>
+          <dt>Phone</dt><dd th:text="${r.ownerPhone() ?: 'Not given'}">Phone</dd>
+          <dt>GST number</dt><dd th:text="${r.gstNumber() ?: 'Not given'}">GST</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>What the listing claims</h2>
+        <p th:text="${r.description() ?: 'No description.'}" style="white-space:pre-line">Description</p>
+        <dl class="facts">
+          <dt>Address</dt><dd><span th:text="${r.address()}">Address</span>, <span th:text="${r.city()}">City</span> <span th:text="${r.pincode()}">PIN</span></dd>
+          <dt>Position</dt><dd><span th:text="${r.latitude() == null} ? 'Not set' : ${r.latitude()} + ', ' + ${r.longitude()}">0,0</span>
+            <span class="muted" th:text="${r.locationConfirmed()} ? '(confirmed)' : '(approximate)'"></span></dd>
+          <dt>Floor area</dt><dd th:text="${#numbers.formatInteger(r.usableAreaSqft(),0,'COMMA')} + ' usable of ' + ${#numbers.formatInteger(r.totalAreaSqft(),0,'COMMA')} + ' sq ft'">Area</dd>
+          <dt>Facilities</dt><dd th:text="${r.facilities().isEmpty()} ? 'None listed' : ${#strings.listJoin(r.facilities(), ', ')}">CCTV</dd>
+          <dt>Goods</dt><dd th:text="${r.goods().isEmpty()} ? 'None listed' : ${#strings.listJoin(r.goods(), ', ')}">Goods</dd>
+        </dl>
+        <div id="wh-map" class="side-map" th:if="${r.latitude() != null}"
+             th:attr="data-lat=${r.latitude()}, data-lng=${r.longitude()}, data-name=${r.name()}, data-approx=false"></div>
+      </section>
+
+      <section>
+        <h2>Zones</h2>
+        <p class="secondary" th:if="${r.zones().isEmpty()}">No zones.</p>
+        <div class="table-wrap" th:unless="${r.zones().isEmpty()}">
+          <table class="data">
+            <thead><tr><th>Zone</th><th class="num">Size (ft)</th><th class="num">Usable</th><th class="num">₹/sq ft</th><th>Climate</th><th>Goods</th></tr></thead>
+            <tbody>
+              <tr th:each="z : ${r.zones()}">
+                <td><strong th:text="${z.code()}">A1</strong> <span class="muted" th:unless="${z.active()}">(not on offer)</span>
+                  <div class="muted" th:text="${z.name()} + ' · floor ' + ${z.floor()}">Bay</div></td>
+                <td class="num" style="white-space:nowrap" th:text="${#numbers.formatDecimal(z.lengthFt(),1,0)} + ' × ' + ${#numbers.formatDecimal(z.widthFt(),1,0)} + ' × ' + ${z.heightFt() == null ? '?' : #numbers.formatDecimal(z.heightFt(),1,0)}">60 × 40 × 28</td>
+                <td class="num" th:text="${#numbers.formatInteger(z.usableAreaSqft(),0,'COMMA')}">2,200</td>
+                <td class="num" th:text="${#numbers.formatDecimal(z.pricePerSqftMonth(),1,2)}">16.00</td>
+                <td th:text="${z.temperatureControlled() and z.humidityControlled() ? 'Temperature, humidity' : (z.temperatureControlled() ? 'Temperature' : (z.humidityControlled() ? 'Humidity' : 'None'))}">None</td>
+                <td class="muted" th:text="${z.goods().isEmpty()} ? 'As the warehouse' : ${#strings.listJoin(z.goods(), ', ')}">Goods</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>History</h2>
+        <p class="secondary" th:if="${r.history().isEmpty()}">Nothing recorded.</p>
+        <ol class="timeline" th:unless="${r.history().isEmpty()}">
+          <li th:each="e : ${r.history()}">
+            <span class="t-when" th:text="${#temporals.format(e.when(),'d MMM yyyy, HH:mm')}">date</span>
+            <span class="t-what"><strong th:text="${e.what()} + ' · ' + ${e.who()}">Approve</strong>
+              <span class="muted" th:if="${e.note()}" th:text="${e.note()}">note</span></span>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <aside class="card decide">
+      <h2>Decide</h2>
+      <p class="secondary" th:if="${r.decisions().isEmpty()}">
+        There is nothing to decide while this listing is with its owner.</p>
+
+      <form th:unless="${r.decisions().isEmpty()}" method="post"
+            th:action="@{'/admin/verification/' + ${r.id()} + '/decision'}">
+        <input type="hidden" name="fingerprint" th:value="${r.fingerprint()}">
+
+        <p class="alert alert-warn" th:if="${r.status() == 'VERIFIED'}"
+           th:text="'Suspending hides this listing at once. ' + (${r.liveBookings()} == 0 ? 'No booking currently holds space here.'
+                 : ${r.liveBookings()} + (${r.liveBookings()} == 1 ? ' booking holds' : ' bookings hold') + ' space here and will not be cancelled: contact those customers yourself.')">Warning</p>
+
+        <div class="field">
+          <label for="note">Note</label>
+          <textarea class="textarea" id="note" name="note" rows="5" required minlength="10" maxlength="900"
+                    th:text="${draftNote}" aria-describedby="note-hint"></textarea>
+          <span class="hint" id="note-hint" th:text="${r.status() == 'PENDING_VERIFICATION'}
+              ? 'To approve, say what you checked: this is kept on record and not sent. Otherwise say what is wrong: the owner reads it word for word.'
+              : 'Say why. The owner reads this word for word.'">Hint</span>
+        </div>
+
+        <label class="check" th:if="${r.status() == 'PENDING_VERIFICATION'}">
+          <input type="checkbox" name="confirmLocation" value="true">
+          <span>I checked the map position against evidence.
+            <span class="muted">Leave this off and it stays marked approximate.</span></span>
+        </label>
+
+        <div class="decide-actions">
+          <button th:each="d : ${r.decisions()}" type="submit" name="decision" th:value="${d.name()}"
+                  th:disabled="${d.name() == 'APPROVE' and !r.canApprove()}"
+                  th:class="${d.name() == 'APPROVE' or d.name() == 'REOPEN'} ? 'btn' : (${d.name() == 'REQUEST_CHANGES'} ? 'btn btn-ghost' : 'btn btn-ghost btn-danger')"
+                  th:text="${d.label()}">Approve</button>
+        </div>
+        <p class="hint" th:if="${r.status() == 'PENDING_VERIFICATION'}">
+          <strong>Ask for changes</strong> lets the owner fix and resubmit.
+          <strong>Reject</strong> closes the listing until an administrator reopens it.</p>
+      </form>
+    </aside>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/vendor/leaflet/leaflet.js" th:if="${r.latitude() != null}"></script>
+<script src="/js/warehouse-map.js" th:if="${r.latitude() != null}"></script>
+</body>
+</html>

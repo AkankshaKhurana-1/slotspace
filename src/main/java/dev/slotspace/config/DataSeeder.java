@@ -241,7 +241,7 @@ public class DataSeeder implements ApplicationRunner {
             w.setStatus(WarehouseStatus.VERIFIED);
             w.setVerifiedBy(verifier);
             w.setVerifiedAt(Instant.now());
-            w.setVerificationNotes("Documents and site photographs reviewed. Sample listing.");
+            w.setVerificationNotes("Sample listing. Seeded as live; nothing was reviewed.");
         }
         return warehouses.save(w);
     }

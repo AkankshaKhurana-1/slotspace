@@ -68,7 +68,7 @@ public class OwnerDashboardService {
 
             rows.add(new OwnerWarehouseRow(
                     w.getId(), w.getSlug(), w.getName(), w.getCity(),
-                    w.getStatus().name(), label(w.getStatus()),
+                    w.getStatus().name(), w.getStatus().label(),
                     zs.size(), active, heldNow.size(), w.getUsableAreaSqft(),
                     zs.stream().map(WarehouseZone::getPricePerSqftMonth)
                       .filter(Objects::nonNull).min(BigDecimal::compareTo).orElse(null)));
@@ -87,17 +87,5 @@ public class OwnerDashboardService {
 
         return new Summary(rows, mine.size(), live, totalZones, totalHeld, pending,
                 revenue == null ? BigDecimal.ZERO : revenue, occupancy);
-    }
-
-    private String label(WarehouseStatus s) {
-        return switch (s) {
-            case DRAFT -> "Draft";
-            case PENDING_VERIFICATION -> "Awaiting review";
-            case VERIFIED -> "Live";
-            case CHANGES_REQUESTED -> "Changes requested";
-            case REJECTED -> "Rejected";
-            case SUSPENDED -> "Suspended";
-            case INACTIVE -> "Inactive";
-        };
     }
 }

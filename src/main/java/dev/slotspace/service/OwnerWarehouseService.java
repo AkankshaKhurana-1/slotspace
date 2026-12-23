@@ -5,6 +5,7 @@ import dev.slotspace.domain.enums.*;
 import dev.slotspace.dto.request.WarehouseForm;
 import dev.slotspace.dto.request.ZoneForm;
 import dev.slotspace.repository.*;
+import dev.slotspace.service.review.ListingFacts;
 import dev.slotspace.support.NotFoundException;
 import dev.slotspace.support.Slugs;
 import dev.slotspace.support.ValidationException;
@@ -27,10 +28,6 @@ import java.util.Set;
 public class OwnerWarehouseService {
 
     private static final Logger log = LoggerFactory.getLogger(OwnerWarehouseService.class);
-
-    /** Statuses whose listing is visible to customers, so edits need re-review. */
-    private static final Set<WarehouseStatus> PUBLISHED =
-            Set.of(WarehouseStatus.VERIFIED);
 
     private final WarehouseRepository warehouses;
     private final WarehouseZoneRepository zones;
@@ -138,15 +135,15 @@ public class OwnerWarehouseService {
 
     @Transactional
     public Warehouse update(WarehouseForm form, Long ownerId) {
-        Warehouse w = owned(form.getId(), ownerId);
-        boolean wasPublished = PUBLISHED.contains(w.getStatus());
+        Warehouse w = ownedForChange(form.getId(), ownerId);
+        List<WarehouseZone> zs = zones.findByWarehouseIdOrderByCodeAsc(w.getId());
+        String before = ListingFacts.of(w, zs);
+        LocationPrecision precision = w.getLocationPrecision();
         apply(form, w);
-
-        // A live listing that changes materially goes back for review: the
-        // "verified" badge must describe what is on the page now.
-        if (wasPublished) {
-            w.setStatus(WarehouseStatus.PENDING_VERIFICATION);
-            w.setVerificationNotes("Re-submitted after the owner edited the listing.");
+        if (before.equals(ListingFacts.of(w, zs))) {
+            w.setLocationPrecision(precision);   // nothing changed, so nothing is in doubt
+        } else {
+            backToReviewIfLive(w, "The owner edited the listing.");
         }
         Warehouse saved = warehouses.save(w);
         audit.record(ownerId, "WAREHOUSE_UPDATED", "Warehouse", saved.getId());
@@ -155,14 +152,20 @@ public class OwnerWarehouseService {
 
     @Transactional
     public Warehouse submitForVerification(Long warehouseId, Long ownerId) {
-        Warehouse w = owned(warehouseId, ownerId);
-        if (w.getStatus() == WarehouseStatus.VERIFIED) {
-            throw new ValidationException("This listing is already verified.");
+        Warehouse w = ownedForChange(warehouseId, ownerId);
+        switch (w.getStatus()) {
+            case VERIFIED -> throw new ValidationException("This listing is already verified.");
+            case PENDING_VERIFICATION -> throw new ValidationException(
+                    "This listing is already waiting for review.");
+            // Resubmitting must not be a way out of an administrator's decision.
+            case SUSPENDED, REJECTED -> throw new ValidationException(
+                    "An administrator closed this listing. Contact us to have it reopened.");
+            default -> { }
         }
         List<WarehouseZone> zs = zones.findByWarehouseIdOrderByCodeAsc(warehouseId);
-        if (zs.isEmpty()) {
+        if (zs.stream().noneMatch(z -> z.getStatus() == ZoneStatus.ACTIVE)) {
             throw new ValidationException(
-                    "Add at least one zone before submitting: a warehouse is booked by the zone.");
+                    "Add at least one zone that is on offer before submitting: a warehouse is booked by the zone.");
         }
         if (w.getLatitude() == null || w.getLongitude() == null) {
             throw new ValidationException(
@@ -172,14 +175,38 @@ public class OwnerWarehouseService {
         w.setVerificationNotes(null);
         Warehouse saved = warehouses.save(w);
 
-        for (User admin : users.findByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE)) {
-            notifications.notify(admin, NotificationType.WAREHOUSE_SUBMITTED,
-                    "A warehouse is waiting for review",
-                    saved.getName() + " in " + saved.getCity() + " was submitted for verification.",
-                    "/admin/verification");
-        }
+        tellAdmins(saved, "was submitted for verification.");
         audit.record(ownerId, "WAREHOUSE_SUBMITTED", "Warehouse", saved.getId());
         return saved;
+    }
+
+    /**
+     * The verified badge vouches for the facts on the page. When a live listing's
+     * facts change it stops being shown until someone has looked at the new ones.
+     */
+    private void backToReviewIfLive(Warehouse w, String why) {
+        if (w.getStatus() != WarehouseStatus.VERIFIED) {
+            return;
+        }
+        w.setStatus(WarehouseStatus.PENDING_VERIFICATION);
+        w.setVerificationNotes(why);
+        audit.recordWithin(w.getOwner().getId(), "WAREHOUSE_BACK_TO_REVIEW", "Warehouse", w.getId(),
+                java.util.Map.of("note", why));
+        tellAdmins(w, "was live and has been changed by its owner.");
+    }
+
+    private void tellAdmins(Warehouse w, String what) {
+        notifications.notifyAdmins(NotificationType.WAREHOUSE_SUBMITTED,
+                "A warehouse is waiting for review",
+                w.getName() + " in " + w.getCity() + " " + what,
+                "/admin/verification/" + w.getId());
+    }
+
+    /** As {@link #owned}, but locked against a decision being made at the same moment. */
+    private Warehouse ownedForChange(Long warehouseId, Long ownerId) {
+        return warehouses.lockById(warehouseId)
+                .filter(w -> w.getOwner().getId().equals(ownerId))
+                .orElseThrow(() -> new NotFoundException("Warehouse", warehouseId));
     }
 
     // ---- zones ------------------------------------------------------------
@@ -196,7 +223,7 @@ public class OwnerWarehouseService {
 
     @Transactional
     public WarehouseZone saveZone(Long warehouseId, ZoneForm form, Long ownerId) {
-        Warehouse w = owned(warehouseId, ownerId);
+        Warehouse w = ownedForChange(warehouseId, ownerId);
 
         WarehouseZone z;
         if (form.getId() == null) {
@@ -239,6 +266,8 @@ public class OwnerWarehouseService {
                     + "climate control cannot be removed until that booking ends.");
         }
 
+        String before = form.getId() == null ? null : ListingFacts.of(z);
+
         z.setCode(code);
         z.setName(form.getName().trim());
         z.setLengthFt(form.getLengthFt());
@@ -264,6 +293,11 @@ public class OwnerWarehouseService {
         z.getAllowedGoods().addAll(allowed);
 
         WarehouseZone saved = zones.save(z);
+        // Price, minimum stay and availability stay the owner's to change freely.
+        if (!ListingFacts.of(z).equals(before)) {
+            backToReviewIfLive(w, "The owner " + (before == null ? "added" : "changed")
+                    + " zone " + code + ".");
+        }
         audit.record(ownerId, form.getId() == null ? "ZONE_CREATED" : "ZONE_UPDATED",
                 "WarehouseZone", saved.getId());
         return saved;
@@ -312,7 +346,7 @@ public class OwnerWarehouseService {
         w.setLatitude(f.getLatitude());
         w.setLongitude(f.getLongitude());
         // Coordinates an owner types are approximate until an administrator
-        // confirms them against the documents during verification.
+        // confirms them during verification.
         w.setLocationPrecision(LocationPrecision.APPROXIMATE);
         w.setTotalAreaSqft(f.getTotalAreaSqft());
         w.setUsableAreaSqft(f.getUsableAreaSqft());

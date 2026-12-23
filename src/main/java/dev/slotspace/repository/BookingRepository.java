@@ -132,4 +132,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
            """)
     long countHoldingForZone(@Param("zoneId") Long zoneId,
                              @Param("statuses") Collection<BookingStatus> statuses);
+
+    /** Bookings that still hold any zone of a warehouse, today or later. */
+    @Query("""
+           select count(b) from Booking b
+           where b.warehouse.id = :warehouseId and b.status in :statuses and b.endDate >= current_date
+           """)
+    long countLiveForWarehouse(@Param("warehouseId") Long warehouseId,
+                               @Param("statuses") Collection<BookingStatus> statuses);
 }

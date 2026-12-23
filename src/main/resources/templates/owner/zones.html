@@ -26,11 +26,12 @@
       <p class="secondary" style="margin:0">
         <span th:text="${w.zones.size()}">0</span> zones ·
         <span th:text="${w.place()}">City</span>
+        <span class="state" th:classappend="'tone-' + ${warehouseTone}" th:text="${warehouseStatusLabel}">Draft</span>
       </p>
     </div>
     <div class="row">
       <a class="btn btn-ghost" th:href="@{'/owner/warehouses/' + ${warehouseId} + '/edit'}">Edit details</a>
-      <form th:if="${warehouseStatus != 'VERIFIED'}" method="post"
+      <form th:if="${warehouseStatus == 'DRAFT' or warehouseStatus == 'CHANGES_REQUESTED' or warehouseStatus == 'INACTIVE'}" method="post"
             th:action="@{'/owner/warehouses/' + ${warehouseId} + '/submit'}" data-guard>
         <button class="btn" type="submit">Submit for verification</button>
       </form>
@@ -38,6 +39,20 @@
          th:href="@{'/warehouses/' + ${w.slug}}">View the public page</a>
     </div>
   </div>
+
+  <div class="alert alert-warn" th:if="${warehouseStatus == 'CHANGES_REQUESTED'}">
+    <div><strong>An administrator asked for changes</strong><span th:text="${reviewNote}">note</span>
+      Fix these, then submit again.</div></div>
+  <div class="alert alert-danger" th:if="${warehouseStatus == 'REJECTED' or warehouseStatus == 'SUSPENDED'}">
+    <div><strong th:text="${warehouseStatus == 'REJECTED'} ? 'This listing was not accepted' : 'This listing is suspended'">Closed</strong>
+      <span th:text="${reviewNote}">note</span>
+      It is not shown to customers. <a href="/contact">Contact us</a> to have it reopened.</div></div>
+  <div class="alert alert-info" th:if="${warehouseStatus == 'PENDING_VERIFICATION'}">
+    <div>Waiting for an administrator to review it. Customers cannot see it yet.</div></div>
+  <div class="alert alert-info" th:if="${warehouseStatus == 'VERIFIED'}">
+    <div>Live. You can change prices, minimum stays, availability and the floor plan freely.
+      Adding a zone, or changing one's size, climate or goods, takes the listing offline
+      until it is reviewed again.</div></div>
 
   <div class="editor-grid">
 

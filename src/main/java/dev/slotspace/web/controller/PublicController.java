@@ -119,7 +119,7 @@ public class PublicController {
         String title = (subject == null || subject.isBlank()) ? "Contact message" : subject;
         String body = name.trim() + " <" + email.trim() + "> wrote:\n\n" + message.trim();
         for (User admin : admins) {
-            notifications.notify(admin, NotificationType.CONTACT_MESSAGE, title, body, "/admin/messages");
+            notifications.notify(admin, NotificationType.CONTACT_MESSAGE, title, body, "/notifications");
         }
         redirect.addFlashAttribute("flashOk", admins.isEmpty()
                 ? "Your message is recorded. No administrator account is active to read it yet."

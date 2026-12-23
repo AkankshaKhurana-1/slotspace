@@ -50,6 +50,27 @@ public class AuditService {
         }
     }
 
+    /**
+     * Records inside the caller's transaction and lets a failure through. For
+     * decisions that must not take effect without a record, or be recorded
+     * without taking effect.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordWithin(Long actorId, String action, String entityType, Long entityId,
+                             Map<String, ?> details) {
+        AuditLog entry = new AuditLog();
+        entry.setActor(users.getReferenceById(actorId));
+        entry.setAction(action);
+        entry.setEntityType(entityType);
+        entry.setEntityId(entityId);
+        try {
+            entry.setDetails(objectMapper.writeValueAsString(details));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Could not serialise the audit details", e);
+        }
+        auditLogs.save(entry);
+    }
+
     public void record(Long actorId, String action, String entityType, Long entityId) {
         record(actorId, action, entityType, entityId, null, null);
     }

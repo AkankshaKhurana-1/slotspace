@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Verification queue', 'Listings waiting for review.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <div class="dash-head">
+    <div><p class="eyebrow">Administration</p><h1>Verification queue</h1></div>
+  </div>
+
+  <nav class="status-tabs" aria-label="Listings by status">
+    <a th:each="t : ${q.tabs()}" th:href="@{/admin/verification(status=${t.status()})}"
+       th:classappend="${t.active()} ? 'is-on'" th:attr="aria-current=${t.active()} ? 'page' : null">
+      <span th:text="${t.label()}">Awaiting review</span> <b th:text="${t.count()}">0</b>
+    </a>
+  </nav>
+
+  <div class="card empty" th:if="${q.rows().isEmpty()}">
+    <h3>Nothing here</h3>
+    <p class="secondary" th:text="${status == 'PENDING_VERIFICATION'}
+        ? 'No listing is waiting for review.' : 'No listing has this status.'">Nothing.</p>
+  </div>
+
+  <div class="table-wrap" th:unless="${q.rows().isEmpty()}">
+    <table class="data">
+      <thead><tr><th>Warehouse</th><th>Owner</th><th class="num">Zones</th><th>Last changed</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr th:each="w : ${q.rows()}">
+          <td><a th:href="@{'/admin/verification/' + ${w.id()}}"><strong th:text="${w.name()}">Name</strong></a>
+            <div class="muted" th:text="${w.place()}">Place</div></td>
+          <td th:text="${w.owner()}">Owner</td>
+          <td class="num" th:text="${w.zoneCount()}">2</td>
+          <td th:text="${#temporals.format(w.changedAt(),'d MMM yyyy, HH:mm')}">date</td>
+          <td><span class="state" th:classappend="'tone-' + ${w.tone()}" th:text="${w.statusLabel()}">Status</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pager" th:if="${q.pageCount() > 1}" aria-label="Pages">
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() > 0}" th:href="@{/admin/verification(status=${status},page=${q.page() - 1})}">Previous</a>
+    <span class="muted" th:text="'Page ' + ${q.page() + 1} + ' of ' + ${q.pageCount()}">Page 1</span>
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() + 1 < q.pageCount()}" th:href="@{/admin/verification(status=${status},page=${q.page() + 1})}">Next</a>
+  </nav>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

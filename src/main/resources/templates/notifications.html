@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Notifications', 'Your notifications.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+
+<main id="main" class="shell dash" style="max-width:820px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <div class="dash-head">
+    <h1>Notifications</h1>
+    <form method="post" th:action="@{/notifications/read-all}" th:if="${unreadCount != null and unreadCount > 0}">
+      <button class="btn btn-ghost btn-sm" type="submit">Mark all as read</button>
+    </form>
+  </div>
+
+  <div class="card empty" th:if="${items.isEmpty()}">
+    <h3>Nothing yet</h3>
+    <p class="secondary">Decisions, requests and messages that concern you will appear here.</p>
+  </div>
+
+  <ul class="inbox" th:unless="${items.isEmpty()}">
+    <li th:each="n : ${items}" th:with="leads=${n.link != null and n.link != '/notifications'}" th:classappend="${n.readAt == null} ? 'is-unread'">
+      <div>
+        <strong th:text="${n.title}">Title</strong>
+        <span class="sr-only" th:if="${n.readAt == null}">(unread)</span>
+        <p th:if="${n.body}" th:text="${n.body}">Body</p>
+        <span class="muted" th:text="${#temporals.format(n.createdAt,'d MMM yyyy, HH:mm')}">date</span>
+      </div>
+      <form method="post" th:action="@{'/notifications/' + ${n.id} + '/open'}"
+            th:if="${leads or n.readAt == null}">
+        <button class="btn btn-ghost btn-sm" type="submit" th:text="${leads} ? 'Open' : 'Mark as read'">Open</button>
+      </form>
+    </li>
+  </ul>
+
+  <nav class="pager" th:if="${pageCount > 1}" aria-label="Pages">
+    <a class="btn btn-ghost btn-sm" th:if="${page > 0}" th:href="@{/notifications(page=${page - 1})}">Newer</a>
+    <span class="muted" th:text="'Page ' + ${page + 1} + ' of ' + ${pageCount}">Page</span>
+    <a class="btn btn-ghost btn-sm" th:if="${page + 1 < pageCount}" th:href="@{/notifications(page=${page + 1})}">Older</a>
+  </nav>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

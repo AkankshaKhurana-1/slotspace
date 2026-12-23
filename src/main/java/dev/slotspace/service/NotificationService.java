@@ -3,8 +3,11 @@ package dev.slotspace.service;
 import dev.slotspace.domain.Notification;
 import dev.slotspace.domain.User;
 import dev.slotspace.domain.enums.NotificationType;
+import dev.slotspace.domain.enums.Role;
+import dev.slotspace.domain.enums.UserStatus;
 import dev.slotspace.repository.NotificationRepository;
 import dev.slotspace.repository.UserRepository;
+import dev.slotspace.support.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +40,11 @@ public class NotificationService {
         this.mailHost = mailHost;
     }
 
+    /** A long warehouse name must not make the action it reports fail. */
+    private static String fit(String text, int max) {
+        return text == null || text.length() <= max ? text : text.substring(0, max - 1) + "…";
+    }
+
     public boolean isEmailConfigured() {
         return mailHost != null && !mailHost.isBlank();
     }
@@ -46,8 +54,8 @@ public class NotificationService {
         Notification n = new Notification();
         n.setUser(user);
         n.setType(type);
-        n.setTitle(title);
-        n.setBody(body);
+        n.setTitle(fit(title, 190));
+        n.setBody(fit(body, 1024));
         n.setLink(link);
         Notification saved = notifications.save(n);
         if (!isEmailConfigured()) {
@@ -84,6 +92,28 @@ public class NotificationService {
                     n.setReadAt(Instant.now());
                     notifications.save(n);
                 });
+    }
+
+    /** Marks it read and returns where it leads: always a page of this site. */
+    @Transactional
+    public String open(Long notificationId, Long userId) {
+        Notification n = notifications.findById(notificationId)
+                .filter(x -> x.getUser().getId().equals(userId))
+                .orElseThrow(() -> new NotFoundException("Notification", notificationId));
+        if (n.getReadAt() == null) {
+            n.setReadAt(Instant.now());
+        }
+        String link = n.getLink();
+        boolean local = link != null && link.startsWith("/") && !link.startsWith("//") && !link.contains("\\");
+        return local ? link : "/notifications";
+    }
+
+    /** Every active administrator, told the same thing. */
+    @Transactional
+    public void notifyAdmins(NotificationType type, String title, String body, String link) {
+        for (User admin : users.findByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE)) {
+            notify(admin, type, title, body, link);
+        }
     }
 
     @Transactional
