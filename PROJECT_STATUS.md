@@ -149,7 +149,7 @@ into `@ModelAttribute` objects, so a path variable named `id` was landing in
 | Scoring engine | Done | 12 unit tests; removing the eligibility filter makes two of them fail |
 | Matchmaker page and correction form | Done | Driven in a browser at desktop and phone widths, no console errors |
 | Handoff to a booking request | Done | Zone, area and dates carry over; both pages quote the same total |
-| Storage assistant (`/assistant`) | Done, **not tried with a real model** | Recommends, compares, answers on goods, facilities, free dates, prices, the customer's own bookings and policy. 53 browser checks, with no model and with a stand-in that lies, breaks and hangs |
+| Storage assistant (`/assistant`) | Done, **not tried with a real model** | Recommends, compares, answers on goods, facilities, free dates, prices, the customer's own bookings and policy. 57 browser checks, with no model and with a stand-in that lies, breaks and hangs |
 
 **A model never writes an answer.** It may only pick a topic, listed warehouses
 and help articles from closed lists; Java then looks the facts up and writes the

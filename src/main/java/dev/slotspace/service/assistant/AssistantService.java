@@ -41,6 +41,7 @@ public class AssistantService {
     public static final int LONGEST_QUESTION = 500;
     private static final int PER_MINUTE = 20;
     private static final int EARLIER_SENT = 4;
+    private static final int MOST_IN_CITY = 5;
     private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
 
     private final ModelPlanner model;
@@ -132,6 +133,13 @@ public class AssistantService {
         boolean needArea = false;
         for (Step step : plan.steps()) {
             List<Listed> on = step.warehouses().stream().limit(AnswerWriter.SHOWN).toList();
+            // "Can I store garments in Pune?" is about Pune, not about anywhere.
+            String city = read.city();
+            List<Listed> inCity = !on.isEmpty() || city == null || step.topic() == Topic.RECOMMEND ? List.of()
+                    : listed.stream().filter(w -> w.city().equalsIgnoreCase(city)).toList();
+            if (step.topic().readsRequirement() && !inCity.isEmpty()) {
+                on = step.topic() == Topic.GOODS ? inCity : inCity.stream().limit(MOST_IN_CITY).toList();
+            }
             switch (step.topic()) {
                 case RECOMMEND -> {
                     AnswerWriter.Found f = writer.recommend(read.refining(search), !read.source().isLive(), listed);
@@ -147,8 +155,8 @@ public class AssistantService {
                         || !read.hardFacilityCodes().isEmpty()
                         ? writer.facilities(on, read, extraction.vocabulary()) : whichOne(listed));
                 case AVAILABILITY -> sections.add(on.isEmpty() ? whichOne(listed) : writer.availability(on, read));
-                case PRICE -> sections.add(step.warehouses().isEmpty() ? whichOne(listed)
-                        : writer.prices(step.warehouses(), read));
+                case PRICE -> sections.add(on.isEmpty() ? whichOne(listed)
+                        : writer.prices(on.size() > step.warehouses().size() ? on : step.warehouses(), read));
                 case MY_BOOKINGS -> sections.add(writer.bookings(userId, role));
                 case HELP -> step.articles().stream().map(help::find).flatMap(Optional::stream).forEach(a ->
                         sections.add(a.link() == null ? Section.say(a.question(), a.answer())
@@ -157,8 +165,14 @@ public class AssistantService {
                         + "what you can store where, or how SlotSpace works."));
                 case UNKNOWN -> sections.add(UNKNOWN);
             }
+            if (inCity.size() > MOST_IN_CITY && step.topic().readsRequirement()) {
+                sections.add(Section.say("There are more in " + city,
+                        inCity.size() + " warehouses are listed there, and I show up to " + MOST_IN_CITY + ".")
+                        .with(new Link("See all in " + city, org.springframework.web.util.UriComponentsBuilder
+                                .fromPath("/explore").queryParam("city", city).toUriString())));
+            }
             if (!on.isEmpty()) {
-                about = on;
+                about = on.stream().limit(AnswerWriter.SHOWN).toList();
             }
         }
         return before.plus(new Turn(question.strip(), List.copyOf(sections), by, Instant.now(),
