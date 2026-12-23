@@ -28,6 +28,7 @@ public class SlotSpaceProperties {
     private Booking booking = new Booking();
     private Seed seed = new Seed();
     private Account account = new Account();
+    private Admin admin = new Admin();
 
     @PostConstruct
     void validate() {
@@ -52,6 +53,14 @@ public class SlotSpaceProperties {
             log.warn("No SLOTSPACE_RAZORPAY_WEBHOOK_SECRET: webhooks are refused, and a payment whose "
                     + "browser closed early is only found by the check that runs every few minutes.");
         }
+    }
+
+    /** The first administrator. Read only while there is none. */
+    @Getter
+    @Setter
+    public static class Admin {
+        private String email = "";
+        private String password = "";
     }
 
     @Getter

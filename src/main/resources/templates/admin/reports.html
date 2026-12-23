@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: inside('Reports', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/charts.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('reports')}"></nav>
+  <div class="dash-head"><h1>Reports</h1></div>
+  <nav class="period" aria-label="Period"><span>Last</span>
+    <a th:each="p : ${periods}" th:href="@{/admin/reports(months=${p})}" th:classappend="${p == period} ? 'is-on'" th:attr="aria-current=${p == period} ? 'true' : null" th:text="${p} + ' months'">6 months</a>
+    <span class="muted">Including this month so far</span></nav>
+
+  <div class="stat-row">
+    <div class="stat"><span class="k">Listings sent for review</span><span class="v" th:text="${r.verification().sent()}">0</span></div>
+    <div class="stat"><span class="k">Approved</span><span class="v" th:text="${r.verification().approved()}">0</span><span class="muted" th:text="${r.verification().changes()} + ' sent back for changes'">changes</span></div>
+    <div class="stat"><span class="k">Rejected</span><span class="v" th:text="${r.verification().rejected()}">0</span><span class="muted" th:text="${r.verification().suspended()} + ' suspended'">suspended</span></div>
+    <div class="stat"><span class="k">Usual time to a decision</span><span class="v" th:text="${r.verification().hours() == null ? '–' : (r.verification().hours() < 48 ? #numbers.formatDecimal(r.verification().hours(),1,0) + ' h' : #numbers.formatDecimal(r.verification().hours() / 24,1,0) + ' days')}">3 h</span><span class="muted">from sending it, half are quicker</span></div>
+  </div>
+
+  <div class="chart-grid">
+    <figure class="card chart wide" data-chart="count">
+      <figcaption><h2>New accounts</h2><p>People who joined, by month</p></figcaption>
+      <p class="none" th:unless="${r.anyGrowth()}">Nobody joined in this period.</p>
+      <div class="plot" th:if="${r.anyGrowth()}"><canvas role="img" aria-label="Bar chart of new customers and owners by month. The table below has the same figures."></canvas></div>
+      <details th:if="${r.anyGrowth()}"><summary>Show the figures</summary><div class="table-wrap"><table class="data">
+        <thead><tr><th>Month</th><th class="num" data-series="0">Customers</th><th class="num" data-series="1">Owners</th><th class="num">New listings</th></tr></thead>
+        <tbody><tr th:each="g : ${r.growth()}"><td th:text="${#temporals.format(g.month(),'MMM yyyy')}">Jan</td><td class="num" th:data-v="${g.customers()}" th:text="${g.customers()}">0</td>
+          <td class="num" th:data-v="${g.owners()}" th:text="${g.owners()}">0</td><td class="num" th:text="${g.listings()}">0</td></tr></tbody></table></div></details></figure>
+  </div>
+
+  <h2 class="panel-h" style="margin-top:var(--sp-6)">Where the warehouses are</h2>
+  <p class="secondary" th:if="${r.places().isEmpty()}">No listings yet.</p>
+  <div class="table-wrap" th:unless="${r.places().isEmpty()}"><table class="data"><thead><tr><th>City</th><th class="num">Live</th><th class="num">Awaiting review</th><th class="num">Other</th><th class="num">Usable area, live</th></tr></thead>
+    <tbody><tr th:each="p : ${r.places()}"><td><span th:text="${p.city()}">City</span> <span class="muted" th:text="${p.state()}">State</span></td><td class="num" th:text="${p.live()}">1</td><td class="num" th:text="${p.waiting()}">0</td><td class="num" th:text="${p.other()}">0</td>
+      <td class="num" th:text="${#numbers.formatInteger(p.area(),1,'COMMA')} + ' sq ft'">0</td></tr></tbody></table></div>
+
+  <h2 class="panel-h" style="margin-top:var(--sp-6)">Kinds of warehouse</h2>
+  <div class="table-wrap" th:unless="${r.kinds().isEmpty()}"><table class="data"><thead><tr><th>Kind</th><th class="num">Live</th><th class="num">All</th><th class="num">Area on offer</th><th class="num">Median rate per sq ft a month</th></tr></thead>
+    <tbody><tr th:each="k : ${r.kinds()}"><td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(k.type(),'_',' ')))}">General</td><td class="num" th:text="${k.live()}">1</td><td class="num" th:text="${k.all()}">1</td>
+      <td class="num" th:text="${#numbers.formatInteger(k.area(),1,'COMMA')} + ' sq ft'">0</td><td class="num" th:text="${k.middleRate() == null ? '–' : '₹' + #numbers.formatDecimal(k.middleRate(),1,2)}">₹14</td></tr></tbody></table></div>
+
+  <h2 class="panel-h" style="margin-top:var(--sp-6)">Downloads</h2>
+  <p class="secondary">Files open in Excel or Google Sheets. They hold names and email addresses, so each download is written to the audit log. At most 20,000 rows.</p>
+  <div class="downloads">
+    <form class="card" method="post" th:action="@{/admin/reports/payments.csv}"><h3>Payments</h3>
+      <div class="two-up"><div class="field"><label for="p-from">Paid from</label><input class="input" type="date" id="p-from" name="from" required th:value="${today.withDayOfMonth(1)}"></div>
+        <div class="field"><label for="p-to">up to</label><input class="input" type="date" id="p-to" name="to" required th:value="${today}"></div></div><button class="btn btn-ghost" type="submit">Download payments</button></form>
+    <form class="card" method="post" th:action="@{/admin/reports/months.csv}"><h3>Month by month</h3><input type="hidden" name="months" th:value="${period}">
+      <p class="secondary" th:text="'Money, bookings and new accounts for the last ' + ${period} + ' months.'">Money</p><button class="btn btn-ghost" type="submit">Download months</button></form>
+    <div class="card"><h3>Bookings</h3><p class="secondary">Search or filter them first, then download what you see.</p><a class="btn btn-ghost" href="/admin/bookings">Go to bookings</a></div>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

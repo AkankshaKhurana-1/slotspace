@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Your dashboard', 'Your SlotSpace bookings, saved warehouses and recent searches.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Your dashboard', 'Your SlotSpace bookings, saved warehouses and recent searches.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
 </head>
 <body>
@@ -14,14 +14,23 @@
   <div class="dash-head">
     <div>
       <p class="eyebrow">Your account</p>
-      <h1>Dashboard</h1>
+      <h1 th:text="'Welcome, ' + ${me.fullName}">Welcome</h1>
     </div>
-    <div class="row">
+    <div class="cluster">
       <a class="btn btn-ghost" href="/saved">Saved warehouses</a>
       <a class="btn btn-ghost" href="/assistant">Ask the assistant</a>
       <a class="btn" href="/explore">Find space</a>
     </div>
   </div>
+
+  <form class="card quick" action="/explore" method="get" aria-label="Quick search">
+    <div class="field"><label for="qs-city">City</label>
+      <select class="select" id="qs-city" name="city"><option value="">Anywhere</option><option th:each="c : ${cities}" th:value="${c}" th:text="${c}">Pune</option></select></div>
+    <div class="field"><label for="qs-area">Space needed, sq ft</label><input class="input" id="qs-area" name="minArea" type="number" min="1" max="1000000" inputmode="numeric" placeholder="1000"></div>
+    <div class="field"><label for="qs-from">From</label><input class="input" id="qs-from" name="availableFrom" type="date" th:min="${#temporals.createToday()}"></div>
+    <div class="field"><label for="qs-to">To</label><input class="input" id="qs-to" name="availableTo" type="date" th:min="${#temporals.createToday()}"></div>
+    <button class="btn" type="submit">Search</button>
+  </form>
 
   <div class="stat-row">
     <div class="stat"><span class="k">Active bookings</span><span class="v" th:text="${activeCount}">0</span></div>
@@ -32,7 +41,32 @@
 
   <div class="dash-grid">
     <section>
-      <div class="row-between" style="margin-bottom:var(--sp-4)">
+      <div class="row-between" style="margin-bottom:var(--sp-3)">
+        <h2 style="margin:0" th:text="${recommended != null ? 'Recommended for you' : 'Recently verified'}">Recommended for you</h2>
+        <a class="link-more" href="/ai-matchmaker" th:text="${recommended != null ? 'Ask for something else' : 'Describe what you need'}">Matchmaker</a>
+      </div>
+      <th:block th:if="${recommended != null}">
+        <p class="secondary rec-why"><span th:if="${!recommended.asked().isBlank()}">From what you last asked: “<q class="rec-q" th:text="${#strings.abbreviate(recommended.asked(), 160)}">2,000 sq ft in Pune</q>”.</span>
+          Checked against what is free now<span th:if="${recommended.newDates()}">. The dates you gave have passed, so choose new ones</span>.</p>
+        <ul class="recs">
+          <li class="card" th:each="m : ${recommended.matches()}">
+            <span class="badge badge-accent badge-plain" th:text="${m.scorePercent()} + '% match'">90% match</span>
+            <h3><a th:href="@{'/warehouses/' + ${m.slug()}}" th:text="${m.name()}">Name</a></h3>
+            <p class="muted" th:text="${m.place()} + ' · zone ' + ${m.zoneCode()}">Pune · zone A1</p>
+            <p th:text="${m.headline()}">Why</p>
+            <p class="hint" th:if="${!m.caveats().isEmpty()}" th:text="${m.caveats()[0]}">Caveat</p>
+          </li>
+        </ul>
+      </th:block>
+      <ul class="recs" th:if="${recommended == null and !newest.isEmpty()}">
+        <li class="card" th:each="w : ${newest}">
+          <h3><a th:href="@{'/warehouses/' + ${w.slug}}" th:text="${w.name}">Name</a></h3>
+          <p class="muted" th:text="${w.city}">Pune</p>
+          <p th:text="${w.zoneCount} + (${w.zoneCount} == 1 ? ' zone' : ' zones')">4 zones</p>
+        </li>
+      </ul>
+
+      <div class="row-between" style="margin:var(--sp-7) 0 var(--sp-4)">
         <h2 style="margin:0">Recent bookings</h2>
         <a class="link-more" href="/bookings">All bookings</a>
       </div>
@@ -63,6 +97,15 @@
       </div>
 
       <div class="card">
+        <h3>Saved warehouses</h3>
+        <p class="muted" th:if="${saved.isEmpty()}">None yet. Save one from its page to find it here.</p>
+        <ul class="notes" th:unless="${saved.isEmpty()}">
+          <li th:each="w : ${saved}"><a th:if="${w.verified}" th:href="@{'/warehouses/' + ${w.slug}}" th:text="${w.name}">Name</a><span th:unless="${w.verified}" th:text="${w.name}">Name</span>
+            <span class="muted" th:text="${w.verified ? w.city : w.city + '. Not listed at the moment'}">Pune</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
         <h3>Recent searches</h3>
         <p class="muted" th:if="${searches.isEmpty()}">None yet.</p>
         <ul class="notes" th:unless="${searches.isEmpty()}">
@@ -71,6 +114,13 @@
             <span class="muted" th:text="${s.resultCount} + ' results'">3 results</span>
           </li>
         </ul>
+      </div>
+
+      <div class="card">
+        <h3>Your details</h3>
+        <p style="margin:0" th:text="${me.fullName}">Name</p>
+        <p class="muted" th:text="${me.email}">email</p>
+        <a class="link-more" href="/profile">Edit your profile</a>
       </div>
     </aside>
   </div>

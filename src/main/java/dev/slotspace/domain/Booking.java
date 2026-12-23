@@ -75,6 +75,14 @@ public class Booking extends BaseEntity {
     @Column(name = "full_refund_due", nullable = false)
     private boolean fullRefundDue = false;
 
+    /** As it was when the request was made. Null on bookings older than the setting. */
+    @Column(name = "free_cancel_hours")
+    private Integer freeCancelHours;
+
+    /** What SlotSpace takes from the owner's share, as it was when the owner accepted. */
+    @Column(name = "commission_percent", precision = 5, scale = 2)
+    private BigDecimal commissionPercent;
+
     @Column(name = "owner_decision_note", length = 512)
     private String ownerDecisionNote;
 

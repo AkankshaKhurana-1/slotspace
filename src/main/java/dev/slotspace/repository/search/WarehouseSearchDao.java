@@ -76,7 +76,7 @@ public class WarehouseSearchDao {
                 "SELECT count(*) FROM (" + base + having + ") t", p, Long.class);
 
         p.addValue("limit", pageSize);
-        p.addValue("offset", Math.max(0, f.getPage()) * pageSize);
+        p.addValue("offset", (long) Math.max(0, f.getPage()) * pageSize);
 
         List<WarehouseSearchRow> rows = jdbc.query(
                 base + having + orderBy(f) + " LIMIT :limit OFFSET :offset", p,

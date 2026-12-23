@@ -39,6 +39,21 @@ public enum BookingStatus {
         };
     }
 
+    public String label() {
+        return switch (this) {
+            case REQUESTED       -> "Awaiting the owner";
+            case OWNER_APPROVED  -> "Approved — payment next";
+            case PAYMENT_PENDING -> "Payment pending";
+            case CONFIRMED       -> "Confirmed";
+            case COMPLETED       -> "Completed";
+            case REJECTED        -> "Declined by the owner";
+            case CANCELLED       -> "Cancelled";
+            case REFUND_PENDING  -> "Refund under review";
+            case REFUNDED        -> "Refunded";
+            case EXPIRED         -> "Expired";
+        };
+    }
+
     public boolean holdsZone() {
         return HOLDING_STATUSES.contains(this);
     }

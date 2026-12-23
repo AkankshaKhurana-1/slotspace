@@ -109,6 +109,7 @@ details.sub > summary:hover { color: var(--text); }
   background: var(--surface-sunken); overflow: hidden;
 }
 .wh-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wh-media-fallback [data-letter]::before { content: attr(data-letter); }
 .wh-media-fallback {
   width: 100%; height: 100%; display: grid; place-items: center;
   background: linear-gradient(140deg, var(--navy-800), var(--navy-600));

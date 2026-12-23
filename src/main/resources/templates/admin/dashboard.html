@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Overview', 'SlotSpace administration.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Overview', 'SlotSpace administration.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/charts.css">
@@ -26,6 +26,13 @@
       <li th:if="${o.waiting().reviews() > 0}"><a href="/admin/reviews"><b th:text="${o.waiting().reviews()}">1</b> <span th:text="${o.waiting().reviews() == 1 ? 'reported review' : 'reported reviews'}">reviews</span></a></li>
     </ul>
   </section>
+
+  <div class="stat-row" style="margin-top:var(--sp-5)">
+    <div class="stat"><span class="k">Customers</span><a class="v" href="/admin/users?role=CUSTOMER" th:text="${#numbers.formatInteger(o.totals().customers(),1,'COMMA')}">0</a><span class="muted" th:text="'who book space'">0</span></div>
+    <div class="stat"><span class="k">Owners</span><a class="v" href="/admin/users?role=OWNER" th:text="${#numbers.formatInteger(o.totals().owners(),1,'COMMA')}">0</a><span class="muted" th:text="${o.totals().suspended()} + ' accounts suspended in all'">0</span></div>
+    <div class="stat"><span class="k">Warehouses</span><a class="v" href="/admin/verification" th:text="${#numbers.formatInteger(o.totals().warehouses(),1,'COMMA')}">0</a><span class="muted" th:text="${o.totals().live()} + ' verified and live'">0</span></div>
+    <div class="stat"><span class="k">Bookings</span><a class="v" href="/admin/bookings" th:text="${#numbers.formatInteger(o.totals().bookings(),1,'COMMA')}">0</a><span class="muted" th:text="${o.totals().active()} + ' active'">0</span></div>
+  </div>
 
   <nav class="period" aria-label="Period">
     <span>Last</span>

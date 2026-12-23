@@ -1,6 +1,6 @@
 package dev.slotspace.domain;
 
-import dev.slotspace.domain.enums.ExtractionSource;
+import dev.slotspace.service.ai.ExtractionSource;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Every AI recommendation run is stored so results stay auditable and explainable. */
+/** What a signed-in customer asked the matchmaker, and the answer given, so it can be explained later. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -37,7 +37,7 @@ public class RecommendationRequest {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "extraction_source", nullable = false, length = 32)
-    private ExtractionSource extractionSource = ExtractionSource.RULE_BASED_FALLBACK;
+    private ExtractionSource extractionSource = ExtractionSource.RULE_BASED;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")

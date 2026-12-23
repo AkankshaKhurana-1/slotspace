@@ -1,15 +1,15 @@
 package dev.slotspace.web.controller;
 
-import dev.slotspace.config.SlotSpaceProperties;
 import dev.slotspace.domain.enums.Role;
 import dev.slotspace.dto.response.WarehouseCardView;
 import dev.slotspace.repository.GoodsCategoryRepository;
 import dev.slotspace.security.AppUser;
 import dev.slotspace.security.CurrentUser;
-import dev.slotspace.service.ComparisonService;
 import dev.slotspace.service.ComparisonService.Column;
 import dev.slotspace.service.ComparisonService.Comparison;
 import dev.slotspace.service.ComparisonService.Need;
+import dev.slotspace.service.ComparisonService;
+import dev.slotspace.service.PlatformSettings;
 import dev.slotspace.service.SavedWarehouseService;
 import dev.slotspace.service.WarehouseCardAssembler;
 import org.springframework.stereotype.Controller;
@@ -35,15 +35,15 @@ public class CompareController {
     private final GoodsCategoryRepository goods;
     private final SavedWarehouseService saved;
     private final WarehouseCardAssembler cards;
-    private final int maxDays;
+    private final PlatformSettings settings;
 
     public CompareController(ComparisonService comparisons, GoodsCategoryRepository goods,
-                             SavedWarehouseService saved, WarehouseCardAssembler cards, SlotSpaceProperties properties) {
+                             SavedWarehouseService saved, WarehouseCardAssembler cards, PlatformSettings settings) {
         this.comparisons = comparisons;
         this.goods = goods;
         this.saved = saved;
         this.cards = cards;
-        this.maxDays = properties.getBooking().getMaxBookingDays();
+        this.settings = settings;
     }
 
     /** Where a link leads from one column. */
@@ -141,8 +141,8 @@ public class CompareController {
             problems.add("Give the first day as well as the last.");
         } else if (from != null && to != null && to.isBefore(from)) {
             problems.add("The last day is before the first.");
-        } else if (from != null && to != null && from.plusDays(maxDays - 1L).isBefore(to)) {
-            problems.add("The longest stay is " + maxDays + " days.");
+        } else if (from != null && to != null && from.plusDays(settings.maxBookingDays() - 1L).isBefore(to)) {
+            problems.add("The longest stay is " + settings.maxBookingDays() + " days.");
         }
         if (!problems.isEmpty() || (area == null && from == null && goodsId == null)) {
             return null;

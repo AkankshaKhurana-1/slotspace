@@ -1,6 +1,7 @@
 package dev.slotspace.repository;
 
 import dev.slotspace.domain.Warehouse;
+import dev.slotspace.domain.enums.BookingStatus;
 import dev.slotspace.domain.enums.WarehouseStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -62,6 +65,30 @@ public interface WarehouseRepository
     List<Warehouse> findByOwnerIdOrderByCreatedAtDesc(Long ownerId);
 
     Page<Warehouse> findByStatus(WarehouseStatus status, Pageable pageable);
+
+    /**
+     * Live listings, most promising first, so that a limit drops the hopeless
+     * ones: a big enough zone free on those dates, then the city, then rating.
+     */
+    @Query("""
+           select w from Warehouse w where w.status = 'VERIFIED'
+            order by case when exists (select z.id from WarehouseZone z where z.warehouse = w and z.status = 'ACTIVE'
+                                          and z.usableAreaSqft >= :area
+                                          and not exists (select b.id from Booking b where b.zone = z and b.status in :holding
+                                                             and b.startDate <= :to and b.endDate >= :from)) then 0 else 1 end,
+                     case when lower(w.city) = lower(:city) then 0 else 1 end, w.ratingAverage desc, w.id
+           """)
+    List<Warehouse> findCandidates(@Param("area") BigDecimal area, @Param("from") LocalDate from, @Param("to") LocalDate to,
+                                   @Param("city") String city, @Param("holding") Collection<BookingStatus> holding,
+                                   Pageable limit);
+
+    /** Every status, by the listing, where it is or who owns it. */
+    @Query("""
+           select w from Warehouse w join w.owner o left join OwnerProfile p on p.user = o
+           where lower(w.name) like :like escape '\\' or lower(w.city) like :like escape '\\' or lower(w.locality) like :like escape '\\'
+              or lower(o.fullName) like :like escape '\\' or lower(o.email) like :like escape '\\' or lower(p.companyName) like :like escape '\\'
+           """)
+    Page<Warehouse> searchAll(@Param("like") String like, Pageable pageable);
 
     long countByStatus(WarehouseStatus status);
 

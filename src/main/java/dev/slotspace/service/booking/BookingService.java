@@ -1,6 +1,5 @@
 package dev.slotspace.service.booking;
 
-import dev.slotspace.config.SlotSpaceProperties;
 import dev.slotspace.domain.Booking;
 import dev.slotspace.domain.BookingStatusHistory;
 import dev.slotspace.domain.User;
@@ -11,6 +10,7 @@ import dev.slotspace.domain.enums.NotificationType;
 import dev.slotspace.repository.*;
 import dev.slotspace.service.AuditService;
 import dev.slotspace.service.NotificationService;
+import dev.slotspace.service.PlatformSettings;
 import dev.slotspace.service.allocation.AllocationRequest;
 import dev.slotspace.service.allocation.SpaceAllocationEngine;
 import dev.slotspace.service.allocation.ZoneAllocation;
@@ -57,7 +57,7 @@ public class BookingService {
     private final BookingStateMachine stateMachine;
     private final NotificationService notifications;
     private final AuditService audit;
-    private final SlotSpaceProperties properties;
+    private final PlatformSettings settings;
     private final BookingViewAssembler viewAssembler;
     private final PaymentMode paymentMode;
 
@@ -74,7 +74,7 @@ public class BookingService {
                           BookingStateMachine stateMachine,
                           NotificationService notifications,
                           AuditService audit,
-                          SlotSpaceProperties properties,
+                          PlatformSettings settings,
                           BookingViewAssembler viewAssembler,
                           PaymentMode paymentMode) {
         this.bookings = bookings;
@@ -87,7 +87,7 @@ public class BookingService {
         this.notifications = notifications;
         this.audit = audit;
         this.viewAssembler = viewAssembler;
-        this.properties = properties;
+        this.settings = settings;
         this.paymentMode = paymentMode;
     }
 
@@ -134,6 +134,7 @@ public class BookingService {
         booking.setGoodsDescription(goodsDescription);
         booking.setStatus(BookingStatus.REQUESTED);
         booking.setPriceTotal(verdict.estimatedPrice());
+        booking.setFreeCancelHours(settings.freeCancelHours());
         if (request.goodsCategoryId() != null) {
             zone.getAllowedGoods().stream()
                     .filter(g -> g.getId().equals(request.goodsCategoryId()))
@@ -186,6 +187,7 @@ public class BookingService {
 
         booking.setOwnerDecisionAt(Instant.now());
         booking.setOwnerDecisionNote(note);
+        booking.setCommissionPercent(settings.commissionPercent());
         booking.setPayBy(paymentMode.isOn() ? deadline(booking) : null);
         Booking saved = transition(booking, BookingStatus.OWNER_APPROVED, ownerId, note);
 
@@ -340,7 +342,8 @@ public class BookingService {
     public boolean isWithinFreeCancellation(Booking booking) {
         long hours = java.time.Duration.between(Instant.now(),
                 booking.getStartDate().atStartOfDay(INDIA).toInstant()).toHours();
-        return hours >= properties.getBooking().getCancellationFreeHours();
+        return hours >= (booking.getFreeCancelHours() == null ? settings.freeCancelHours()
+                : booking.getFreeCancelHours());
     }
 
     /** Marks a stay finished, if it still is by the time the row is locked. */
@@ -398,7 +401,7 @@ public class BookingService {
 
     /** The payment window, but never past the first day of the stay. */
     private Instant deadline(Booking b) {
-        Instant window = Instant.now().plus(properties.getBooking().getPaymentWindowHours(), ChronoUnit.HOURS);
+        Instant window = Instant.now().plus(settings.paymentWindowHours(), ChronoUnit.HOURS);
         Instant dayAfterStart = b.getStartDate().plusDays(1).atStartOfDay(INDIA).toInstant();
         return window.isBefore(dayAfterStart) ? window : dayAfterStart;
     }
@@ -427,14 +430,15 @@ public class BookingService {
     /** Booking, history and cancellation window, read in one transaction. */
     public record BookingDetail(dev.slotspace.dto.response.BookingCardView booking,
                                 List<BookingStatusHistory> timeline,
-                                boolean freeCancellation, Instant payBy) {}
+                                boolean freeCancellation, Instant payBy, BigDecimal commissionPercent) {}
 
     @Transactional(readOnly = true)
     public BookingDetail detailFor(String reference, Long actorId,
                                    dev.slotspace.domain.enums.Role role) {
         Booking b = getByReference(reference, actorId);
         BookingViewAssembler.Detail d = viewAssembler.detail(b, actorId, role);
-        return new BookingDetail(d.booking(), d.timeline(), isWithinFreeCancellation(b), b.getPayBy());
+        return new BookingDetail(d.booking(), d.timeline(), isWithinFreeCancellation(b), b.getPayBy(),
+                b.getStatus() == BookingStatus.REQUESTED ? settings.commissionPercent() : b.getCommissionPercent());
     }
 
     /** The zone and its warehouse, flattened for the request form. */
@@ -578,9 +582,10 @@ public class BookingService {
             throw new ValidationException("The start date cannot be in the past.");
         }
         long days = java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1;
-        if (days > properties.getBooking().getMaxBookingDays()) {
+        int most = settings.maxBookingDays();
+        if (days > most) {
             throw new ValidationException("A booking cannot run longer than %d days."
-                    .formatted(properties.getBooking().getMaxBookingDays()));
+                    .formatted(most));
         }
     }
 

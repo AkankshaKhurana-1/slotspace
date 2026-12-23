@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Review · ' + ${r.name()}, 'Review a listing.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Review · ' + ${r.name()}, 'Review a listing.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/warehouse.css">
   <link rel="stylesheet" href="/css/admin.css">
@@ -25,7 +25,7 @@
       <p class="secondary" style="margin:0"><span th:text="${r.type()}">Type</span> ·
         <span th:text="${r.city()} + ', ' + ${r.state()}">City</span></p>
     </div>
-    <div class="row">
+    <div class="cluster">
       <span class="state" th:classappend="'tone-' + ${r.tone()}" th:text="${r.statusLabel()}">Status</span>
       <a class="btn btn-ghost btn-sm" th:href="@{'/warehouses/' + ${r.slug()}}">Open the listing page</a>
     </div>

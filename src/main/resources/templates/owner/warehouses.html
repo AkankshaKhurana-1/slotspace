@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Owner dashboard', 'Your warehouses, requests and occupancy.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Owner dashboard', 'Your warehouses, requests and occupancy.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
 
   <div class="dash-head">
     <div><p class="eyebrow">Your warehouses</p><h1>Your warehouses</h1></div>
-    <div class="row">
+    <div class="cluster">
       <a class="btn" href="/owner/warehouses/new">Add a warehouse</a>
     </div>
   </div>

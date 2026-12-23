@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Verification queue', 'Listings waiting for review.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Verification queue', 'Listings waiting for review.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
@@ -13,9 +13,12 @@
   <div th:replace="~{fragments/header :: flash}"></div>
   <nav th:replace="~{fragments/admin :: nav('verification')}"></nav>
   <div class="dash-head">
-    <div><p class="eyebrow">Administration</p><h1>Verification queue</h1></div>
+    <div><h1>Listings</h1></div>
   </div>
 
+  <form class="audit-filter" method="get" action="/admin/verification">
+    <div class="field grow"><label for="q">Warehouse, place or owner, in any status</label><input class="input" type="search" id="q" name="q" maxlength="120" th:value="${text}"></div>
+    <button class="btn" type="submit">Search</button><a class="btn btn-ghost" th:if="${!text.isBlank()}" href="/admin/verification">Clear</a></form>
   <nav class="status-tabs" aria-label="Listings by status">
     <a th:each="t : ${q.tabs()}" th:href="${t.href()}"
        th:classappend="${t.active()} ? 'is-on'" th:attr="aria-current=${t.active()} ? 'page' : null">
@@ -25,7 +28,7 @@
 
   <div class="card empty" th:if="${q.rows().isEmpty()}">
     <h3>Nothing here</h3>
-    <p class="secondary" th:text="${newPhotos ? 'No live listing has new photos to look at.' : (status == 'PENDING_VERIFICATION'
+    <p class="secondary" th:text="${!text.isBlank() ? 'No listing matches this.' : newPhotos ? 'No live listing has new photos to look at.' : (status == 'PENDING_VERIFICATION'
         ? 'No listing is waiting for review.' : 'No listing has this status.')}">Nothing.</p>
   </div>
 
@@ -46,9 +49,9 @@
   </div>
 
   <nav class="pager" th:if="${q.pageCount() > 1}" aria-label="Pages">
-    <a class="btn btn-ghost btn-sm" th:if="${q.page() > 0}" th:href="@{/admin/verification(status=${status},newPhotos=${newPhotos},page=${q.page() - 1})}">Previous</a>
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() > 0}" th:href="@{/admin/verification(status=${status},newPhotos=${newPhotos},q=${text},page=${q.page() - 1})}">Previous</a>
     <span class="muted" th:text="'Page ' + ${q.page() + 1} + ' of ' + ${q.pageCount()}">Page 1</span>
-    <a class="btn btn-ghost btn-sm" th:if="${q.page() + 1 < q.pageCount()}" th:href="@{/admin/verification(status=${status},newPhotos=${newPhotos},page=${q.page() + 1})}">Next</a>
+    <a class="btn btn-ghost btn-sm" th:if="${q.page() + 1 < q.pageCount()}" th:href="@{/admin/verification(status=${status},newPhotos=${newPhotos},q=${text},page=${q.page() + 1})}">Next</a>
   </nav>
 </main>
 

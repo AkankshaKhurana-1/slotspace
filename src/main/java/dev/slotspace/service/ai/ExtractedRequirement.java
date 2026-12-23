@@ -76,6 +76,13 @@ public record ExtractedRequirement(
         unknowns = unknowns == null ? List.of() : List.copyOf(unknowns);
     }
 
+    /** The same need with the dates left open. */
+    public ExtractedRequirement withoutDates() {
+        return new ExtractedRequirement(originalText, source, city, areaSqft, null, null, monthlyBudget, goodsCodes,
+                facilityCodes, minHeightFt, palletCount, temperatureControlled, humidityControlled, hazardous,
+                needsForklift, assumptions, unknowns);
+    }
+
     public static final String TEMPERATURE_CONTROL = "TEMPERATURE_CONTROL";
     public static final String HUMIDITY_CONTROL = "HUMIDITY_CONTROL";
     public static final String HAZMAT_CERTIFIED = "HAZMAT_CERTIFIED";

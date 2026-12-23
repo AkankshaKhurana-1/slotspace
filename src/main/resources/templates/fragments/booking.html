@@ -5,7 +5,7 @@
 <!-- one booking, as a row in a list -->
 <article th:fragment="bookingRow(b, asOwner)" class="bk-row">
   <div class="bk-main">
-    <div class="row" style="gap:var(--sp-3)">
+    <div class="cluster" style="gap:var(--sp-3)">
       <a class="bk-ref mono" th:href="@{'/bookings/' + ${b.reference}}" th:text="${b.reference}">SS-0001</a>
       <span class="state" th:classappend="'tone-' + ${b.tone()}" th:text="${b.statusLabel}">Confirmed</span>
     </div>
@@ -30,7 +30,7 @@
 </article>
 
 <!-- the actions a viewer may take, each posted and re-checked server-side -->
-<div th:fragment="bookingActions(b)" class="row" style="gap:var(--sp-3)">
+<div th:fragment="bookingActions(b)" class="cluster" style="gap:var(--sp-3)">
   <form th:if="${b.canApprove}" method="post" th:action="@{'/bookings/' + ${b.id} + '/approve'}" data-guard class="answer">
     <div class="field"><label for="accept-note">Message to the customer <span class="muted">(optional)</span></label>
       <input class="input" type="text" id="accept-note" name="note" maxlength="400"></div>

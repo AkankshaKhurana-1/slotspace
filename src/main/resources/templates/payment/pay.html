@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Pay for ' + ${p.reference()}, 'Pay for your booking.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Pay for ' + ${p.reference()}, 'Pay for your booking.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>

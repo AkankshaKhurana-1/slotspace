@@ -16,7 +16,7 @@ final class HelpFixture {
 
     static HelpLibrary library() {
         SlotSpaceProperties p = new SlotSpaceProperties();
-        return new HelpLibrary(p, new PaymentMode(p));
+        return new HelpLibrary(dev.slotspace.service.PlatformSettings.of(p), new PaymentMode(p));
     }
 
     private HelpFixture() {}

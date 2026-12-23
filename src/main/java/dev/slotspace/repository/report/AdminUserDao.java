@@ -118,7 +118,7 @@ public class AdminUserDao {
     }
 
     /** Matches the text itself: a % or _ in it is not a wildcard. */
-    static String like(String text) {
+    public static String like(String text) {
         return "%" + text.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 

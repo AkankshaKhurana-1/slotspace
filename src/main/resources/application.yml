@@ -60,6 +60,14 @@ spring:
       read-timeout: ${slotspace.ai.request-timeout-seconds}s
 
   ai:
+    # Only the chat model is used.
+    model:
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
     # A person is waiting on the page, so fail over to the local rules quickly
     # rather than using the default of ten attempts with a long backoff.
     retry:
@@ -102,6 +110,7 @@ management:
       enabled: false
 
 springdoc:
+  paths-to-match: /api/public/**
   swagger-ui:
     path: /swagger-ui.html
   api-docs:
@@ -155,5 +164,8 @@ slotspace:
     public-url: ${SLOTSPACE_PUBLIC_URL:http://localhost:${server.port}}
     mail-from: ${SLOTSPACE_MAIL_FROM:no-reply@localhost}
     show-reset-link: ${SLOTSPACE_SHOW_RESET_LINK:false}
+  admin:
+    email: ${SLOTSPACE_ADMIN_EMAIL:}
+    password: ${SLOTSPACE_ADMIN_PASSWORD:}
   seed:
     enabled: ${SLOTSPACE_SEED_ENABLED:true}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Your profile', 'Your SlotSpace account details and password.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Your profile', 'Your SlotSpace account details and password.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/profile.css">
 </head>

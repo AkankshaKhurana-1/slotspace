@@ -10,15 +10,22 @@
       <p class="eyebrow">FAQ</p>
       <h1>Questions people actually ask</h1>
 
-      <th:block th:each="g : ${groups}">
+      <th:block th:each="g, groupIndex : ${groups}">
         <h2 style="margin-top:var(--sp-7)" th:text="${g.key}">Booking</h2>
-        <div class="stack">
-          <details class="card" th:each="a : ${g.value}"><summary><strong th:text="${a.question()}">Question</strong></summary>
-            <p style="margin-top:var(--sp-3)" th:text="${a.answer()}">Answer</p></details>
+        <div class="accordion">
+          <div class="accordion-item" th:each="a, i : ${g.value}" th:with="id=${'faq-' + groupIndex.index + '-' + i.index}">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" aria-expanded="false"
+                      th:attr="data-bs-target=${'#' + id}, aria-controls=${id}" th:text="${a.question()}">Question</button>
+            </h3>
+            <div class="accordion-collapse collapse" th:id="${id}">
+              <div class="accordion-body"><p th:text="${a.answer()}">Answer</p></div>
+            </div>
+          </div>
         </div>
       </th:block>
 
-      <div class="row" style="margin-top:var(--sp-7)">
+      <div class="cluster" style="margin-top:var(--sp-7)">
         <a class="btn" href="/contact">Ask us something else</a>
         <a class="btn btn-ghost" href="/how-it-works">How allocation works</a>
       </div>

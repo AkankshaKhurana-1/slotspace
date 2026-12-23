@@ -5,7 +5,7 @@ import dev.slotspace.domain.Facility;
 import dev.slotspace.domain.GoodsCategory;
 import dev.slotspace.domain.Warehouse;
 import dev.slotspace.domain.WarehouseMedia;
-import dev.slotspace.domain.enums.WarehouseStatus;
+import dev.slotspace.domain.enums.BookingStatus;
 import dev.slotspace.repository.GoodsCategoryRepository;
 import dev.slotspace.repository.WarehouseMediaRepository;
 import dev.slotspace.repository.WarehouseRepository;
@@ -83,7 +83,7 @@ import java.util.stream.Stream;
 public class WarehouseMatcher {
 
     /** Enough to rank well without scanning a catalogue of any size. */
-    private static final int CANDIDATE_LIMIT = 200;
+    private static final int CANDIDATE_LIMIT = 100;
     private static final int RESULT_LIMIT = 12;
 
     /** Below this, a factor is bad enough to lead the card. */
@@ -132,8 +132,8 @@ public class WarehouseMatcher {
         List<AllocationRequest> hardNeeds = buildAllocationRequests(req);
 
         List<Warehouse> candidates = warehouses
-                .findByStatus(WarehouseStatus.VERIFIED, Pageable.ofSize(CANDIDATE_LIMIT))
-                .getContent();
+                .findCandidates(req.areaSqft(), req.startDate(), req.endDate(), req.city() == null ? "" : req.city(),
+                        BookingStatus.HOLDING_STATUSES, Pageable.ofSize(CANDIDATE_LIMIT));
 
         // The customer names a city, not a state. The state is read back from
         // the catalogue, so "same state" means something checkable.

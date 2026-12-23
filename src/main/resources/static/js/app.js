@@ -78,15 +78,6 @@
 
   /* ------------------------------------------------------ navigation */
   function initNav() {
-    const toggle = document.querySelector('[data-nav-toggle]');
-    const nav = document.getElementById('primaryNav');
-    if (toggle && nav) {
-      toggle.addEventListener('click', () => {
-        const open = nav.classList.toggle('open');
-        toggle.setAttribute('aria-expanded', String(open));
-      });
-    }
-
     const header = document.getElementById('siteHeader');
     if (header) {
       const hero = document.querySelector('.hero');
@@ -102,43 +93,39 @@
     }
   }
 
-  /* ----------------------------------------------------------- menus */
-  function initMenus() {
-    document.querySelectorAll('[data-menu]').forEach(menu => {
-      const trigger = menu.querySelector('[data-menu-trigger]');
-      if (!trigger) return;
-      trigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const open = menu.classList.toggle('open');
-        trigger.setAttribute('aria-expanded', String(open));
+  /* ----------------------------------------- "are you sure?" (Bootstrap modal) */
+  function initConfirms() {
+    let modal, asked;
+    function build() {
+      const el = document.createElement('div');
+      el.className = 'modal fade';
+      el.tabIndex = -1;
+      el.setAttribute('aria-labelledby', 'confirm-title');
+      el.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
+        '<div class="modal-header"><h2 class="modal-title" id="confirm-title"></h2></div>' +
+        '<div class="modal-body"><p></p></div><div class="modal-footer">' +
+        '<button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Keep it</button>' +
+        '<button type="button" class="btn" data-yes></button></div></div></div>';
+      document.body.append(el);
+      el.querySelector('[data-yes]').addEventListener('click', () => {
+        asked.dataset.confirmed = 'yes';
+        modal.hide();
+        asked.requestSubmit();
       });
-    });
-    document.addEventListener('click', () => {
-      document.querySelectorAll('[data-menu].open').forEach(m => {
-        m.classList.remove('open');
-        const t = m.querySelector('[data-menu-trigger]');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        document.querySelectorAll('[data-menu].open').forEach(m => m.classList.remove('open'));
-      }
-    });
-  }
-
-  /* ---------------------------------------------------------- dialogs */
-  function initDialogs() {
-    document.querySelectorAll('[data-dialog-open]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const dlg = document.getElementById(btn.dataset.dialogOpen);
-        if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
-      });
-    });
-    document.querySelectorAll('[data-dialog-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const dlg = btn.closest('dialog');
-        if (dlg) dlg.close();
+      el.addEventListener('shown.bs.modal', () => el.querySelector('[data-bs-dismiss]').focus());
+      modal = new window.bootstrap.Modal(el);
+      return el;
+    }
+    document.querySelectorAll('form[data-confirm]').forEach(form => {
+      form.addEventListener('submit', e => {
+        if (form.dataset.confirmed || !window.bootstrap) return;
+        e.preventDefault();
+        asked = form;
+        const el = document.querySelector('#confirm-title') ? document.querySelector('.modal') : build();
+        el.querySelector('.modal-title').textContent = form.dataset.confirm;
+        el.querySelector('.modal-body p').textContent = form.dataset.confirmDetail || 'This cannot be undone.';
+        el.querySelector('[data-yes]').textContent = form.dataset.confirmYes || 'Remove';
+        modal.show();
       });
     });
   }
@@ -188,11 +175,10 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initNav();
-    initMenus();
+    initConfirms();
     initReveals();
     initCounters();
     initMeters();
-    initDialogs();
     initSubmitGuards();
   });
 })();

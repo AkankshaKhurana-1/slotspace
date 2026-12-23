@@ -26,6 +26,7 @@ import dev.slotspace.repository.WarehouseDocumentRepository;
 import dev.slotspace.repository.WarehouseMediaRepository;
 import dev.slotspace.repository.WarehouseRepository;
 import dev.slotspace.repository.WarehouseZoneRepository;
+import dev.slotspace.repository.report.AdminUserDao;
 import dev.slotspace.service.AuditService;
 import dev.slotspace.service.NotificationService;
 import dev.slotspace.service.media.WarehouseFileService;
@@ -114,10 +115,13 @@ public class ListingReviewService {
 
     /** Longest-waiting first, so nobody is overtaken in the queue. */
     @Transactional(readOnly = true)
-    public ListingReview.Queue queue(WarehouseStatus status, boolean newPhotos, int page) {
+    /** @param q looks through every status when it is not blank */
+    public ListingReview.Queue queue(WarehouseStatus status, boolean newPhotos, String q, int page) {
         PageRequest slice = PageRequest.of(Math.max(0, page), PAGE_SIZE, Sort.by("updatedAt", "id"));
-        Page<Warehouse> found = newPhotos
-                ? warehouses.findLiveWithNewPhotos(slice) : warehouses.findByStatus(status, slice);
+        boolean search = q != null && !q.isBlank();
+        Page<Warehouse> found = search
+                ? warehouses.searchAll(AdminUserDao.like(q).toLowerCase(java.util.Locale.ROOT), slice)
+                : newPhotos ? warehouses.findLiveWithNewPhotos(slice) : warehouses.findByStatus(status, slice);
 
         List<ListingReview.Row> rows = found.getContent().stream()
                 .map(w -> new ListingReview.Row(w.getId(), w.getName(), w.shortLocation(),
@@ -127,12 +131,13 @@ public class ListingReviewService {
 
         List<ListingReview.Tab> tabs = new ArrayList<>(Stream.of(WarehouseStatus.PENDING_VERIFICATION,
                         WarehouseStatus.CHANGES_REQUESTED, WarehouseStatus.VERIFIED,
+                        WarehouseStatus.INACTIVE, WarehouseStatus.DRAFT,
                         WarehouseStatus.SUSPENDED, WarehouseStatus.REJECTED)
                 .map(s -> new ListingReview.Tab("/admin/verification?status=" + s.name(), s.label(),
-                        warehouses.countByStatus(s), !newPhotos && s == status))
+                        warehouses.countByStatus(s), !search && !newPhotos && s == status))
                 .toList());
         tabs.add(1, new ListingReview.Tab("/admin/verification?newPhotos=true", "New photos",
-                warehouses.findLiveWithNewPhotos(PageRequest.of(0, 1)).getTotalElements(), newPhotos));
+                warehouses.findLiveWithNewPhotos(PageRequest.of(0, 1)).getTotalElements(), !search && newPhotos));
         return new ListingReview.Queue(rows, found.getNumber(), found.getTotalPages(), tabs);
     }
 

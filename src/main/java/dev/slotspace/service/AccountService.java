@@ -13,13 +13,16 @@ import dev.slotspace.repository.OwnerProfileRepository;
 import dev.slotspace.repository.PasswordResetTokenRepository;
 import dev.slotspace.repository.UserRepository;
 import dev.slotspace.repository.WarehouseRepository;
+import dev.slotspace.security.Attempts;
 import dev.slotspace.security.SignedInSessions;
 import dev.slotspace.support.Hashes;
 import dev.slotspace.support.NotFoundException;
 import dev.slotspace.support.References;
+import dev.slotspace.support.TooManyAttemptsException;
 import dev.slotspace.support.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,11 +55,14 @@ public class AccountService {
     private final WarehouseRepository warehouses;
     private final SignedInSessions sessions;
     private final AccountMailer mailer;
+    private final Attempts attempts;
 
     public AccountService(UserRepository users, OwnerProfileRepository ownerProfiles,
                           PasswordResetTokenRepository resetTokens, PasswordEncoder encoder,
                           NotificationService notifications, AuditService audit,
-                          WarehouseRepository warehouses, SignedInSessions sessions, AccountMailer mailer) {
+                          WarehouseRepository warehouses, SignedInSessions sessions, AccountMailer mailer,
+                          Attempts attempts) {
+        this.attempts = attempts;
         this.users = users;
         this.ownerProfiles = ownerProfiles;
         this.resetTokens = resetTokens;
@@ -93,7 +99,12 @@ public class AccountService {
         user.setRole(form.getRole());
         user.setPasswordHash(encoder.encode(form.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
-        User saved = users.save(user);
+        User saved;
+        try {
+            saved = users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new ValidationException("An account already uses that email address. Sign in, or reset the password.");
+        }
 
         if (form.isOwner()) {
             OwnerProfile profile = new OwnerProfile();
@@ -194,9 +205,15 @@ public class AccountService {
     @Transactional
     public int changePassword(Long userId, String current, String replacement, String thisSession) {
         User user = find(userId);
+        String key = "user " + userId;
+        Attempts.Answer answer = attempts.take(Attempts.Rule.PASSWORD, key);
+        if (!answer.allowed()) {
+            throw new TooManyAttemptsException("Too many wrong passwords.", answer.minutes());
+        }
         if (!encoder.matches(current, user.getPasswordHash())) {
             throw new ValidationException("That is not your current password.");
         }
+        attempts.clear(Attempts.Rule.PASSWORD, key);
         if (current.equals(replacement)) {
             throw new ValidationException("Choose a password that is different from your current one.");
         }

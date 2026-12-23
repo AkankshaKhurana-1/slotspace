@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: inside('Activity to check', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('activity')}"></nav>
+  <div class="dash-head"><h1>Activity to check</h1></div>
+  <p class="secondary">Patterns in the records that may deserve a look. None of them proves anything, and nothing here acts on an account by itself.</p>
+  <section class="card watch" th:each="w : ${watch}"><h2 class="panel-h" th:text="${w.title()}">Rule</h2><p class="secondary" th:text="${w.why()}">Why</p>
+    <p class="muted" style="margin:0" th:if="${w.found().isEmpty()}">Nothing found.</p>
+    <div class="table-wrap" th:unless="${w.found().isEmpty()}"><table class="data"><tbody><tr th:each="s : ${w.found()}">
+      <td class="who"><a th:if="${s.link() != null}" th:href="${s.link()}"><strong th:text="${s.who()}">Name</strong></a><strong th:if="${s.link() == null}" th:text="${s.who()}">Name</strong></td>
+      <td th:text="${s.what()}">What</td><td class="when num" th:text="${#temporals.format(s.last(),'d MMM yyyy')}">date</td></tr></tbody></table></div></section>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

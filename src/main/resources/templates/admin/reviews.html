@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Reviews', 'SlotSpace')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Reviews', 'SlotSpace')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/feedback.css">
@@ -27,7 +27,7 @@
       <div class="field"><label th:for="'note' + ${r.id()}" th:text="${hidden} ? 'Why it can go back up' : 'Reason'">Reason</label>
         <input class="input" type="text" th:id="'note' + ${r.id()}" name="note" required minlength="10" maxlength="500">
         <span class="hint" th:unless="${hidden}">Sent to the owner if you keep it, or to the customer if you take it down.</span></div>
-      <div class="row"><button class="btn btn-ghost" type="submit" name="keep" value="true" th:text="${hidden} ? 'Put it back' : 'Keep it up'">Keep</button>
+      <div class="cluster"><button class="btn btn-ghost" type="submit" name="keep" value="true" th:text="${hidden} ? 'Put it back' : 'Keep it up'">Keep</button>
         <button class="btn btn-ghost btn-danger" type="submit" name="keep" value="false" th:unless="${hidden}">Take it down</button></div>
     </form></article></div>
 </main>

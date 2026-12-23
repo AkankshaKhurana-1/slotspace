@@ -46,17 +46,18 @@
 
   --text:          #0B1424;
   --text-secondary:#46556E;
-  --text-muted:    #6B7A94;
+  --text-muted:    #586780;
   --text-inverse:  #EEF3FB;
 
-  --accent:        var(--blue-500);
-  --accent-hover:  var(--blue-600);
+  --accent:        var(--blue-600);   /* 4.5:1 or better on every light surface */
+  --accent-hover:  var(--blue-700);
   --accent-soft:   var(--blue-100);
   --live:          var(--cyan-500);
 
   --ok:    var(--mint-500);
   --warn:  var(--amber-500);
   --danger:var(--rose-500);
+  --danger-text:#BE1D3D;   /* rose is too pale to read as words */
 
   /* ---- type ------------------------------------------------------ */
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
@@ -109,6 +110,7 @@
   --accent:        var(--blue-400);
   --accent-hover:  #7BA3FF;
   --accent-soft:   rgba(43,107,255,.18);
+  --danger-text:   #FF8DA1;
   color-scheme: dark;
   /* The section re-applies the colour itself: redefining the custom property
      alone would leave children inheriting the light theme's computed colour. */
@@ -158,6 +160,8 @@ h4 { font-size: var(--step-1); }
 p  { margin: 0 0 var(--sp-4); max-width: 68ch; }
 a  { color: var(--accent); text-decoration: none; transition: color var(--speed) var(--ease); }
 a:hover { color: var(--accent-hover); }
+/* Inside a sentence a link needs more than its colour. */
+:is(p, label, dd, .hint, .prose li, .alert) a:not([class]) { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 img, svg, canvas { max-width: 100%; display: block; }
 small { font-size: var(--step--1); }
 code, kbd, .mono { font-family: var(--font-mono); font-size: .92em; }
@@ -181,7 +185,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: .92em; }
 .section { padding-block: var(--sp-9); }
 .section-sm { padding-block: var(--sp-7); }
 .stack > * + * { margin-top: var(--sp-4); }
-.row { display: flex; gap: var(--sp-4); flex-wrap: wrap; align-items: center; }
+.cluster { display: flex; gap: var(--sp-4); flex-wrap: wrap; align-items: center; }
 .row-between { display: flex; gap: var(--sp-4); flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .grid { display: grid; gap: var(--sp-5); }
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -209,7 +213,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: .92em; }
 
 /* ------------------------------------------------------------ buttons */
 .btn {
-  --btn-bg: var(--accent);
+  --btn-bg: var(--blue-600);   /* a fill under white text, so the same on light and dark */
   --btn-fg: #fff;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
   font-family: var(--font-body); font-weight: 600; font-size: var(--step-0);
@@ -221,7 +225,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: .92em; }
   transition: transform var(--speed) var(--ease), box-shadow var(--speed) var(--ease),
               background var(--speed) var(--ease), border-color var(--speed) var(--ease);
 }
-.btn:hover { background: var(--accent-hover); color: #fff; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn:hover { background: var(--blue-700); color: #fff; transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .btn:active { transform: translateY(0); box-shadow: var(--shadow-xs); }
 .btn[disabled], .btn.is-disabled { opacity: .5; pointer-events: none; }
 
@@ -290,7 +294,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: .92em; }
 .field { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .field > label { font-size: var(--step--1); font-weight: 600; color: var(--text-secondary); }
 .field .hint { font-size: var(--step--2); color: var(--text-muted); }
-.field .err { font-size: var(--step--2); color: var(--danger); font-weight: 600; }
+.field .err { font-size: var(--step--2); color: var(--danger-text); font-weight: 600; }
 
 .input, .select, .textarea {
   width: 100%;
@@ -435,3 +439,6 @@ details.card > :not(summary) {
 
 /* A note that stands outside a form field. */
 p.hint { font-size: var(--step--1); color: var(--text-muted); }
+
+/* A short cross-fade between pages, in browsers that have it. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-group(root) { animation-duration: 160ms; } }

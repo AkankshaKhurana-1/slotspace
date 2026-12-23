@@ -170,7 +170,7 @@
               <h4 style="margin:0 0 .25rem" th:text="${w.name}">Name</h4>
               <p class="muted" style="margin:0 0 .75rem;font-size:var(--step--1)"
                  th:text="${w.shortLocation()}">City</p>
-              <div class="row" style="gap:var(--sp-3);font-size:var(--step--1)">
+              <div class="cluster" style="gap:var(--sp-3);font-size:var(--step--1)">
                 <span class="nums" th:text="${#numbers.formatInteger(w.usableAreaSqft,0,'COMMA')} + ' sq ft'">0</span>
                 <span class="muted">&middot;</span>
                 <span class="nums" th:text="${w.zoneCount} + ' zones'">0</span>
@@ -199,7 +199,7 @@
           List it as zones, set what each one takes, and keep control of every request.
           Verification is handled by a person, not an algorithm.
         </p>
-        <div class="row" style="justify-content:center;margin-top:var(--sp-5)">
+        <div class="cluster" style="justify-content:center;margin-top:var(--sp-5)">
           <a class="btn btn-lg" href="/register?role=OWNER">List your warehouse</a>
           <a class="btn btn-lg btn-ghost" style="color:#EDF2FB;border-color:rgba(255,255,255,.28)"
              href="/how-it-works">What owners get</a>

@@ -9,14 +9,15 @@ consignment. Every booking is matched to a zone that passes dimension, height,
 capacity, goods, access, facility and date checks — and PostgreSQL itself
 refuses to let two bookings hold one zone on overlapping dates.
 
-> **Current state:** foundations, the public landing page, the allocation engine
-> and the booking lifecycle are built and verified. Many pages are not written
-> yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for an honest, per-phase list.
+> **Current state:** every feature in the plan is built and tested. The language
+> model, Razorpay, Amazon S3 and email have been tried against local stand-ins
+> only, because no keys were available. [PROJECT_STATUS.md](PROJECT_STATUS.md)
+> says what was checked and how.
 
 ## Stack
 
 Java 21 · Spring Boot 3.5 (MVC, Security, Data JPA, Validation) · Thymeleaf ·
-HTML/CSS/vanilla JS · Three.js · Leaflet · Chart.js · PostgreSQL 16 · Flyway ·
+HTML/CSS/vanilla JS · Bootstrap 5 · Three.js · Leaflet · Chart.js · PostgreSQL 16 · Flyway ·
 Spring AI · Razorpay (test mode) · springdoc-openapi · JUnit 5 + Mockito.
 
 No React, Vue, Angular or Node backend, and no JavaScript build step.
@@ -43,8 +44,10 @@ sudo -u postgres psql -c "CREATE DATABASE slotspace_test OWNER slotspace;"
 cp .env.example .env
 ```
 
-Fill in `SLOTSPACE_DB_*`. Everything else is optional — the application starts
-without an AI key, payment keys or SMTP, and says so in the log.
+Set `SLOTSPACE_DB_PASSWORD` to the one you chose above. The development profile
+reads `.env` from the folder you start in. Everything else is optional: the
+application starts without an AI key, payment keys or a mail server, and says so
+in the log. A line left empty counts as not set.
 
 ### 4. Run
 
@@ -66,7 +69,8 @@ All seeded accounts use the password `SlotSpace#2026`.
 | Warehouse owner | `owner.pune@slotspace.dev` |
 | Customer | `customer@slotspace.dev` |
 
-Set `SLOTSPACE_SEED_ENABLED=false` for a production database.
+`owner.chennai@slotspace.dev` and `buyer@slotspace.dev` exist too. The production
+profile refuses to start with this data in the database.
 
 ## Tests
 
@@ -74,18 +78,37 @@ Set `SLOTSPACE_SEED_ENABLED=false` for a production database.
 mvn test
 ```
 
-Unit tests need no database. Integration tests use `slotspace_test` with the
-`test` profile:
+runs the unit tests and needs no database.
 
 ```bash
-mvn test -Dspring.profiles.active=test
+mvn verify
 ```
 
-## API documentation
+also starts the whole application against PostgreSQL and drives it over HTTP:
+registering, listing, booking, paying and reviewing, who may open what, and
+simultaneous attempts on one zone. **It empties the database it uses**, so it
+refuses any whose name does not end in `_test`. The default is `slotspace_test`
+on this machine with the password `slotspace_dev`; `SLOTSPACE_TEST_DB_URL`,
+`SLOTSPACE_DB_USERNAME` and `SLOTSPACE_DB_PASSWORD` change that. No test calls an
+outside service. GitHub runs the same command on every push
+(`.github/workflows/ci.yml`).
 
-With the application running: http://localhost:8080/swagger-ui.html
-(OpenAPI JSON at `/v3/api-docs`). Disable both in production with
-`springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`.
+## API
+
+With the application running, http://localhost:8080/swagger-ui.html describes the
+public API and lets you try it. The OpenAPI document is at `/v3/api-docs`.
+
+| Address | What it gives |
+|---|---|
+| `GET /api/public/warehouses` | Listings, with the Explore page's filters, sorting and pages |
+| `GET /api/public/warehouses/{slug}` | One listing, its zones and what can be stored in each |
+| `GET /api/public/cities` | Cities with something listed |
+| `GET /api/public/catalogue` | Goods categories and facilities, with the ids the filters take |
+
+It is read-only, needs no key, shows what a visitor could see and allows 120
+requests a minute from one address. The addresses the site's own pages call are
+not part of it and may change. To switch the documentation off, set
+`SPRINGDOC_API_DOCS_ENABLED=false` and `SPRINGDOC_SWAGGER_UI_ENABLED=false`.
 
 ## Configuring the optional integrations
 
@@ -163,32 +186,103 @@ link on the page. Never do that where others can reach the site.
 
 ## Deployment
 
-Build a jar and run it with the environment variables set:
+### On one server, with Docker
+
+You need a server with Docker, ports 80 and 443 open, and a domain name that
+already points at it.
+
+```bash
+cp deploy/production.env.example .env
+```
+
+Fill in the domain, a database password and the first administrator, then:
+
+```bash
+docker compose up -d --build
+```
+
+This starts PostgreSQL, the application and Caddy, which gets an HTTPS
+certificate and renews it. Only ports 80 and 443 are reachable from outside.
+Sign in as the administrator, change the password under Profile, and remove
+`SLOTSPACE_ADMIN_PASSWORD` from `.env`.
+
+To see how it is doing, or why it did not start:
+
+```bash
+docker compose logs -f app
+```
+
+To update, fetch the new code, take a backup, and run the `up` command again.
+The database is migrated as the application starts. Expect about half a minute
+of downtime.
+
+### Backups
+
+```bash
+deploy/backup.sh /var/backups/slotspace
+```
+
+saves the database and the uploaded files together and keeps the last 14. Run it
+daily from cron, and copy that folder to another machine. To put one back, which
+**replaces everything on the site**:
+
+```bash
+deploy/restore.sh /var/backups/slotspace/slotspace-2026-12-24T030000
+```
+
+With `s3` storage the files live in your bucket, not in these backups. Turn on
+versioning there.
+
+### On a hosting platform, or without Docker
 
 ```bash
 mvn -DskipTests package
-java -jar target/slotspace-0.1.0-SNAPSHOT.jar
 ```
 
-For production set at least:
+Run `java -jar target/slotspace-0.1.0-SNAPSHOT.jar` (Java 21), or give the
+platform the `Dockerfile`. Set at least:
 
-```
-SPRING_PROFILES_ACTIVE=prod
-SLOTSPACE_SEED_ENABLED=false
-SLOTSPACE_TEMPLATE_CACHE=true
-SLOTSPACE_COOKIE_SECURE=true
-```
+| Variable | Value |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `SLOTSPACE_DB_URL`, `_USERNAME`, `_PASSWORD` | Your managed PostgreSQL. It must allow the `btree_gist` extension. Add `?sslmode=require` if it is reached over a network |
+| `SLOTSPACE_PUBLIC_URL` | `https://` and your address |
+| `SLOTSPACE_ADMIN_EMAIL`, `SLOTSPACE_ADMIN_PASSWORD` | The first administrator, 12 characters or more |
+| `SLOTSPACE_STORAGE_PROVIDER` | `s3`, unless the disk survives a redeploy |
+| `PORT` | If the platform does not set it |
 
-Flyway migrates on start, so deploy the jar against the managed PostgreSQL
-instance and let it run. Never point two instances at one database during a
-migration.
+The site must sit behind something that provides HTTPS and sets
+`X-Forwarded-For` and `X-Forwarded-Proto` itself. Do not leave the application's
+own port reachable as well: a visitor could then claim any address and avoid the
+limits on wrong passwords. `/actuator/health` answers health checks.
+
+The production profile refuses to start, and lists every reason at once, with a
+guessable database password, demonstration data, reset links shown on screen,
+cookies allowed over plain HTTP or an address that is not HTTPS.
+
+### Run one copy
+
+Sign-in sessions and the counts of failed attempts are kept in memory. A restart
+signs everyone out, and a second copy would not share them. Running several
+needs a shared session store first.
+
+### Before real customers
+
+- Set up email. Without it nobody can reset their own password.
+- Have the terms and privacy pages reviewed by a lawyer. They describe the
+  software. They are not legal advice.
+- Try a full booking with Razorpay test keys, including a refund.
+- Decide with an accountant how GST and tax deducted at source are handled. The
+  application calculates neither.
+- If the map gets busy, use a paid tile provider. OpenStreetMap's own servers are
+  for light use.
 
 ## Documentation
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — what is built, what is not
 - [ARCHITECTURE.md](ARCHITECTURE.md) — design decisions and boundaries
 - [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — schema and integrity rules
-- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — phase order and sequencing
+- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — the phases, and what could come next
 
 ## Licence
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Dispute · ' + ${d.reference()}, 'SlotSpace')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Dispute · ' + ${d.reference()}, 'SlotSpace')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/feedback.css">

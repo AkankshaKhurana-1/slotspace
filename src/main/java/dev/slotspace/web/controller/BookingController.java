@@ -142,6 +142,7 @@ public class BookingController {
         model.addAttribute("timeline", detail.timeline());
         model.addAttribute("freeCancellation", detail.freeCancellation());
         model.addAttribute("payBy", detail.payBy());
+        model.addAttribute("commission", me.getRole() == Role.OWNER ? detail.commissionPercent() : null);
         // What was paid is between the customer and the platform.
         model.addAttribute("payments", me.getRole() == Role.OWNER
                 ? java.util.List.of() : payments.linesFor(detail.booking().id()));

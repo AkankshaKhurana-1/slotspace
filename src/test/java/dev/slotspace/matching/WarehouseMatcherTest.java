@@ -30,9 +30,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -329,9 +326,7 @@ class WarehouseMatcherTest {
     }
 
     private void listed(Warehouse... all) {
-        Page<Warehouse> page = new PageImpl<>(List.of(all));
-        when(warehouses.findByStatus(org.mockito.ArgumentMatchers.eq(WarehouseStatus.VERIFIED),
-                any(Pageable.class))).thenReturn(page);
+        when(warehouses.findCandidates(any(), any(), any(), any(), any(), any())).thenReturn(List.of(all));
     }
 
     private void stub(Warehouse w, ZoneAllocation verdict) {

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('AI Matchmaker', 'Describe what you need to store and get ranked, explainable matches from real listings.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('AI Matchmaker', 'Describe what you need to store and get ranked, explainable matches from real listings.')}"></th:block>
   <link rel="stylesheet" href="/css/matchmaker.css">
 </head>
 <body>
@@ -231,7 +231,7 @@
             </p>
           </details>
 
-          <div class="row match-actions">
+          <div class="cluster match-actions">
             <a class="btn" th:href="@{'/bookings/new'(zoneId=${m.zoneId()}, area=${result.requirement.areaSqft()},
                                        from=${result.requirement.startDate()}, to=${result.requirement.endDate()})}">Request this zone</a>
             <a class="btn btn-ghost" th:href="@{'/warehouses/' + ${m.slug()}}">See the warehouse</a>

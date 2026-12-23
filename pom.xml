@@ -198,6 +198,22 @@
           <argLine>-Xshare:off</argLine>
         </configuration>
       </plugin>
+      <!-- Classes named *IT need PostgreSQL and run with "mvn verify". -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <argLine>-Xshare:off -Duser.timezone=Asia/Kolkata</argLine>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

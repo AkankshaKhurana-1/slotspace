@@ -20,6 +20,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmailIgnoreCase(String email);
 
+    boolean existsByRole(Role role);
+
+    @Query(value = """
+           SELECT EXISTS (SELECT 1 FROM audit_logs a JOIN users u ON u.id = a.actor_id
+                           WHERE u.email = :email AND a.action = 'LOGIN' AND a.ip_address = :address)
+           """, nativeQuery = true)
+    boolean hasSignedInFrom(@Param("email") String email, @Param("address") String address);
+
     long countByRole(Role role);
 
     long countByCreatedAtAfter(Instant since);

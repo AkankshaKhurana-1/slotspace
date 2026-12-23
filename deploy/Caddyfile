@@ -1,0 +1,8 @@
+{$SLOTSPACE_DOMAIN} {
+	# Photos and documents go up to 60 MB a request, as the application allows.
+	request_body {
+		max_size 60MB
+	}
+	# Caddy says who is really asking and drops any claim a visitor makes about it.
+	reverse_proxy app:8080
+}

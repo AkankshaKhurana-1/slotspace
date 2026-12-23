@@ -1,0 +1,57 @@
+# One server: the site behind HTTPS, its database, and nothing else reachable.
+#   cp deploy/production.env.example .env    then fill it in
+#   docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: slotspace
+      POSTGRES_USER: slotspace
+      POSTGRES_PASSWORD: ${SLOTSPACE_DB_PASSWORD:?set it in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slotspace -d slotspace"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SLOTSPACE_DB_URL: jdbc:postgresql://db:5432/slotspace
+      SLOTSPACE_DB_USERNAME: slotspace
+      SLOTSPACE_PUBLIC_URL: https://${SLOTSPACE_DOMAIN:?set it in .env}
+      SLOTSPACE_STORAGE_PATH: /data/files
+      PORT: "8080"
+    volumes:
+      - files:/data/files
+    stop_grace_period: 40s
+
+  # Gets and renews the HTTPS certificate by itself. The domain must already point here.
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SLOTSPACE_DOMAIN: ${SLOTSPACE_DOMAIN:?set it in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+volumes:
+  database:
+  files:
+  certificates:

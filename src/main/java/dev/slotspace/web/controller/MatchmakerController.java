@@ -1,10 +1,13 @@
 package dev.slotspace.web.controller;
 
+import dev.slotspace.domain.enums.Role;
 import dev.slotspace.dto.request.MatchmakerForm;
+import dev.slotspace.security.CurrentUser;
 import dev.slotspace.service.ai.ExtractedRequirement;
 import dev.slotspace.service.ai.ExtractionSource;
 import dev.slotspace.service.ai.RequirementExtractionService;
 import dev.slotspace.service.ai.Vocabulary;
+import dev.slotspace.service.matching.MatchHistoryService;
 import dev.slotspace.service.matching.MatchResult;
 import dev.slotspace.service.matching.WarehouseMatcher;
 import jakarta.validation.Valid;
@@ -33,9 +36,11 @@ public class MatchmakerController {
 
     private final RequirementExtractionService extraction;
     private final WarehouseMatcher matcher;
+    private final MatchHistoryService history;
 
     public MatchmakerController(RequirementExtractionService extraction,
-                                WarehouseMatcher matcher) {
+                                WarehouseMatcher matcher, MatchHistoryService history) {
+        this.history = history;
         this.extraction = extraction;
         this.matcher = matcher;
     }
@@ -62,6 +67,7 @@ public class MatchmakerController {
 
         ExtractedRequirement requirement = extraction.extract(form.getQ());
         MatchResult result = matcher.match(requirement);
+        keep(result);
         fillPanel(form, result.requirement());
         model.addAttribute("result", result);
         return "public/matchmaker";
@@ -109,9 +115,15 @@ public class MatchmakerController {
         }
 
         MatchResult result = matcher.match(b.build());
+        keep(result);
         fillPanel(form, result.requirement());
         model.addAttribute("result", result);
         return "public/matchmaker";
+    }
+
+    /** Only a customer's own requests are kept: they are what the dashboard recommends from. */
+    private void keep(MatchResult result) {
+        CurrentUser.get().filter(u -> u.getRole() == Role.CUSTOMER).ifPresent(u -> history.record(u.getId(), result));
     }
 
     /** Copies what was read into the panel, so the customer can correct it. */

@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ModelPlannerTest {
 
     private final SlotSpaceProperties properties = new SlotSpaceProperties();
-    private final HelpLibrary help = new HelpLibrary(properties, new PaymentMode(properties));
+    private final HelpLibrary help = new HelpLibrary(dev.slotspace.service.PlatformSettings.of(properties), new PaymentMode(properties));
     private final Listed real = new Listed(1L, "real", "Real Store", "Pune", null);
 
     private Plan check(StepReply... steps) {

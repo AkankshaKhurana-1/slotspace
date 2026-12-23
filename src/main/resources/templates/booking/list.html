@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Bookings', 'Your SlotSpace bookings.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Bookings', 'Your SlotSpace bookings.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
 </head>
 <body>

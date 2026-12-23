@@ -10,6 +10,15 @@ and the schema disagree.
 |---|---|---|
 | V1 | `V1__baseline_schema.sql` | All tables, constraints and indexes |
 | V2 | `V2__reference_data.sql` | 18 goods categories, 20 facilities |
+| V3 | `V3__zone_climate_control.sql` | Climate control belongs to the zone |
+| V4 | `V4__uploads.sql` | Photos and documents |
+| V5 | `V5__payments.sql` | One open order per booking, refunds, payment deadline |
+| V6 | `V6__reviews_and_disputes.sql` | Answers, reports, dispute messages and files |
+| V7 | `V7__admin_reporting.sql` | Indexes for reports and the audit log |
+| V8 | `V8__user_management.sql` | Suspension reasons and what was hidden with an account |
+| V9 | `V9__owner_controls.sql` | Pausing a listing |
+| V10 | `V10__settings_and_payouts.sql` | Settings, commission, payouts |
+| V11 | `V11__matchmaker_history.sql` | Who read a matchmaker request |
 
 ## Tables
 
@@ -55,8 +64,9 @@ and the schema disagree.
   **saved_warehouses**, **search_history**.
 
 ### AI
-- **recommendation_requests** — raw text, extracted criteria (JSONB),
-  `extraction_source` (`LLM` | `RULE_BASED_FALLBACK`), clarifications.
+- **recommendation_requests** — the last 20 of each signed-in customer: raw text, extracted criteria (JSONB),
+  `extraction_source` (`LANGUAGE_MODEL` | `RULE_BASED` |
+  `RULE_BASED_AFTER_FAILURE` | `CUSTOMER_EDITED`), clarifications.
 - **recommendation_results** — rank, score, score breakdown (JSONB),
   explanation and limitations.
 
@@ -97,3 +107,14 @@ to a user.
 - **disputes** — at most one open per booking (`uk_dispute_open`).
 - **dispute_messages** — never edited or deleted. `internal` marks administrators'
   notes, which are filtered out in the service, files included.
+
+## Settings and payouts
+
+- **platform_settings** — one row per setting an administrator has changed.
+  Without a row the value from the configuration applies.
+- **bookings.free_cancel_hours**, **commission_percent** — copied onto a booking
+  when it is requested and when it is accepted, so a later change never reaches it.
+- **owner_payouts** — bank transfers an administrator has made and recorded. What
+  is due is never stored; it is worked out from payments, refunds and these rows.
+  Entries are cancelled (`voided_at`), not deleted, and one bank reference can be
+  recorded once.

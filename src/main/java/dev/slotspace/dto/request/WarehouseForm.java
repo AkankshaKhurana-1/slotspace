@@ -40,10 +40,12 @@ public class WarehouseForm {
     @Size(max = 120)
     private String city;
 
+    @NotBlank(message = "Which state?")
     @Size(max = 120)
     private String state;
 
-    @Pattern(regexp = "^$|^[1-9][0-9]{5}$", message = "A PIN code is six digits")
+    @NotNull(message = "A PIN code is six digits")
+    @Pattern(regexp = "^\\s*[1-9][0-9]{5}\\s*$", message = "A PIN code is six digits")
     private String pincode;
 
     @DecimalMin(value = "-90.0") @DecimalMax(value = "90.0")
@@ -54,10 +56,12 @@ public class WarehouseForm {
 
     @NotNull(message = "Total floor area is needed")
     @DecimalMin(value = "1.0", message = "Total area must be above zero")
+    @DecimalMax(value = "99999999", message = "That area is too large")
     private BigDecimal totalAreaSqft;
 
     @NotNull(message = "Usable area is needed")
     @DecimalMin(value = "1.0", message = "Usable area must be above zero")
+    @DecimalMax(value = "99999999", message = "That area is too large")
     private BigDecimal usableAreaSqft;
 
     private List<Long> facilityIds = new ArrayList<>();

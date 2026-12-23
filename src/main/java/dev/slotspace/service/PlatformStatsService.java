@@ -1,54 +1,37 @@
 package dev.slotspace.service;
 
-import dev.slotspace.domain.Warehouse;
 import dev.slotspace.domain.enums.BookingStatus;
-import dev.slotspace.domain.enums.WarehouseStatus;
-import dev.slotspace.domain.enums.ZoneStatus;
 import dev.slotspace.dto.response.PlatformStats;
 import dev.slotspace.repository.BookingRepository;
 import dev.slotspace.repository.WarehouseRepository;
-import dev.slotspace.repository.WarehouseZoneRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.List;
 
 @Service
 public class PlatformStatsService {
 
     private final WarehouseRepository warehouses;
-    private final WarehouseZoneRepository zones;
+    private final JdbcTemplate jdbc;
     private final BookingRepository bookings;
 
     public PlatformStatsService(WarehouseRepository warehouses,
-                                WarehouseZoneRepository zones,
+                                JdbcTemplate jdbc,
                                 BookingRepository bookings) {
         this.warehouses = warehouses;
-        this.zones = zones;
+        this.jdbc = jdbc;
         this.bookings = bookings;
     }
 
     @Transactional(readOnly = true)
     public PlatformStats snapshot() {
-        List<Warehouse> verified = warehouses.findByStatus(
-                WarehouseStatus.VERIFIED,
-                org.springframework.data.domain.Pageable.unpaged()).getContent();
-
-        long zoneCount = 0;
-        BigDecimal area = BigDecimal.ZERO;
-        for (Warehouse w : verified) {
-            List<dev.slotspace.domain.WarehouseZone> ws =
-                    zones.findByWarehouseIdAndStatus(w.getId(), ZoneStatus.ACTIVE);
-            zoneCount += ws.size();
-            area = area.add(w.getUsableAreaSqft());
-        }
-
-        return new PlatformStats(
-                verified.size(),
-                zoneCount,
-                area,
+        return jdbc.queryForObject("""
+                SELECT count(*) AS listed, coalesce(sum(usable_area_sqft), 0) AS area,
+                       (SELECT count(*) FROM warehouse_zones z JOIN warehouses w ON w.id = z.warehouse_id
+                         WHERE w.status = 'VERIFIED' AND z.status = 'ACTIVE') AS zones
+                  FROM warehouses WHERE status = 'VERIFIED'""", (rs, i) -> new PlatformStats(
+                rs.getInt("listed"), rs.getLong("zones"), rs.getBigDecimal("area"),
                 warehouses.findListedCities().size(),
-                bookings.countByStatus(BookingStatus.COMPLETED));
+                bookings.countByStatus(BookingStatus.COMPLETED)));
     }
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Availability', 'Which days your zones are free.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Availability', 'Which days your zones are free.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/calendar.css">
 </head>

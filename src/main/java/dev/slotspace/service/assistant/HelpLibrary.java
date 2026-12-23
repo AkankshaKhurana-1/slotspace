@@ -2,7 +2,7 @@ package dev.slotspace.service.assistant;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.slotspace.config.SlotSpaceProperties;
+import dev.slotspace.service.PlatformSettings;
 import dev.slotspace.service.feedback.DisputeService;
 import dev.slotspace.service.payment.PaymentMode;
 import org.springframework.core.io.ClassPathResource;
@@ -29,21 +29,30 @@ public class HelpLibrary {
                           String link, String linkLabel, List<String> ask) {}
 
     private final List<Article> articles;
+    private final PlatformSettings settings;
+    private final PaymentMode payments;
 
-    public HelpLibrary(SlotSpaceProperties properties, PaymentMode payments) {
-        Map<String, String> values = Map.of(
-                "{freeHours}", String.valueOf(properties.getBooking().getCancellationFreeHours()),
-                "{payHours}", String.valueOf(properties.getBooking().getPaymentWindowHours()),
-                "{maxDays}", String.valueOf(properties.getBooking().getMaxBookingDays()),
-                "{disputeDays}", String.valueOf(DisputeService.DAYS_AFTER_STAY),
-                "{paymentNotice}", payments.notice());
+    public HelpLibrary(PlatformSettings settings, PaymentMode payments) {
+        this.settings = settings;
+        this.payments = payments;
         try (InputStream in = new ClassPathResource("help/articles.yml").getInputStream()) {
             Object raw = new Yaml(new SafeConstructor(new LoaderOptions())).load(in);
-            List<Article> read = new ObjectMapper().convertValue(raw, new TypeReference<>() {});
-            articles = read.stream().map(a -> filled(a, values)).toList();
+            articles = new ObjectMapper().convertValue(raw, new TypeReference<>() {});
         } catch (IOException e) {
             throw new IllegalStateException("help/articles.yml could not be read", e);
         }
+    }
+
+    private Map<String, String> values() {
+        return Map.of(
+                "{freeHours}", String.valueOf(settings.freeCancelHours()),
+                "{payHours}", String.valueOf(settings.paymentWindowHours()),
+                "{maxDays}", String.valueOf(settings.maxBookingDays()),
+                "{commission}", settings.commissionPercent().signum() == 0
+                        ? "SlotSpace takes no commission at the moment."
+                        : "SlotSpace keeps " + settings.commissionText() + " of what the customer pays as commission.",
+                "{disputeDays}", String.valueOf(DisputeService.DAYS_AFTER_STAY),
+                "{paymentNotice}", payments.notice());
     }
 
     private static Article filled(Article a, Map<String, String> values) {
@@ -56,17 +65,18 @@ public class HelpLibrary {
     }
 
     public List<Article> all() {
-        return articles;
+        Map<String, String> values = values();
+        return articles.stream().map(a -> filled(a, values)).toList();
     }
 
     public Optional<Article> find(String id) {
-        return articles.stream().filter(a -> a.id().equals(id)).findFirst();
+        return articles.stream().filter(a -> a.id().equals(id)).findFirst().map(a -> filled(a, values()));
     }
 
     /** For the FAQ page: only the articles meant for it, under their headings. */
     public Map<String, List<Article>> byGroup() {
         Map<String, List<Article>> out = new LinkedHashMap<>();
-        articles.stream().filter(a -> a.group() != null)
+        all().stream().filter(a -> a.group() != null)
                 .forEach(a -> out.computeIfAbsent(a.group(), g -> new java.util.ArrayList<>()).add(a));
         return out;
     }

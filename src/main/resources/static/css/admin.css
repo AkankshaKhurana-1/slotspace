@@ -9,7 +9,7 @@
 .decide-actions { display: grid; gap: var(--sp-2); margin: var(--sp-4) 0; }
 .decide-actions .btn { width: 100%; justify-content: center; }
 .decide-actions .btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn-danger { color: var(--danger); }
+.btn-danger { color: var(--danger-text); }
 .btn-danger:hover { border-color: var(--danger); }
 
 .checks { list-style: none; margin: var(--sp-4) 0 0; padding: 0; }
@@ -17,7 +17,7 @@
   padding: var(--sp-2) 0; border-top: 1px solid var(--border); font-size: var(--step--1); }
 .checks .is-ok b { color: #0E7A55; }
 .checks .is-look b { color: #8A5B06; }
-.checks .is-stop b { color: var(--danger); }
+.checks .is-stop b { color: var(--danger-text); }
 
 .facts { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--sp-2) var(--sp-4);
   margin: var(--sp-4) 0 0; font-size: var(--step--1); }
@@ -60,3 +60,21 @@
 .review-grid summary h2 { display: inline; margin: 0; }
 .review-grid details[open] summary { margin-bottom: var(--sp-3); }
 .t-what .muted { display: block; overflow-wrap: anywhere; }
+
+.desk-nav { flex-wrap: wrap; overflow: visible; }
+.downloads, .catalogue { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
+.downloads .card > :last-child { margin-top: var(--sp-3); }
+.dash .downloads .two-up { grid-template-columns: 1fr; gap: 0; }
+.downloads h3 { margin: 0 0 var(--sp-3); }
+.catalogue summary { cursor: pointer; display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline; }
+.catalogue summary .muted { font-size: var(--step--2); text-align: right; }
+.catalogue details[open] summary { margin-bottom: var(--sp-4); }
+.catalogue details[open] { grid-row: span 3; }
+.catalogue form + form { margin-top: var(--sp-3); }
+.catalogue .is-off summary strong { color: var(--text-muted); text-decoration: line-through; }
+.catalogue .is-new { border-style: dashed; }
+.catalogue .check { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); font-size: var(--step--1); }
+.settings { max-width: 640px; margin-bottom: var(--sp-5); }
+.with-unit { display: flex; align-items: center; gap: var(--sp-3); }
+.with-unit .input { width: 8rem; }
+.watch { margin-bottom: var(--sp-4); }

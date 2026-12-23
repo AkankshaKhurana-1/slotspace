@@ -10,10 +10,12 @@ import dev.slotspace.repository.OwnerProfileRepository;
 import dev.slotspace.repository.PasswordResetTokenRepository;
 import dev.slotspace.repository.UserRepository;
 import dev.slotspace.repository.report.AdminUserDao;
+import dev.slotspace.security.Attempts;
 import dev.slotspace.security.SignedInSessions;
 import dev.slotspace.service.booking.BookingService;
 import dev.slotspace.service.review.ListingReviewService;
 import dev.slotspace.support.NotFoundException;
+import dev.slotspace.support.TooManyAttemptsException;
 import dev.slotspace.support.ValidationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -83,12 +85,14 @@ public class AdminUserService {
     private final AuditService audit;
     private final AccountMailer mailer;
     private final PasswordEncoder encoder;
+    private final Attempts attempts;
 
     public AdminUserService(AdminUserDao lookup, UserRepository users, OwnerProfileRepository owners,
                             PasswordResetTokenRepository resetTokens, BookingRepository bookings,
                             BookingService booking, ListingReviewService listings, AdminDashboardService records,
                             SignedInSessions sessions, NotificationService notifications, AuditService audit,
-                            AccountMailer mailer, PasswordEncoder encoder) {
+                            AccountMailer mailer, PasswordEncoder encoder, Attempts attempts) {
+        this.attempts = attempts;
         this.lookup = lookup;
         this.users = users;
         this.owners = owners;
@@ -203,9 +207,15 @@ public class AdminUserService {
     public String changeEmail(Long userId, String wanted, String adminPassword, Long adminId) {
         User user = lock(userId, adminId);
         User admin = users.findById(adminId).orElseThrow(() -> new NotFoundException("User", adminId));
+        String key = "user " + adminId;
+        Attempts.Answer answer = attempts.take(Attempts.Rule.PASSWORD, key);
+        if (!answer.allowed()) {
+            throw new TooManyAttemptsException("Too many wrong passwords.", answer.minutes());
+        }
         if (!encoder.matches(adminPassword, admin.getPasswordHash())) {
             throw new ValidationException("That is not your own password, so nothing was changed.");
         }
+        attempts.clear(Attempts.Rule.PASSWORD, key);
         String before = user.getEmail();
         String after = wanted.trim().toLowerCase(Locale.ROOT);
         if (after.equals(before)) {

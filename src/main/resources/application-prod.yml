@@ -1,0 +1,30 @@
+# Production. LaunchChecks refuses to start if what matters here is undone.
+spring:
+  datasource:
+    password: ${SLOTSPACE_DB_PASSWORD:}
+  thymeleaf:
+    cache: true
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 1h
+          must-revalidate: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  # The HTTPS proxy says who is really asking. Only proxies on a private network are believed.
+  forward-headers-strategy: native
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/csv,application/javascript,text/javascript,application/json,image/svg+xml
+  servlet:
+    session:
+      cookie:
+        secure: ${SLOTSPACE_COOKIE_SECURE:true}
+
+slotspace:
+  seed:
+    enabled: ${SLOTSPACE_SEED_ENABLED:false}

@@ -10,3 +10,13 @@ slotspace:
     enabled: false
   ai:
     enabled: false
+  # A test key, so payments are on. The provider itself is a stand-in in the tests.
+  payment:
+    razorpay:
+      enabled: true
+      key-id: rzp_test_standin
+      key-secret: standin
+  storage:
+    local-path: target/test-storage
+  booking:
+    housekeeping-ms: 86400000

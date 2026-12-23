@@ -7,6 +7,7 @@ import dev.slotspace.service.NotificationService;
 import dev.slotspace.service.OwnerAnalyticsService;
 import dev.slotspace.service.OwnerDashboardService;
 import dev.slotspace.service.booking.BookingViewAssembler;
+import dev.slotspace.service.payment.PayoutService;
 import dev.slotspace.support.ValidationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
@@ -24,14 +25,16 @@ public class OwnerDashboardController {
 
     private final OwnerDashboardService dashboard;
     private final OwnerAnalyticsService analytics;
+    private final PayoutService payouts;
     private final BookingViewAssembler views;
     private final NotificationService notifications;
 
     public OwnerDashboardController(OwnerDashboardService dashboard, OwnerAnalyticsService analytics,
-                                    BookingViewAssembler views,
+                                    BookingViewAssembler views, PayoutService payouts,
                                     NotificationService notifications) {
         this.dashboard = dashboard;
         this.analytics = analytics;
+        this.payouts = payouts;
         this.views = views;
         this.notifications = notifications;
     }
@@ -55,6 +58,13 @@ public class OwnerDashboardController {
         AppUser me = require();
         model.addAttribute("s", dashboard.summary(me.getId()));
         return "owner/warehouses";
+    }
+
+    /** What the owner has earned, and what has been sent to them. */
+    @GetMapping("/owner/earnings")
+    public String earnings(Model model) {
+        model.addAttribute("s", payouts.statement(require().getId()));
+        return "owner/earnings";
     }
 
     /** How the owner's zones are doing, over a period and for one warehouse or all. */

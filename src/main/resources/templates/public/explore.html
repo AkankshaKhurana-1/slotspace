@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Explore warehouses', 'Search verified warehouses by location, zone size, height, goods, facilities, dates and budget.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Explore warehouses', 'Search verified warehouses by location, zone size, height, goods, facilities, dates and budget.')}"></th:block>
   <link rel="stylesheet" href="/css/explore.css">
   <link rel="stylesheet" href="/css/compare.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" th:if="${filter.view == 'map'}">
@@ -83,10 +83,10 @@
           <article class="wh-card reveal" th:each="w, it : ${results}" th:attr="data-delay=${it.index % 3}">
 
             <a class="wh-media" th:href="@{'/warehouses/' + ${w.slug}}"
-               th:attr="aria-label='View ' + ${w.name}">
+               th:attr="aria-label='View ' + ${w.name} + (${w.verified} ? '. Verified' : '')">
               <img th:if="${w.hasImage()}" th:src="${w.primaryImageUrl}" alt="" loading="lazy">
               <div class="wh-media-fallback" th:unless="${w.hasImage()}" aria-hidden="true">
-                <span th:text="${#strings.substring(w.name,0,1)}">W</span>
+                <span th:attr="data-letter=${#strings.substring(w.name,0,1)}"></span>
               </div>
               <span class="badge badge-live wh-badge" th:if="${w.verified}">Verified</span>
             </a>

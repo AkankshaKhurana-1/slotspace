@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head(${isNew} ? 'Add a warehouse' : 'Edit warehouse', 'Describe your warehouse.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside(${isNew} ? 'Add a warehouse' : 'Edit warehouse', 'Describe your warehouse.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 </head>
@@ -43,6 +43,7 @@
           <option th:each="t : ${warehouseTypes}" th:value="${t}"
                   th:text="${#strings.capitalizeWords(#strings.replace(t.name().toLowerCase(),'_',' '))}">General</option>
         </select>
+        <span class="err" th:if="${#fields.hasErrors('warehouseType')}">Choose a type from the list</span>
       </div>
       <div class="field">
         <label for="description">Description</label>
@@ -90,22 +91,25 @@
         </div>
         <div class="field">
           <label for="state">State</label>
-          <input class="input" type="text" id="state" th:field="*{state}">
+          <input class="input" type="text" id="state" th:field="*{state}" required maxlength="120">
+          <span class="err" th:if="${#fields.hasErrors('state')}" th:errors="*{state}"></span>
         </div>
       </div>
       <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:var(--sp-4)">
         <div class="field">
           <label for="pincode">PIN code</label>
-          <input class="input" type="text" id="pincode" th:field="*{pincode}" inputmode="numeric" maxlength="6">
+          <input class="input" type="text" id="pincode" th:field="*{pincode}" inputmode="numeric" maxlength="6" required>
           <span class="err" th:if="${#fields.hasErrors('pincode')}" th:errors="*{pincode}"></span>
         </div>
         <div class="field">
           <label for="latitude">Latitude</label>
           <input class="input" type="number" id="latitude" th:field="*{latitude}" step="any">
+          <span class="err" th:if="${#fields.hasErrors('latitude')}">Latitude is a number from -90 to 90</span>
         </div>
         <div class="field">
           <label for="longitude">Longitude</label>
           <input class="input" type="number" id="longitude" th:field="*{longitude}" step="any">
+          <span class="err" th:if="${#fields.hasErrors('longitude')}">Longitude is a number from -180 to 180</span>
         </div>
       </div>
       <p class="hint">Drag the pin to set the position. It is published as
@@ -136,7 +140,7 @@
       </div>
     </section>
 
-    <div class="row" style="margin-top:var(--sp-5)">
+    <div class="cluster" style="margin-top:var(--sp-5)">
       <button class="btn btn-lg" type="submit"
               th:text="${isNew} ? 'Save and add zones' : 'Save changes'">Save</button>
       <a class="btn btn-ghost" href="/owner/warehouses">Cancel</a>

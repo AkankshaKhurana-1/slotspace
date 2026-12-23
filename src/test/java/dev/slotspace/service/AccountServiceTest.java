@@ -11,6 +11,7 @@ import dev.slotspace.repository.OwnerProfileRepository;
 import dev.slotspace.repository.PasswordResetTokenRepository;
 import dev.slotspace.repository.UserRepository;
 import dev.slotspace.repository.WarehouseRepository;
+import dev.slotspace.security.Attempts;
 import dev.slotspace.security.SignedInSessions;
 import dev.slotspace.support.Hashes;
 import dev.slotspace.support.ValidationException;
@@ -48,7 +49,7 @@ class AccountServiceTest {
     private final SignedInSessions sessions = mock(SignedInSessions.class);
     private final AccountMailer mailer = mock(AccountMailer.class);
     private final AccountService service = new AccountService(users, owners, tokens, encoder, notices, audit,
-            warehouses, sessions, mailer);
+            warehouses, sessions, mailer, new Attempts());
     private final User user = new User();
     private final OwnerProfile business = new OwnerProfile();
 

@@ -4,6 +4,7 @@ import dev.slotspace.config.SlotSpaceProperties;
 import dev.slotspace.repository.BookingRepository;
 import dev.slotspace.repository.PaymentRepository;
 import dev.slotspace.repository.RefundRepository;
+import dev.slotspace.service.PlatformSettings;
 import dev.slotspace.service.booking.BookingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,18 +34,20 @@ public class BookingHousekeeping {
     private final BookingService booking;
     private final PaymentService payment;
     private final PaymentMode mode;
-    private final int windowHours;
+    private final PlatformSettings settings;
+    private final int standardWindow;
 
     public BookingHousekeeping(BookingRepository bookings, PaymentRepository payments, RefundRepository refunds,
                                BookingService booking, PaymentService payment, PaymentMode mode,
-                               SlotSpaceProperties properties) {
+                               PlatformSettings settings, SlotSpaceProperties properties) {
         this.bookings = bookings;
         this.payments = payments;
         this.refunds = refunds;
         this.booking = booking;
         this.payment = payment;
         this.mode = mode;
-        this.windowHours = properties.getBooking().getPaymentWindowHours();
+        this.settings = settings;
+        this.standardWindow = properties.getBooking().getPaymentWindowHours();
     }
 
     @Scheduled(fixedDelayString = "${slotspace.booking.housekeeping-ms:300000}",
@@ -57,7 +60,7 @@ public class BookingHousekeeping {
         }
         each("set the deadline of booking", bookings.findWithoutDeadline(), booking::setDeadline);
         each("check order", payments.findUnsettledOrders(
-                Instant.now().minus(windowHours + 24L, ChronoUnit.HOURS), mode.isTest()), payment::check);
+                Instant.now().minus(Math.max(settings.paymentWindowHours(), standardWindow) + 24L, ChronoUnit.HOURS), mode.isTest()), payment::check);
         each("expire booking", bookings.findLapsed(Instant.now()), this::lapse);
         each("send refund", refunds.findPending(mode.isTest()), payment::send);
     }

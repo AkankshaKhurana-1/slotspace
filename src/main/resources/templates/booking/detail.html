@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Booking ' + ${b.reference}, 'Booking detail.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Booking ' + ${b.reference}, 'Booking detail.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/warehouse.css">
   <link rel="stylesheet" href="/css/feedback.css">
@@ -46,6 +46,8 @@
         <dd th:text="${b.customerName}">Name</dd></div>
     </dl>
 
+    <p th:if="${commission != null and commission.signum() > 0}" class="secondary"
+       th:text="'SlotSpace keeps ' + ${#strings.replace(commission.stripTrailingZeros().toPlainString(), ',', '')} + '% of what the customer pays. Your share follows after the stay.'">Commission</p>
     <p th:if="${b.goodsDescription != null}" class="secondary"
        th:text="${b.goodsDescription}">What is being stored</p>
 

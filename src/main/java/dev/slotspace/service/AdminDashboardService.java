@@ -31,7 +31,7 @@ public class AdminDashboardService {
     /** The totals are the sums of the months shown, so a tile and its chart always agree. */
     public record Overview(Waiting waiting, List<Month> months, List<Week> weeks, List<City> cities,
                            BigDecimal collected, BigDecimal refunded, int requested, int confirmed, int joined,
-                           int zones, int heldToday, boolean paymentsOn, boolean test) {
+                           int zones, int heldToday, boolean paymentsOn, boolean test, AdminReportDao.Totals totals) {
 
         public BigDecimal kept() {
             return collected.subtract(refunded);
@@ -49,10 +49,11 @@ public class AdminDashboardService {
     /** Groups an administrator can filter by. Every action starts with one of these prefixes. */
     public enum Area {
         BOOKINGS("Bookings", "BOOKING_"),
-        MONEY("Payments and refunds", "PAYMENT_", "REFUND_"),
+        MONEY("Payments, refunds and payouts", "PAYMENT_", "REFUND_", "PAYOUT_"),
         LISTINGS("Listings", "WAREHOUSE_", "ZONE_", "DOCUMENT_"),
         FEEDBACK("Disputes and reviews", "DISPUTE_", "REVIEW_"),
-        ACCOUNTS("Accounts and sign-ins", "LOGIN", "ACCOUNT_", "PASSWORD_", "PROFILE_");
+        ACCOUNTS("Accounts and sign-ins", "LOGIN", "ACCOUNT_", "PASSWORD_", "PROFILE_"),
+        PLATFORM("Settings and downloads", "SETTINGS_", "CATALOGUE_", "REPORT_");
 
         private final String label;
         private final List<String> prefixes;
@@ -98,7 +99,7 @@ public class AdminDashboardService {
                 months.stream().mapToInt(Month::confirmed).sum(),
                 months.stream().mapToInt(Month::joined).sum(),
                 cities.stream().mapToInt(City::zones).sum(), cities.stream().mapToInt(City::heldToday).sum(),
-                mode.isOn(), mode.isTest());
+                mode.isOn(), mode.isTest(), reports.totals());
     }
 
     @Transactional(readOnly = true)

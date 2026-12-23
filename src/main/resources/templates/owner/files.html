@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head('Photos and documents · ' + ${f.name()}, 'Photos and verification documents.')}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside('Photos and documents · ' + ${f.name()}, 'Photos and verification documents.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/files.css">
@@ -40,7 +40,8 @@
           <div class="photo-actions">
             <form method="post" th:unless="${p.main()}" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/photos/' + ${p.id()} + '/main'}">
               <button class="btn btn-ghost btn-sm" type="submit">Make main</button></form>
-            <form method="post" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/photos/' + ${p.id()} + '/remove'}">
+            <form method="post" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/photos/' + ${p.id()} + '/remove'}"
+                  data-confirm="Remove this photo?" data-confirm-detail="The file is deleted from the listing and from storage.">
               <button class="btn btn-ghost btn-sm btn-danger" type="submit">Remove</button></form>
           </div>
         </li>
@@ -80,7 +81,8 @@
             <span class="muted" th:text="${d.kilobytes()} + ' KB'">12 KB</span>
             <p class="muted" th:if="${d.note()}" th:text="${d.note()}">Why</p></div>
           <span class="state" th:classappend="'tone-' + ${d.tone()}" th:text="${d.status()}">Waiting</span>
-          <form method="post" th:if="${d.removable()}" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/documents/' + ${d.id()} + '/remove'}">
+          <form method="post" th:if="${d.removable()}" th:action="@{'/owner/warehouses/' + ${f.warehouseId()} + '/files/documents/' + ${d.id()} + '/remove'}"
+                data-confirm="Remove this document?" data-confirm-detail="The file is deleted. If it was needed for approval you will have to upload it again.">
             <button class="btn btn-ghost btn-sm btn-danger" type="submit">Remove</button></form>
         </li>
       </ul>

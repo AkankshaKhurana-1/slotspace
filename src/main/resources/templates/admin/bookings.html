@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: inside('Bookings', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('bookings')}"></nav>
+  <div class="dash-head"><h1>Bookings</h1>
+    <form method="post" action="/admin/bookings.csv" th:action="@{/admin/bookings.csv}"><input type="hidden" name="q" th:value="${q}"><input type="hidden" name="show" th:if="${show}" th:value="${show.name()}">
+      <input type="hidden" name="from" th:if="${from}" th:value="${from}"><input type="hidden" name="to" th:if="${to}" th:value="${to}"><button class="btn btn-ghost" type="submit">Download these</button></form></div>
+  <form class="audit-filter" method="get" action="/admin/bookings">
+    <input type="hidden" name="show" th:if="${show != null}" th:value="${show.name()}">
+    <div class="field grow"><label for="q">Reference, warehouse, customer or owner</label><input class="input" type="search" id="q" name="q" maxlength="120" th:value="${q}"></div>
+    <div class="field"><label for="from">Stay on or after</label><input class="input" type="date" id="from" name="from" th:value="${from}"></div>
+    <div class="field"><label for="to">and up to</label><input class="input" type="date" id="to" name="to" th:value="${to}"></div>
+    <button class="btn" type="submit">Show</button>
+    <a class="btn btn-ghost" th:if="${!q.isBlank() or from != null or to != null}" th:href="@{/admin/bookings(show=${show})}">Clear</a>
+  </form>
+  <nav class="status-tabs" aria-label="Bookings by status">
+    <a th:each="t : ${found.tabs()}" th:href="@{/admin/bookings(show=${t.group()},q=${q.isBlank() ? null : q},from=${from},to=${to})}"
+       th:classappend="${t.group() == show} ? 'is-on'" th:attr="aria-current=${t.group() == show} ? 'true' : null"><span th:text="${t.label()}">All</span> <b th:text="${t.count()}">0</b></a></nav>
+  <div class="card empty" th:if="${found.rows().isEmpty()}"><h3>No bookings found</h3><p class="secondary">None matches this.</p></div>
+  <div class="table-wrap" th:unless="${found.rows().isEmpty()}"><table class="data">
+    <thead><tr><th>Booking</th><th>Status</th><th>Warehouse</th><th>Stay</th><th>Customer</th><th>Owner</th><th class="num">Price</th></tr></thead>
+    <tbody><tr th:each="b : ${found.rows()}">
+      <td><a class="mono" th:href="@{'/bookings/' + ${b.reference()}}" th:text="${b.reference()}">SS-1</a><div class="muted when" th:text="'asked ' + ${#temporals.format(b.requested(),'d MMM yyyy')}">date</div></td>
+      <td><span class="state" th:classappend="'tone-' + ${b.status().tone()}" th:text="${b.status().label()}">Confirmed</span></td>
+      <td><span th:text="${b.warehouse()}">Warehouse</span><div class="muted" th:text="${b.city()} + ', zone ' + ${b.zone()}">City</div></td>
+      <td class="when"><span th:text="${#temporals.format(b.from(),'d MMM yyyy')}">date</span><div class="muted" th:text="'to ' + ${#temporals.format(b.to(),'d MMM yyyy')}">date</div></td>
+      <td class="who"><span th:text="${b.customer()}">Name</span><div class="muted" th:text="${b.customerEmail()}">email</div></td>
+      <td class="who"><span th:text="${b.owner()}">Name</span><div class="muted" th:text="${b.ownerEmail()}">email</div></td>
+      <td class="num" th:text="'₹' + ${#numbers.formatDecimal(b.price(),1,'COMMA',2,'POINT')}">₹0</td></tr></tbody></table></div>
+  <nav class="pager" aria-label="Pages" th:if="${found.pages() > 1}">
+    <a class="btn btn-ghost btn-sm" th:if="${found.page() > 0}" th:href="@{/admin/bookings(show=${show},q=${q},from=${from},to=${to},page=${found.page() - 1})}">Previous</a>
+    <span class="muted" th:text="'Page ' + ${found.page() + 1} + ' of ' + ${found.pages()}">Page 1</span>
+    <a class="btn btn-ghost btn-sm" th:if="${found.page() + 1 < found.pages()}" th:href="@{/admin/bookings(show=${show},q=${q},from=${from},to=${to},page=${found.page() + 1})}">Next</a></nav>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

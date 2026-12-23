@@ -8,6 +8,7 @@ import dev.slotspace.repository.OwnerProfileRepository;
 import dev.slotspace.repository.PasswordResetTokenRepository;
 import dev.slotspace.repository.UserRepository;
 import dev.slotspace.repository.report.AdminUserDao;
+import dev.slotspace.security.Attempts;
 import dev.slotspace.security.SignedInSessions;
 import dev.slotspace.service.booking.BookingService;
 import dev.slotspace.service.review.ListingReviewService;
@@ -53,7 +54,7 @@ class AdminUserServiceTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private final AdminUserService service = new AdminUserService(lookup, users, mock(OwnerProfileRepository.class),
             tokens, bookings, booking, listings, mock(AdminDashboardService.class), sessions,
-            mock(NotificationService.class), audit, mailer, encoder);
+            mock(NotificationService.class), audit, mailer, encoder, new Attempts());
 
     private final User admin = person(1L, Role.ADMIN);
     private final User other = person(2L, Role.ADMIN);

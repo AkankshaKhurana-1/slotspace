@@ -20,8 +20,10 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
 
     private final UserRepository users;
     private final AuditService audit;
+    private final SignInGuard guard;
 
-    public LoginSuccessHandler(UserRepository users, AuditService audit) {
+    public LoginSuccessHandler(UserRepository users, AuditService audit, SignInGuard guard) {
+        this.guard = guard;
         this.users = users;
         this.audit = audit;
     }
@@ -34,6 +36,7 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             throws IOException, ServletException {
 
         if (authentication.getPrincipal() instanceof AppUser principal) {
+            guard.succeeded(request, principal.getUsername());
             // One statement that touches one column: it waits for a suspension in
             // progress, then sees it, and can never write an old status back.
             if (users.recordSignIn(principal.getId(), Instant.now()) == 0) {

@@ -19,7 +19,7 @@ class ApprovedAnswersTest {
         SlotSpaceProperties p = new SlotSpaceProperties();
         p.getBooking().setCancellationFreeHours(72);
         p.getBooking().setPaymentWindowHours(24);
-        HelpLibrary help = new HelpLibrary(p, new PaymentMode(p));
+        HelpLibrary help = new HelpLibrary(dev.slotspace.service.PlatformSettings.of(p), new PaymentMode(p));
         assertThat(help.find("cancellation").orElseThrow().answer()).contains("at least 72 hours");
         assertThat(help.find("how-to-book").orElseThrow().answer()).contains("normally 24 hours");
         assertThat(help.all()).allSatisfy(a -> assertThat(a.answer()).doesNotContain("{", "}"));

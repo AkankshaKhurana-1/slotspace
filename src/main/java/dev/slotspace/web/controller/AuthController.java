@@ -47,12 +47,17 @@ public class AuthController {
                         @RequestParam(required = false) String registered,
                         @RequestParam(required = false) String reset,
                         @RequestParam(required = false) String ended,
+                        @RequestParam(required = false) Integer wait,
                         @SessionAttribute(name = WebAttributes.AUTHENTICATION_EXCEPTION, required = false) Exception refused,
                         Model model) {
         if (error != null && refused instanceof LockedException) {
             model.addAttribute("suspendedWhy", refused.getMessage());   // the password was right
         } else if (error != null) {
             model.addAttribute("flashError", "That email and password did not match an account.");
+        }
+        if (wait != null && wait > 0) {
+            model.addAttribute("flashError", "Too many tries. Wait " + (wait == 1 ? "a minute" : Math.clamp(wait, 2, 60) + " minutes")
+                    + ", or reset your password.");
         }
         if (registered != null) {
             model.addAttribute("flashOk", "Your account is ready. Sign in to continue.");

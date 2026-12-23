@@ -2,5 +2,8 @@ logging:
   level:
     dev.slotspace: DEBUG
 spring:
+  # Settings can be kept in a file named .env beside pom.xml. It is never committed.
+  config:
+    import: "optional:file:.env[.properties]"
   thymeleaf:
     cache: false

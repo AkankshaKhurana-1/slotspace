@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: inside('Payout', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('payouts')}"></nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/admin/payouts">Payouts</a><span aria-hidden="true">›</span><span th:text="${s.balance().company() ?: s.balance().name()}">Owner</span></nav>
+  <div class="dash-head"><div><h1 th:text="${s.balance().company() ?: s.balance().name()}">Owner</h1>
+    <p class="secondary"><a th:href="@{'/admin/users/' + ${s.balance().ownerId()}}" th:text="${s.balance().name()}">Name</a>, <span th:text="${s.balance().email()}">email</span></p></div></div>
+  <div class="alert alert-warn" th:if="${s.test()}"><div><strong>Test payments</strong>No real money was collected, so nothing is owed and no transfer can be recorded.</div></div>
+
+  <div class="stat-row">
+    <div class="stat"><span class="k" th:text="${s.test()} ? 'Would be due' : 'Due now'">Due now</span><span class="v" th:text="'₹' + ${#numbers.formatDecimal(s.balance().due(),1,'COMMA',2,'POINT')}">₹0</span><span class="muted" th:if="${s.balance().due().signum() < 0}">A refund came after a payout. It comes off the next one.</span></div>
+    <div class="stat"><span class="k">Not settled yet</span><span class="v" th:text="'₹' + ${#numbers.formatDecimal(s.balance().held(),1,'COMMA',2,'POINT')}">₹0</span><span class="muted">the reasons are below</span></div>
+    <div class="stat"><span class="k">Sent so far</span><span class="v" th:text="'₹' + ${#numbers.formatDecimal(s.balance().sent(),1,'COMMA',2,'POINT')}">₹0</span></div>
+    <div class="stat"><span class="k">Commission</span><span class="v" th:text="'₹' + ${#numbers.formatDecimal(s.balance().commission(),1,'COMMA',2,'POINT')}">₹0</span><span class="muted" th:text="'of ' + '₹' + ${#numbers.formatDecimal(s.balance().kept(),1,'COMMA',2,'POINT')} + ' customers paid'">of</span></div>
+  </div>
+
+  <section class="card" th:if="${!s.test() and s.balance().due().signum() > 0}" aria-labelledby="rec-h">
+    <h2 id="rec-h" class="panel-h">Record a transfer you have made</h2>
+    <p class="secondary">This does not send money. Ask the owner for their bank details directly; SlotSpace does not store them.
+      <span th:if="${s.balance().payoutReference() != null}" th:text="'Payout reference on file: ' + ${s.balance().payoutReference()} + '.'">ref</span></p>
+    <form class="audit-filter" method="post" th:action="@{'/admin/payouts/' + ${s.balance().ownerId()}}" data-guard style="margin:0">
+      <div class="field"><label for="amount">Amount (₹)</label><input class="input" type="number" id="amount" name="amount" min="0.01" step="0.01" th:max="${s.balance().due()}" th:value="${s.balance().due()}" required></div>
+      <div class="field"><label for="paidOn">Sent on</label><input class="input" type="date" id="paidOn" name="paidOn" th:max="${today}" th:value="${today}" required></div>
+      <div class="field grow"><label for="reference">Bank reference (UTR)</label><input class="input" type="text" id="reference" name="reference" minlength="4" maxlength="120" required></div>
+      <div class="field grow"><label for="note">Note <span class="muted">(optional, the owner reads it)</span></label><input class="input" type="text" id="note" name="note" maxlength="400"></div>
+      <button class="btn" type="submit">Record it</button></form>
+  </section>
+
+  <h2 class="panel-h" style="margin-top:var(--sp-6)">Payouts</h2>
+  <p class="secondary" th:if="${s.payouts().isEmpty()}">None recorded yet.</p>
+  <div class="table-wrap" th:unless="${s.payouts().isEmpty()}"><table class="data">
+    <thead><tr><th>Sent</th><th class="num">Amount</th><th>Bank reference</th><th>Note</th><th></th></tr></thead>
+    <tbody><tr th:each="p : ${s.payouts()}" th:classappend="${p.voided()} ? 'is-void'"><td class="when" th:text="${#temporals.format(p.paidOn(),'d MMM yyyy')}">date</td><td class="num"><span th:text="'₹' + ${#numbers.formatDecimal(p.amount(),1,'COMMA',2,'POINT')}">₹0</span></td>
+      <td class="mono" th:text="${p.reference()}">ref</td><td><span th:if="${p.voided()}" th:text="'Cancelled entry: ' + ${p.voidReason()}">why</span><span th:unless="${p.voided()}" th:text="${p.note() ?: '–'}">note</span><div class="muted" th:text="'recorded by ' + ${p.by() ?: 'a removed account'}">by</div></td>
+      <td><details class="cancel-box" th:unless="${p.voided()}"><summary class="btn btn-ghost btn-sm">Cancel entry</summary><form method="post" th:action="@{'/admin/payouts/' + ${s.balance().ownerId()} + '/' + ${p.id()} + '/cancel'}" data-guard>
+        <div class="field"><label th:for="'why-' + ${p.id()}">What was wrong with it?</label><input class="input" type="text" th:id="'why-' + ${p.id()}" name="reason" required minlength="10" maxlength="400"></div>
+        <button class="btn btn-ghost btn-danger btn-sm" type="submit">Cancel this entry</button></form></details></td></tr></tbody></table></div>
+
+  <h2 class="panel-h" style="margin-top:var(--sp-6)">Bookings</h2>
+  <p class="secondary" th:if="${s.earnings().isEmpty()}">No customer has paid for a booking yet.</p>
+  <div class="table-wrap" th:unless="${s.earnings().isEmpty()}"><table class="data">
+    <thead><tr><th>Booking</th><th>Stay</th><th class="num">Customer paid, less refunds</th><th class="num">Commission</th><th class="num">Owner's share</th><th>Settled</th></tr></thead>
+    <tbody><tr th:each="e : ${s.earnings()}"><td><a class="mono" th:href="@{'/bookings/' + ${e.reference()}}" th:text="${e.reference()}">SS-1</a><div class="muted" th:text="${e.warehouse()}">Warehouse</div></td>
+      <td class="when"><span th:text="${#temporals.format(e.from(),'d MMM yyyy')}">date</span><div class="muted" th:text="'to ' + ${#temporals.format(e.to(),'d MMM yyyy')}">date</div></td>
+      <td class="num" th:text="'₹' + ${#numbers.formatDecimal(e.kept(),1,'COMMA',2,'POINT')}">₹0</td><td class="num"><span th:text="'₹' + ${#numbers.formatDecimal(e.commission(),1,'COMMA',2,'POINT')}">₹0</span><div class="muted" th:text="${#strings.replace(e.percent(), '.00', '')} + '%'">0%</div></td>
+      <td class="num"><strong th:text="'₹' + ${#numbers.formatDecimal(e.share(),1,'COMMA',2,'POINT')}">₹0</strong></td><td th:text="${e.waiting() == null} ? 'Yes' : 'No. ' + ${e.waiting()}">Yes</td></tr></tbody></table></div>
+  <p class="muted" th:if="${s.earnings().size() == 200}">The newest 200 are listed. The totals count every one.</p>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

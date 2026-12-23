@@ -31,8 +31,10 @@ public class AdminReviewController {
     @GetMapping("/verification")
     public String queue(@RequestParam(defaultValue = "PENDING_VERIFICATION") WarehouseStatus status,
                         @RequestParam(defaultValue = "false") boolean newPhotos,
+                        @RequestParam(defaultValue = "") String q,
                         @RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("q", reviews.queue(status, newPhotos, page));
+        model.addAttribute("q", reviews.queue(status, newPhotos, q, page));
+        model.addAttribute("text", q);
         model.addAttribute("newPhotos", newPhotos);
         model.addAttribute("status", status.name());
         return "admin/verification";

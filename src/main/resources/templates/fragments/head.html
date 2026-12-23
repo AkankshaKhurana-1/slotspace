@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+<!-- "inside" is for pages that add their own lines to the head; "head" is the whole element. -->
 <head th:fragment="head(pageTitle, pageDescription)">
+<th:block th:fragment="inside(pageTitle, pageDescription)">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${pageTitle} != null ? ${pageTitle} + ' · SlotSpace' : 'SlotSpace'">SlotSpace</title>
@@ -10,9 +12,13 @@
   <meta name="_csrf_header" th:content="${_csrf} != null ? ${_csrf.headerName} : ''">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="preload" as="style" href="/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/bootstrap-theme.css">
   <link rel="stylesheet" href="/css/slotspace.css">
   <link rel="stylesheet" href="/css/layout.css">
   <script src="/js/boot.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
+</th:block>
 </head>
 <body></body>
 </html>

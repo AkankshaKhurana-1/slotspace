@@ -1,6 +1,6 @@
 # The approved answers. The FAQ page and the storage assistant both read this
 # file, so they cannot say different things. {freeHours}, {payHours}, {maxDays},
-# {disputeDays} and {paymentNotice} are filled in from the running settings.
+# {commission}, {disputeDays} and {paymentNotice} are filled in from the running settings.
 # "ask" is only for matching by keywords when no language model is connected.
 # An article with no "group" is known to the assistant but not shown on the FAQ.
 - id: what-am-i-booking
@@ -66,8 +66,7 @@
   answer: >-
     Customers pay nothing to search, use the matchmaker or this assistant, or
     send booking requests. You pay the owner's rate for the space you book.
-    Owners list for free. A commission on confirmed bookings is planned, but its
-    rate has not been set.
+    Owners list for free. {commission}
   link: /pricing
   linkLabel: Pricing
   ask: [slotspace charge, platform fee, booking fee, service fee, hidden fee, hidden charges, commission, is it free to use, free to use, extra charges]
@@ -140,6 +139,17 @@
   link: /payments
   linkLabel: Your payments
   ask: [how do i pay, how to pay, payment method, payment methods, pay by card, upi, razorpay, credit card, debit card, pay online]
+- id: owner-payouts
+  group: Trust and payments
+  question: When does an owner get paid?
+  answer: >-
+    Once the stay is over and the {disputeDays} days for opening a dispute have
+    passed, the owner's share is due. An administrator sends it by bank transfer
+    and records it, with the bank's reference, on the owner's Earnings page.
+    {commission} SlotSpace does not work out taxes on it.
+  link: /owner/earnings
+  linkLabel: Earnings
+  ask: [when do i get paid as an owner, owner payout, payouts, when is the owner paid, my earnings, receive my earnings, transfer to my bank]
 - id: escrow
   group: Trust and payments
   question: Is my money held in escrow?

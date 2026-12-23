@@ -58,6 +58,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByWarehouseOwnerIdAndStatus(Long ownerId, BookingStatus status);
 
+    long countByCustomerIdAndStatusIn(Long customerId, Collection<BookingStatus> statuses);
+
     long countByWarehouseOwnerIdAndStatus(Long ownerId, BookingStatus status);
 
     boolean existsByZoneId(Long zoneId);

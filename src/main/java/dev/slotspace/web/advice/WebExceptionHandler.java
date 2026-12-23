@@ -2,6 +2,7 @@ package dev.slotspace.web.advice;
 
 import dev.slotspace.support.AccessDeniedDomainException;
 import dev.slotspace.support.NotFoundException;
+import dev.slotspace.support.TooManyAttemptsException;
 import dev.slotspace.support.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -9,11 +10,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.validation.BindException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
@@ -41,10 +47,22 @@ public class WebExceptionHandler {
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class})
+            MissingServletRequestParameterException.class, BindException.class})
     public Object malformed(Exception e, HttpServletRequest request) {
         return respond(request, HttpStatus.BAD_REQUEST,
                 "Part of that address or form was missing or not understood.", "error/400");
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public Object tooMany(TooManyAttemptsException e, HttpServletRequest request) {
+        return respond(request, HttpStatus.TOO_MANY_REQUESTS, e.getMessage(), "error/429");
+    }
+
+    /** The wrong method or a kind of content nothing here reads: the caller's mistake, not a fault at our end. */
+    @ExceptionHandler({HttpRequestMethodNotSupportedException.class, HttpMediaTypeException.class})
+    public Object notLikeThat(Exception e, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(((ErrorResponse) e).getStatusCode().value());
+        return respond(request, status, "This address does not work that way.", "error/400");
     }
 
     @ExceptionHandler(ValidationException.class)
@@ -56,6 +74,11 @@ public class WebExceptionHandler {
     public Object denied(Exception e, HttpServletRequest request) {
         return respond(request, HttpStatus.FORBIDDEN,
                 "You do not have access to that.", "error/403");
+    }
+
+    /** The visitor closed the page before it had all arrived. There is nobody left to answer. */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void gone() {
     }
 
     @ExceptionHandler(Exception.class)

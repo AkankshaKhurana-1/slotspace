@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <th:block th:replace="~{fragments/head :: head(${w.name}, ${w.description})}"></th:block>
+  <th:block th:replace="~{fragments/head :: inside(${w.name}, ${w.description})}"></th:block>
   <link rel="stylesheet" href="/css/warehouse.css">
   <link rel="stylesheet" href="/css/calendar.css">
   <link rel="stylesheet" href="/css/compare.css">
@@ -29,7 +29,7 @@
     <!-- heading -->
     <div class="wh-head">
       <div>
-        <div class="row" style="gap:var(--sp-3)">
+        <div class="cluster" style="gap:var(--sp-3)">
           <span class="badge badge-live" th:if="${w.verified}">Verified</span>
           <span class="badge badge-plain" th:text="${w.warehouseType}">General</span>
         </div>
@@ -129,7 +129,7 @@
           <!-- 2D plan -->
           <div class="zone-stage" data-panel="plan">
             <svg class="plan" th:attr="viewBox='0 0 ' + ${w.planWidthFt} + ' ' + ${w.planDepthFt}"
-                 preserveAspectRatio="xMidYMid meet" role="img"
+                 preserveAspectRatio="xMidYMid meet" role="group"
                  aria-label="Floor plan of the warehouse zones">
               <rect class="plan-shell" x="0" y="0"
                     th:attr="width=${w.planWidthFt}, height=${w.planDepthFt}"></rect>

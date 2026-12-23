@@ -11,7 +11,7 @@
       <h1>Space is priced by the owner. The platform is priced simply.</h1>
       <p class="lede">
         Every zone carries the owner's own rate per square foot per month.
-        SlotSpace charges on completed bookings, not on listing or browsing.
+        Searching and listing are free.
       </p>
 
       <div class="grid grid-2" style="margin-top:var(--sp-6)">
@@ -35,16 +35,17 @@
 
         <div class="card">
           <span class="badge badge-accent">Warehouse owners</span>
-          <h3 style="margin-top:var(--sp-3)">Commission on confirmed bookings</h3>
+          <h3 style="margin-top:var(--sp-3)">Free to list</h3>
           <p class="secondary">
-            Listing, verification and zone management are free. A commission
-            applies only when a booking is confirmed and paid.
+            Listing, verification and zone management are free.
+            <span th:if="${commission.signum() == 0}">SlotSpace takes no commission at the moment.</span>
+            <span th:if="${commission.signum() > 0}" th:text="'SlotSpace keeps ' + ${commissionText} + ' of what the customer pays, on paid bookings only.'">Commission</span>
           </p>
           <hr class="divider">
           <p class="muted" style="font-size:var(--step--2)">
-            <strong>[COMMISSION RATE]</strong> — the commercial rate is not set in
-            this build, and neither commission nor payouts to owners are handled by
-            it yet.
+            The rate in force when you accept a booking stays with it. Your share is
+            sent by bank transfer after the stay, once the time for opening a dispute
+            has passed. Taxes are not worked out for you.
           </p>
         </div>
       </div>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: inside('Goods and facilities', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('catalogue')}"></nav>
+  <div class="dash-head"><h1>Goods and facilities</h1></div>
+  <p class="secondary">What owners describe their warehouses with and customers search by. An entry that is in use is retired, never deleted.</p>
+  <h2 class="panel-h">Kinds of goods</h2>
+  <div class="catalogue">
+    <details class="card" th:each="g : ${goods}" th:classappend="${!g.active()} ? 'is-off'"><summary><strong th:text="${g.name()}">Garments</strong>
+      <span class="muted" th:text="${g.active() ? '' : 'Retired. '} + ${g.listings() == 1 ? '1 listing' : g.listings() + ' listings'}">2 listings</span></summary>
+      <form method="post" th:action="@{'/admin/catalogue/goods/' + ${g.id()}}" data-guard>
+        <div class="field"><label th:for="'g-' + ${g.id()}">Name</label><input class="input" type="text" th:id="'g-' + ${g.id()}" name="name" required minlength="2" maxlength="80" th:value="${g.name()}"></div>
+        <div class="field"><label th:for="'gd-' + ${g.id()}">Description</label><input class="input" type="text" th:id="'gd-' + ${g.id()}" name="description" maxlength="300" th:value="${g.description()}"></div>
+        <label class="check"><input type="checkbox" name="hazardous" value="true" th:checked="${g.hazardous()}"> Hazardous</label><label class="check"><input type="checkbox" name="temperature" value="true" th:checked="${g.temperature()}"> Needs temperature control</label><label class="check"><input type="checkbox" name="humidity" value="true" th:checked="${g.humidity()}"> Needs humidity control</label>
+        <button class="btn btn-sm" type="submit">Save</button></form>
+      <form method="post" th:action="@{'/admin/catalogue/goods/' + ${g.id()} + '/switch'}" data-guard><button class="btn btn-ghost btn-sm" type="submit" th:text="${g.active()} ? 'Retire' : 'Bring back'">Retire</button></form></details>
+    <details class="card is-new"><summary><strong>Add a kind of goods</strong></summary><form method="post" th:action="@{/admin/catalogue/goods}" data-guard>
+        <div class="field"><label for="g-new">Name</label><input class="input" type="text" id="g-new" name="name" required minlength="2" maxlength="80"></div>
+        <div class="field"><label for="gd-new">Description</label><input class="input" type="text" id="gd-new" name="description" maxlength="300"></div>
+        <label class="check"><input type="checkbox" name="hazardous" value="true" th:checked="false"> Hazardous</label><label class="check"><input type="checkbox" name="temperature" value="true" th:checked="false"> Needs temperature control</label><label class="check"><input type="checkbox" name="humidity" value="true" th:checked="false"> Needs humidity control</label>
+        <button class="btn btn-sm" type="submit">Add</button></form></details>
+  </div>
+  <h2 class="panel-h" style="margin-top:var(--sp-7)">Facilities</h2>
+  <div class="catalogue">
+    <details class="card" th:each="f : ${facilities}" th:classappend="${!f.active()} ? 'is-off'"><summary><strong th:text="${f.name()}">CCTV</strong>
+      <span class="muted" th:text="${f.active() ? '' : 'Retired. '} + ${#strings.capitalize(#strings.toLowerCase(f.group()))} + ', ' + ${f.listings() == 1 ? '1 listing' : f.listings() + ' listings'}">Security</span></summary>
+      <form method="post" th:action="@{'/admin/catalogue/facilities/' + ${f.id()}}" data-guard>
+        <div class="field"><label th:for="'f-' + ${f.id()}">Name</label><input class="input" type="text" th:id="'f-' + ${f.id()}" name="name" required minlength="2" maxlength="80" th:value="${f.name()}"></div>
+        <div class="field"><label th:for="'fg-' + ${f.id()}">Group</label><select class="select" th:id="'fg-' + ${f.id()}" name="group"><option th:each="g : ${groups}" th:value="${g}" th:selected="${g == f.group()}" th:text="${#strings.capitalize(#strings.toLowerCase(g))}">General</option></select></div>
+        <label class="check"><input type="checkbox" name="security" value="true" th:checked="${f.security()}"> Counts as security</label>
+        <button class="btn btn-sm" type="submit">Save</button></form>
+      <form method="post" th:action="@{'/admin/catalogue/facilities/' + ${f.id()} + '/switch'}" data-guard><button class="btn btn-ghost btn-sm" type="submit" th:text="${f.active()} ? 'Retire' : 'Bring back'">Retire</button></form></details>
+    <details class="card is-new"><summary><strong>Add a facility</strong></summary><form method="post" th:action="@{/admin/catalogue/facilities}" data-guard>
+        <div class="field"><label for="f-new">Name</label><input class="input" type="text" id="f-new" name="name" required minlength="2" maxlength="80"></div>
+        <div class="field"><label for="fg-new">Group</label><select class="select" id="fg-new" name="group"><option th:each="g : ${groups}" th:value="${g}" th:selected="${g == 'GENERAL'}" th:text="${#strings.capitalize(#strings.toLowerCase(g))}">General</option></select></div>
+        <label class="check"><input type="checkbox" name="security" value="true" th:checked="false"> Counts as security</label>
+        <button class="btn btn-sm" type="submit">Add</button></form></details>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

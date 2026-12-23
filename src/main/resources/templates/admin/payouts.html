@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: inside('Payouts', 'SlotSpace administration.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav th:replace="~{fragments/admin :: nav('payouts')}"></nav>
+  <div class="dash-head"><h1>Payouts to owners</h1></div>
+  <div class="alert alert-warn" th:if="${test}"><div><strong>Test payments</strong>No real money was collected, so nothing is owed and no transfer can be recorded.</div></div>
+  <p class="secondary">SlotSpace does not send money to owners. Make the transfer from your bank, then record it here.
+    <span th:text="'Commission on new bookings: ' + ${commission} + '.'">Commission</span> <a href="/admin/settings">Change it in Settings</a>. Taxes, such as GST on commission or tax deducted at source, are not worked out here.</p>
+  <div class="card empty" th:if="${rows.isEmpty()}"><h3>Nothing earned yet</h3><p class="secondary">Owners appear here once a customer has paid.</p></div>
+  <div class="table-wrap" th:unless="${rows.isEmpty()}"><table class="data">
+    <thead><tr><th>Owner</th><th class="num" th:text="${test} ? 'Would be due' : 'Due now'">Due now</th><th class="num">Not settled yet</th><th class="num">Sent</th><th class="num">Commission</th><th class="num">Customers paid</th></tr></thead>
+    <tbody><tr th:each="b : ${rows}">
+      <td class="who"><a th:href="@{'/admin/payouts/' + ${b.ownerId()}}"><strong th:text="${b.company() ?: b.name()}">Company</strong></a><div class="muted" th:text="${b.email()}">email</div></td>
+      <td class="num"><strong th:text="'₹' + ${#numbers.formatDecimal(b.due(),1,'COMMA',2,'POINT')}">₹0</strong></td><td class="num" th:text="'₹' + ${#numbers.formatDecimal(b.held(),1,'COMMA',2,'POINT')}">₹0</td><td class="num" th:text="'₹' + ${#numbers.formatDecimal(b.sent(),1,'COMMA',2,'POINT')}">₹0</td>
+      <td class="num" th:text="'₹' + ${#numbers.formatDecimal(b.commission(),1,'COMMA',2,'POINT')}">₹0</td><td class="num" th:text="'₹' + ${#numbers.formatDecimal(b.kept(),1,'COMMA',2,'POINT')}">₹0</td></tr></tbody></table></div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

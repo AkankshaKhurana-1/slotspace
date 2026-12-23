@@ -1,27 +1,28 @@
 package dev.slotspace.web.controller;
 
+import dev.slotspace.domain.User;
 import dev.slotspace.domain.Warehouse;
+import dev.slotspace.domain.enums.NotificationType;
+import dev.slotspace.domain.enums.Role;
+import dev.slotspace.domain.enums.UserStatus;
 import dev.slotspace.domain.enums.WarehouseStatus;
 import dev.slotspace.repository.FacilityRepository;
 import dev.slotspace.repository.GoodsCategoryRepository;
 import dev.slotspace.repository.UserRepository;
 import dev.slotspace.repository.WarehouseRepository;
-import dev.slotspace.domain.User;
-import dev.slotspace.domain.enums.NotificationType;
-import dev.slotspace.domain.enums.Role;
-import dev.slotspace.domain.enums.UserStatus;
+import dev.slotspace.security.CurrentUser;
 import dev.slotspace.service.NotificationService;
+import dev.slotspace.service.PlatformSettings;
 import dev.slotspace.service.PlatformStatsService;
 import dev.slotspace.service.WarehouseCardAssembler;
 import dev.slotspace.service.assistant.HelpLibrary;
-import dev.slotspace.security.CurrentUser;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,6 +44,7 @@ public class PublicController {
     private final UserRepository users;
     private final NotificationService notifications;
     private final HelpLibrary help;
+    private final PlatformSettings settings;
 
     public PublicController(PlatformStatsService stats,
                             WarehouseRepository warehouses,
@@ -51,7 +53,8 @@ public class PublicController {
                             WarehouseCardAssembler cards,
                             UserRepository users,
                             NotificationService notifications,
-                            HelpLibrary help) {
+                            HelpLibrary help, PlatformSettings settings) {
+        this.settings = settings;
         this.stats = stats;
         this.warehouses = warehouses;
         this.goodsCategories = goodsCategories;
@@ -85,7 +88,9 @@ public class PublicController {
     }
 
     @GetMapping("/pricing")
-    public String pricing() {
+    public String pricing(Model model) {
+        model.addAttribute("commission", settings.commissionPercent());
+        model.addAttribute("commissionText", settings.commissionText());
         return "public/pricing";
     }
 

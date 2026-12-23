@@ -38,6 +38,9 @@ public class AdminReportDao {
         }
     }
 
+    /** Everything there is now, whatever the period. */
+    public record Totals(int customers, int owners, int suspended, int warehouses, int live, int bookings, int active) {}
+
     /** @param subject what it happened to, in words; @param link where to see it, or null */
     public record Entry(Instant at, String who, String email, String action, String subject, String link,
                         String details, String ip) {}
@@ -79,17 +82,18 @@ public class AdminReportDao {
 
     /** How much of what is offered now is already taken, week by week from today. */
     public List<Week> weeksAhead(LocalDate today, int count) {
+        // Holds on one zone never overlap (the database refuses it), so their days can simply be added up.
         String sql = """
                 WITH offered AS (%s),
-                     days AS (SELECT d::date AS day, (d::date - :today) / 7 AS week
-                                FROM generate_series(CAST(:today AS date), CAST(:last AS date), interval '1 day') d)
-                SELECT days.week, count(DISTINCT (days.day, b.zone_id)) FILTER (WHERE b.id IS NOT NULL) AS held,
-                       (SELECT count(*) FROM offered) * 7 AS offered
-                  FROM days
-                  LEFT JOIN bookings b ON days.day BETWEEN b.start_date AND b.end_date AND b.status IN %s
-                                      AND b.zone_id IN (SELECT id FROM offered)
-                 GROUP BY days.week ORDER BY days.week""".formatted(OFFERED, HOLDS);
-        return jdbc.query(sql, Map.of("today", today, "last", today.plusDays(count * 7L - 1)), (rs, i) ->
+                     weeks AS (SELECT n AS week, CAST(:today AS date) + n * 7 AS first, CAST(:today AS date) + n * 7 + 6 AS last
+                                 FROM generate_series(0, CAST(:count AS int) - 1) n),
+                     holds AS MATERIALIZED (SELECT b.start_date, b.end_date FROM bookings b JOIN offered o ON o.id = b.zone_id
+                                WHERE b.status IN %s AND b.end_date >= :today AND b.start_date < CAST(:today AS date) + CAST(:count AS int) * 7)
+                SELECT w.week, (SELECT count(*) FROM offered) * 7 AS offered,
+                       (SELECT coalesce(sum(least(h.end_date, w.last) - greatest(h.start_date, w.first) + 1), 0)
+                          FROM holds h WHERE h.start_date <= w.last AND h.end_date >= w.first) AS held
+                  FROM weeks w ORDER BY w.week""".formatted(OFFERED, HOLDS);
+        return jdbc.query(sql, Map.of("today", today, "count", count), (rs, i) ->
                 new Week(today.plusWeeks(rs.getInt("week")), rs.getLong("held"), rs.getLong("offered")));
     }
 
@@ -97,24 +101,36 @@ public class AdminReportDao {
         String sql = """
                 WITH offered AS (%1$s),
                      held AS (SELECT DISTINCT b.zone_id FROM bookings b
-                               WHERE :today BETWEEN b.start_date AND b.end_date AND b.status IN %2$s)
-                SELECT w.city, count(*) FILTER (WHERE w.status = 'VERIFIED') AS warehouses,
-                  (SELECT count(*) FROM offered o WHERE o.city = w.city) AS zones,
-                  (SELECT count(*) FROM offered o JOIN held h ON h.zone_id = o.id WHERE o.city = w.city) AS held_today,
-                  (SELECT coalesce(sum(p.amount), 0) FROM payments p JOIN bookings b ON b.id = p.booking_id
-                      JOIN warehouses x ON x.id = b.warehouse_id
-                    WHERE x.city = w.city AND p.test_mode = :test AND (p.paid_at%3$s)::date >= :since) AS collected,
-                  coalesce(sum(w.rating_average * w.rating_count) / nullif(sum(w.rating_count), 0), 0) AS rating,
-                  sum(w.rating_count) AS reviews
-                FROM warehouses w GROUP BY w.city
-                HAVING count(*) FILTER (WHERE w.status = 'VERIFIED') > 0
-                    OR EXISTS (SELECT 1 FROM payments p JOIN bookings b ON b.id = p.booking_id
-                                 JOIN warehouses x ON x.id = b.warehouse_id
-                                WHERE x.city = w.city AND p.test_mode = :test AND (p.paid_at%3$s)::date >= :since)
+                               WHERE :today BETWEEN b.start_date AND b.end_date AND b.status IN %2$s),
+                     space AS (SELECT o.city, count(*) AS zones, count(h.zone_id) AS held_today
+                                 FROM offered o LEFT JOIN held h ON h.zone_id = o.id GROUP BY o.city),
+                     money AS (SELECT x.city, sum(p.amount) AS collected FROM payments p
+                                 JOIN bookings b ON b.id = p.booking_id JOIN warehouses x ON x.id = b.warehouse_id
+                                WHERE p.test_mode = :test AND (p.paid_at%3$s)::date >= :since GROUP BY x.city),
+                     places AS (SELECT w.city, count(*) FILTER (WHERE w.status = 'VERIFIED') AS warehouses,
+                                  coalesce(sum(w.rating_average * w.rating_count) / nullif(sum(w.rating_count), 0), 0) AS rating,
+                                  sum(w.rating_count) AS reviews
+                                  FROM warehouses w GROUP BY w.city)
+                SELECT w.city, w.warehouses, coalesce(s.zones, 0) AS zones, coalesce(s.held_today, 0) AS held_today,
+                       coalesce(m.collected, 0) AS collected, w.rating, w.reviews
+                  FROM places w LEFT JOIN space s ON s.city = w.city LEFT JOIN money m ON m.city = w.city
+                 WHERE w.warehouses > 0 OR m.city IS NOT NULL
                 ORDER BY collected DESC, w.city""".formatted(OFFERED, HOLDS, LOCAL);
         return jdbc.query(sql, Map.of("today", today, "since", since, "test", test), (rs, i) -> new City(
                 rs.getString("city"), rs.getInt("warehouses"), rs.getInt("zones"), rs.getInt("held_today"),
                 rs.getBigDecimal("collected"), rs.getBigDecimal("rating"), rs.getInt("reviews")));
+    }
+
+    public Totals totals() {
+        return jdbc.queryForObject("""
+                SELECT u.customers, u.owners, u.suspended, w.warehouses, w.live, b.bookings, b.active
+                  FROM (SELECT count(*) FILTER (WHERE role = 'CUSTOMER') AS customers, count(*) FILTER (WHERE role = 'OWNER') AS owners,
+                               count(*) FILTER (WHERE status = 'SUSPENDED' AND role <> 'ADMIN') AS suspended FROM users) u,
+                       (SELECT count(*) AS warehouses, count(*) FILTER (WHERE status = 'VERIFIED') AS live FROM warehouses) w,
+                       (SELECT count(*) AS bookings, count(*) FILTER (WHERE status IN
+                               ('REQUESTED', 'OWNER_APPROVED', 'PAYMENT_PENDING', 'CONFIRMED')) AS active FROM bookings) b
+                """, Map.of(), (rs, i) -> new Totals(rs.getInt("customers"), rs.getInt("owners"), rs.getInt("suspended"),
+                rs.getInt("warehouses"), rs.getInt("live"), rs.getInt("bookings"), rs.getInt("active")));
     }
 
     /** What is in each administrator queue. Must select exactly what those pages list. */
