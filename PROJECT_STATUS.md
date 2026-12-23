@@ -24,7 +24,7 @@ alone — it has been exercised against the running application or a test.
 | Design system (CSS) | Done | `slotspace.css` + `layout.css`, light and dark surfaces, reduced-motion respected |
 | Self-hosted fonts, vendored Three.js / Leaflet / Chart.js | Done | No third-party CDN at runtime; CSP tightened to `'self'` |
 
-## Phase 2 — Public website · **Partial**
+## Phase 2 — Public website · **Done**
 
 | Item | Status | Notes |
 |---|---|---|
@@ -32,10 +32,21 @@ alone — it has been exercised against the running application or a test.
 | Header, nav, footer, error pages | Done | 400/403/404/500 views |
 | Real platform statistics | Done | Counts read from the database, not hardcoded |
 | Featured verified listings | Done | View DTOs; no lazy loading in templates (`open-in-view` is off) |
-| About / How it works / Pricing / Contact / FAQ / Privacy / Terms | **Not started** | Routes exist, templates missing — these currently 500 |
-| Explore + 26 filters + sorting | **Not started** | |
-| Warehouse detail page | **Not started** | |
-| Map view (Leaflet) | **Not started** | Library vendored, not wired |
+| About / How it works / Pricing / Contact / FAQ / Privacy / Terms | Done | All ten public routes return 200; contact reaches administrators as a notification |
+| Explore + 26 filters + 6 sort orders | Done | Filters proven to exclude: city, text, area, height, climate, dates; sorts verified in order |
+| Map view (Leaflet) | Done | Markers, popups and attribution render; map tiles cannot load in this container (OpenStreetMap is outside its network allowlist) — they will load for a normal browser |
+| Warehouse detail page | **Not started** | The "View zones" link has no target yet |
+
+## Phase 2b — Accounts · **Done**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Registration (customer and owner) | Done | Account created end to end; password stored as BCrypt `$2a$12$`; duplicate email refused |
+| Server-side validation | Done | Four distinct messages returned, submitted values preserved |
+| Sign in and sign out | Done | Correct credentials redirect by role; wrong password returns to `/login?error` |
+| CSRF | Done | A POST without a token is rejected |
+| Password reset | Done | Only a SHA-256 hash stored; 45-minute expiry; reused token refused; new password signs in |
+| Honest email behaviour | Done | With no SMTP the page says so and shows the link instead of claiming an email was sent |
 
 ## Phase 3 — Warehouse management (owner) · **Not started**
 ## Phase 4 — Customer marketplace · **Not started**

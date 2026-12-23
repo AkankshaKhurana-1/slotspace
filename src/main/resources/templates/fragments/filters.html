@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- The whole filter panel. Submits with GET so every search is a shareable URL. -->
+<form th:fragment="filterPanel(filter, allFacilities, allGoods, warehouseTypes, accessPaths, cityFacets)"
+      id="filters" class="filters" method="get" th:action="@{/explore}">
+
+  <input type="hidden" name="view" th:value="${filter.view}">
+  <input type="hidden" name="sort" th:value="${filter.sort}">
+  <input type="hidden" name="page" value="0">
+
+  <div class="filters-head">
+    <h2>Filters</h2>
+    <a class="btn btn-ghost btn-sm" th:href="@{/explore}"
+       th:if="${filter.activeCount() > 0}">Clear all</a>
+  </div>
+
+  <!-- where -->
+  <fieldset class="fset">
+    <legend>Location</legend>
+    <div class="field">
+      <label for="f-q">Search</label>
+      <input class="input" type="search" id="f-q" name="q" th:value="${filter.q}"
+             placeholder="Name, city or locality">
+    </div>
+    <div class="field">
+      <label for="f-city">City</label>
+      <select class="select" id="f-city" name="city">
+        <option value="">Any city</option>
+        <option th:each="c : ${cityFacets}" th:value="${c.key}"
+                th:selected="${c.key.equalsIgnoreCase(filter.city ?: '')}"
+                th:text="${c.key + ' (' + c.value + ')'}">City</option>
+      </select>
+    </div>
+    <div class="two-up">
+      <div class="field">
+        <label for="f-state">State</label>
+        <input class="input" type="text" id="f-state" name="state" th:value="${filter.state}">
+      </div>
+      <div class="field">
+        <label for="f-pin">PIN code</label>
+        <input class="input" type="text" id="f-pin" name="pincode" th:value="${filter.pincode}"
+               inputmode="numeric" maxlength="6">
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-radius">Near me</label>
+      <div class="inline-controls">
+        <button class="btn btn-ghost btn-sm" type="button" id="use-location">Use my location</button>
+        <select class="select select-sm" id="f-radius" name="radiusKm" aria-label="Search radius">
+          <option value="">radius</option>
+          <option th:each="r : ${ {5,10,25,50,100,250} }" th:value="${r}"
+                  th:selected="${filter.radiusKm != null and filter.radiusKm == r}"
+                  th:text="${r + ' km'}">25 km</option>
+        </select>
+      </div>
+      <input type="hidden" name="nearLat" id="f-lat" th:value="${filter.nearLat}">
+      <input type="hidden" name="nearLng" id="f-lng" th:value="${filter.nearLng}">
+      <span class="hint" id="geo-note" th:if="${filter.hasGeo()}">Searching around your position.</span>
+    </div>
+  </fieldset>
+
+  <!-- the space -->
+  <fieldset class="fset">
+    <legend>Space needed</legend>
+    <div class="two-up">
+      <div class="field">
+        <label for="f-minarea">Min area (sq ft)</label>
+        <input class="input" type="number" id="f-minarea" name="minArea" min="0" step="any"
+               th:value="${filter.minArea}">
+      </div>
+      <div class="field">
+        <label for="f-maxarea">Max area</label>
+        <input class="input" type="number" id="f-maxarea" name="maxArea" min="0" step="any"
+               th:value="${filter.maxArea}">
+      </div>
+    </div>
+    <div class="two-up">
+      <div class="field">
+        <label for="f-height">Min height (ft)</label>
+        <input class="input" type="number" id="f-height" name="minHeightFt" min="0" step="any"
+               th:value="${filter.minHeightFt}">
+      </div>
+      <div class="field">
+        <label for="f-pallets">Min pallets</label>
+        <input class="input" type="number" id="f-pallets" name="minPallets" min="0" step="1"
+               th:value="${filter.minPallets}">
+      </div>
+    </div>
+    <div class="two-up">
+      <div class="field">
+        <label for="f-access">Access</label>
+        <select class="select" id="f-access" name="accessPath">
+          <option value="">Any</option>
+          <option th:each="a : ${accessPaths}" th:value="${a}"
+                  th:selected="${filter.accessPath != null and filter.accessPath.name() == a.name()}"
+                  th:text="${#strings.capitalizeWords(#strings.replace(a.name().toLowerCase(),'_',' '))}">Aisle</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-floor">Floor</label>
+        <select class="select" id="f-floor" name="floorLevel">
+          <option value="">Any</option>
+          <option value="0" th:selected="${filter.floorLevel != null and filter.floorLevel == 0}">Ground</option>
+          <option value="1" th:selected="${filter.floorLevel != null and filter.floorLevel == 1}">First</option>
+          <option value="2" th:selected="${filter.floorLevel != null and filter.floorLevel == 2}">Second</option>
+        </select>
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- dates -->
+  <fieldset class="fset">
+    <legend>When</legend>
+    <div class="two-up">
+      <div class="field">
+        <label for="f-from">From</label>
+        <input class="input" type="date" id="f-from" name="availableFrom" th:value="${filter.availableFrom}">
+      </div>
+      <div class="field">
+        <label for="f-to">To</label>
+        <input class="input" type="date" id="f-to" name="availableTo" th:value="${filter.availableTo}">
+      </div>
+    </div>
+    <span class="hint">Both dates set hides zones already held or blacked out.</span>
+  </fieldset>
+
+  <!-- goods -->
+  <fieldset class="fset">
+    <legend>Goods</legend>
+    <div class="scroll-list">
+      <label class="check" th:each="g : ${allGoods}">
+        <input type="checkbox" name="goodsCategoryIds" th:value="${g.id}"
+               th:checked="${filter.goodsCategoryIds.contains(g.id)}">
+        <span th:text="${g.name}">Category</span>
+      </label>
+    </div>
+    <div class="stack-tight" style="margin-top:var(--sp-3)">
+      <label class="check">
+        <input type="checkbox" name="temperatureControlled" value="true"
+               th:checked="${filter.temperatureControlled}">
+        <span>Temperature controlled</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="humidityControlled" value="true"
+               th:checked="${filter.humidityControlled}">
+        <span>Humidity controlled</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="hazmatCertified" value="true"
+               th:checked="${filter.hazmatCertified}">
+        <span>Hazardous goods certified</span>
+      </label>
+    </div>
+  </fieldset>
+
+  <!-- money -->
+  <fieldset class="fset">
+    <legend>Budget</legend>
+    <div class="two-up">
+      <div class="field">
+        <label for="f-minprice">Min ₹/sq ft</label>
+        <input class="input" type="number" id="f-minprice" name="minPricePerSqft" min="0" step="any"
+               th:value="${filter.minPricePerSqft}">
+      </div>
+      <div class="field">
+        <label for="f-maxprice">Max ₹/sq ft</label>
+        <input class="input" type="number" id="f-maxprice" name="maxPricePerSqft" min="0" step="any"
+               th:value="${filter.maxPricePerSqft}">
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-budget">Monthly budget (₹)</label>
+      <input class="input" type="number" id="f-budget" name="monthlyBudget" min="0" step="any"
+             th:value="${filter.monthlyBudget}">
+      <span class="hint">Applied against your minimum area when you give one.</span>
+    </div>
+  </fieldset>
+
+  <!-- the building -->
+  <fieldset class="fset">
+    <legend>The warehouse</legend>
+    <div class="field">
+      <label for="f-type">Type</label>
+      <select class="select" id="f-type" name="type">
+        <option value="">Any type</option>
+        <option th:each="t : ${warehouseTypes}" th:value="${t}"
+                th:selected="${filter.type != null and filter.type.name() == t.name()}"
+                th:text="${#strings.capitalizeWords(#strings.replace(t.name().toLowerCase(),'_',' '))}">General</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-rating">Minimum rating</label>
+      <select class="select" id="f-rating" name="minRating">
+        <option value="">Any rating</option>
+        <option th:each="r : ${ {3.0,3.5,4.0,4.5} }" th:value="${r}"
+                th:selected="${filter.minRating != null and filter.minRating.doubleValue() == r}"
+                th:text="${r + ' and above'}">4.0 and above</option>
+      </select>
+    </div>
+    <details class="sub">
+      <summary th:text="'Facilities (' + ${allFacilities.size()} + ')'">Facilities</summary>
+      <div class="scroll-list">
+        <label class="check" th:each="fa : ${allFacilities}">
+          <input type="checkbox" name="facilityIds" th:value="${fa.id}"
+                 th:checked="${filter.facilityIds.contains(fa.id)}">
+          <span th:text="${fa.name}">Facility</span>
+        </label>
+      </div>
+      <span class="hint">All ticked facilities must be present.</span>
+    </details>
+  </fieldset>
+
+  <div class="filters-foot">
+    <button class="btn" type="submit" style="width:100%">Apply filters</button>
+  </div>
+</form>
+
+</body>
+</html>

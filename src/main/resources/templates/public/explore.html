@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Explore warehouses', 'Search verified warehouses by location, zone size, height, goods, facilities, dates and budget.')}"></th:block>
+  <link rel="stylesheet" href="/css/explore.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" th:if="${filter.view == 'map'}">
+</head>
+<body>
+<a class="skip-link" href="#results">Skip to results</a>
+<header th:replace="~{fragments/header :: siteHeader('explore', false)}"></header>
+
+<main id="main" class="explore">
+  <div class="shell shell-wide">
+
+    <div class="explore-top">
+      <div>
+        <h1>Explore warehouses</h1>
+        <p class="secondary" style="margin:0">
+          <strong th:text="${total}">0</strong>
+          <span th:text="${total == 1 ? ' warehouse has' : ' warehouses have'}"> warehouses have</span>
+          a zone that fits
+          <span th:if="${activeFilters > 0}" th:text="'· ' + ${activeFilters} + ' filters applied'"></span>
+        </p>
+      </div>
+
+      <div class="explore-controls">
+        <button class="btn btn-ghost btn-sm" type="button" id="toggle-filters"
+                aria-controls="filters" aria-expanded="false">Filters</button>
+
+        <div class="segmented" role="group" aria-label="Result layout">
+          <a th:href="@{/explore(view='list', q=${filter.q}, city=${filter.city}, sort=${filter.sort})}"
+             th:classappend="${filter.view != 'map'} ? ' is-on'" class="seg">List</a>
+          <a th:href="@{/explore(view='map', q=${filter.q}, city=${filter.city}, sort=${filter.sort})}"
+             th:classappend="${filter.view == 'map'} ? ' is-on'" class="seg">Map</a>
+        </div>
+
+        <label class="sr-only" for="sort">Sort results</label>
+        <select class="select select-sm" id="sort">
+          <option th:each="s : ${sortOptions}" th:value="${s[0]}"
+                  th:selected="${s[0] == filter.sort}" th:text="${s[1]}">Most relevant</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="explore-body">
+
+      <aside class="explore-aside">
+        <div th:replace="~{fragments/filters :: filterPanel(${filter}, ${allFacilities}, ${allGoods}, ${warehouseTypes}, ${accessPaths}, ${cityFacets})}"></div>
+      </aside>
+
+      <section id="results" class="explore-results">
+
+        <!-- nothing matched -->
+        <div class="empty card" th:if="${results.isEmpty()}">
+          <h3>No zone matches every requirement</h3>
+          <p class="secondary">
+            Each filter is a hard requirement, so a warehouse with free space is
+            still excluded when no single zone can take the load. Try widening
+            the area range, relaxing the dates, or removing a facility.
+          </p>
+          <p class="alert alert-info" th:if="${shortStayDays != null}"
+             th:text="'Your dates come to ' + ${shortStayDays} + ' days. Owners here set a minimum stay of ' +
+                      ${shortestMinStay} + ' days, so no zone can be offered for a window that short.'">
+            Your dates are shorter than the minimum stay owners offer.
+          </p>
+          <a class="btn btn-ghost" th:href="@{/explore}">Start again</a>
+        </div>
+
+        <!-- map -->
+        <div th:if="${filter.view == 'map' and !results.isEmpty()}">
+          <div id="map" class="map-canvas"
+               th:attr="data-points=${mapPointsJson}" role="application"
+               aria-label="Map of matching warehouses"></div>
+          <p class="hint" style="margin-top:var(--sp-3)">
+            Pins marked approximate show the locality, not the exact address.
+            The exact address is shared once a booking is confirmed.
+          </p>
+        </div>
+
+        <!-- list -->
+        <div class="result-grid" th:unless="${filter.view == 'map'}">
+          <article class="wh-card reveal" th:each="w, it : ${results}" th:attr="data-delay=${it.index % 3}">
+
+            <a class="wh-media" th:href="@{'/warehouses/' + ${w.slug}}"
+               th:attr="aria-label='View ' + ${w.name}">
+              <img th:if="${w.hasImage()}" th:src="${w.primaryImageUrl}" alt="" loading="lazy">
+              <div class="wh-media-fallback" th:unless="${w.hasImage()}" aria-hidden="true">
+                <span th:text="${#strings.substring(w.name,0,1)}">W</span>
+              </div>
+              <span class="badge badge-live wh-badge" th:if="${w.verified}">Verified</span>
+            </a>
+
+            <div class="wh-body">
+              <div class="row-between">
+                <h3 class="wh-title">
+                  <a th:href="@{'/warehouses/' + ${w.slug}}" th:text="${w.name}">Warehouse</a>
+                </h3>
+                <span class="rating" th:if="${w.hasRating()}">
+                  <span aria-hidden="true">★</span>
+                  <span th:text="${w.ratingText()}">4.6</span>
+                  <span class="muted" th:text="'(' + ${w.ratingCount} + ')'">(12)</span>
+                </span>
+              </div>
+
+              <p class="wh-place">
+                <span th:text="${w.locality != null ? w.locality + ', ' + w.city : w.city}">City</span>
+                <span class="muted" th:if="${w.distanceText() != null}"
+                      th:text="' · ' + ${w.distanceText()}"> · 4 km away</span>
+                <span class="tag tag-soft" th:if="${w.approximateLocation()}">approximate</span>
+              </p>
+
+              <dl class="wh-facts">
+                <div><dt>Zones that fit</dt><dd th:text="${w.matchingZones}">3</dd></div>
+                <div><dt>Zone sizes</dt>
+                  <dd th:text="${#numbers.formatInteger(w.smallestZoneSqft,0,'COMMA')} + '–' +
+                               ${#numbers.formatInteger(w.largestZoneSqft,0,'COMMA')} + ' sq ft'">400–1,200 sq ft</dd></div>
+                <div><dt>Clear height</dt>
+                  <dd th:text="${w.maxHeightFt != null ? #numbers.formatDecimal(w.maxHeightFt,1,1) + ' ft' : '—'}">22 ft</dd></div>
+              </dl>
+
+              <div class="wh-foot">
+                <div class="price">
+                  <span class="price-from">from</span>
+                  <strong th:text="'₹' + ${#numbers.formatDecimal(w.lowestPricePerSqft,1,'COMMA',2,'POINT')}">₹15.50</strong>
+                  <span class="muted">per sq ft / month</span>
+                </div>
+                <a class="btn btn-sm" th:href="@{'/warehouses/' + ${w.slug}}">View zones</a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- paging -->
+        <nav class="pager" th:if="${pageCount > 1}" aria-label="Result pages">
+          <a class="pg" th:if="${pageIndex > 0}"
+             th:href="@{/explore(page=${pageIndex - 1}, q=${filter.q}, city=${filter.city}, sort=${filter.sort}, view=${filter.view})}">Previous</a>
+          <span class="pg-info" th:text="'Page ' + (${pageIndex} + 1) + ' of ' + ${pageCount}">Page 1 of 2</span>
+          <a class="pg" th:if="${pageIndex + 1 < pageCount}"
+             th:href="@{/explore(page=${pageIndex + 1}, q=${filter.q}, city=${filter.city}, sort=${filter.sort}, view=${filter.view})}">Next</a>
+        </nav>
+
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<script src="/js/explore.js"></script>
+<script th:if="${filter.view == 'map' and !results.isEmpty()}"
+        src="/vendor/leaflet/leaflet.js"></script>
+<script th:if="${filter.view == 'map' and !results.isEmpty()}" src="/js/explore-map.js"></script>
+</body>
+</html>

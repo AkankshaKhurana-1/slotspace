@@ -38,4 +38,12 @@ public interface WarehouseZoneRepository extends JpaRepository<WarehouseZone, Lo
              and z.usableAreaSqft >= :minArea
            """)
     List<WarehouseZone> findCandidateZones(@Param("minArea") BigDecimal minArea);
+
+    /** The smallest minimum stay any bookable zone offers, for empty-result help. */
+    @Query("""
+           select min(z.minBookingDays) from WarehouseZone z
+           where z.status = dev.slotspace.domain.enums.ZoneStatus.ACTIVE
+             and z.warehouse.status = dev.slotspace.domain.enums.WarehouseStatus.VERIFIED
+           """)
+    Integer shortestMinBookingDays();
 }
