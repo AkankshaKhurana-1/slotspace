@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -32,6 +33,9 @@ public class Refund extends BaseEntity {
 
     @Column(name = "provider_refund_id", length = 128)
     private String providerRefundId;
+
+    @Column(name = "attempted_at")
+    private Instant attemptedAt;
 
     @Column(length = 512)
     private String reason;

@@ -13,7 +13,7 @@
 | Database | PostgreSQL | 16 |
 | Migrations | Flyway | Boot-managed |
 | AI | Spring AI, OpenAI-compatible chat model | 1.1.8 |
-| Payments | Razorpay Java SDK, test mode | 1.4.11 |
+| Payments | Razorpay REST API over Spring `RestClient` | v1 |
 | API docs | springdoc-openapi | 2.10.2 |
 | Tests | JUnit 5, Mockito, Spring Security Test | Boot-managed |
 
@@ -135,6 +135,23 @@ over-budget or out-of-city warehouse can therefore appear, always labelled.
   every result is tagged `RULE_BASED`, or `RULE_BASED_AFTER_FAILURE` when a
   configured model could not be reached. The tag is shown in the UI. A fallback is
   never presented as a live model result.
+
+## Payments
+
+Three things can report a payment: the browser, the webhook, and a check every
+five minutes. All end in `PaymentService.settle`, which locks the booking and acts
+once, so their order and number do not matter.
+
+- The browser is a hint. Its claim must carry Razorpay's signature, and the
+  charge is then read from Razorpay. Amount and currency must match exactly.
+- One open order per booking, enforced by a unique index. Razorpay takes one
+  payment per order, so a second tab is not a second charge.
+- Money that arrives after a booking has closed is refunded in full, unasked.
+- A refund is written down before it is sent and carries our own number, so
+  after a lost answer we can ask whether it exists instead of sending another.
+- No database transaction is open while Razorpay is being called.
+- Every booking status change starts with a row lock. Without it, a cancellation
+  and a payment at the same moment can leave a customer charged for nothing.
 
 ## Security
 

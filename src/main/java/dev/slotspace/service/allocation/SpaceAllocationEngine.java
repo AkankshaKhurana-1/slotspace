@@ -161,12 +161,11 @@ public class SpaceAllocationEngine {
 
     /** Price for the whole stay, charged on the area actually taken. */
     public BigDecimal price(WarehouseZone zone, BigDecimal areaSqft, long days) {
-        BigDecimal perDayPerSqft = zone.getPricePerSqftMonth()
-                .divide(new BigDecimal("30"), 6, RoundingMode.HALF_UP);
-        return perDayPerSqft
+        // Divided last: rounding the daily rate first adds paise nobody agreed to.
+        return zone.getPricePerSqftMonth()
                 .multiply(areaSqft)
                 .multiply(BigDecimal.valueOf(days))
-                .setScale(2, RoundingMode.HALF_UP);
+                .divide(new BigDecimal("30"), 2, RoundingMode.HALF_UP);
     }
 
     // ------------------------------------------------------------------

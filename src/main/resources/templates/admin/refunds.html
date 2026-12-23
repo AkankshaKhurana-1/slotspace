@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Refunds', 'Refunds to decide.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <div class="dash-head"><div><p class="eyebrow">Administration</p><h1>Refunds</h1></div>
+    <a class="btn btn-ghost btn-sm" href="/admin/verification">Verification queue</a></div>
+
+  <h2 style="font-size:var(--step-1)">To decide</h2>
+  <div class="card empty" th:if="${cases.isEmpty()}"><h3>Nothing to decide</h3>
+    <p class="secondary">Paid bookings that are cancelled appear here.</p></div>
+  <div class="stack">
+    <article class="card" th:each="c : ${cases}">
+      <h3 style="margin-top:0"><a class="mono" th:href="@{'/bookings/' + ${c.reference()}}" th:text="${c.reference()}">SS</a> <span class="state tone-info" th:if="${c.test()}">Test</span></h3>
+      <dl class="facts">
+        <dt>Customer</dt><dd th:text="${c.customer()}">Name</dd>
+        <dt>Warehouse</dt><dd th:text="${c.warehouse()}">Warehouse</dd>
+        <dt>Paid</dt><dd th:text="'₹' + ${#numbers.formatDecimal(c.paid(),1,'COMMA',2,'POINT')}">₹0</dd>
+        <dt>Cancelled</dt><dd th:text="${#temporals.format(c.cancelledAt(),'d MMM yyyy, HH:mm')} + ', for a stay starting ' + ${#temporals.format(c.starts(),'d MMM yyyy')}">when</dd>
+        <dt>Reason given</dt><dd th:text="${c.reason() == null or c.reason().isBlank() ? 'None' : c.reason()}">None</dd>
+      </dl>
+      <div class="alert" th:classappend="${c.fullRefundDue()} ? 'alert-warn' : 'alert-info'" style="margin-block:var(--sp-4)">
+        <div th:text="${c.fullRefundDue()} ? 'The published terms promise a full refund here: it was cancelled in time, or not by the customer.' : 'Cancelled by the customer after the free period. The terms leave the amount to you.'">Terms</div></div>
+      <form method="post" th:action="@{'/admin/refunds/' + ${c.bookingId()}}" class="refund-form" data-guard>
+        <div class="field"><label th:for="'amount' + ${c.bookingId()}">Refund (₹)</label>
+          <input class="input" type="number" name="amount" th:id="'amount' + ${c.bookingId()}" min="0" step="0.01" th:max="${c.paid()}" th:value="${c.paid()}" th:readonly="${c.fullRefundDue()}" required>
+          <span class="hint" th:unless="${c.fullRefundDue()}">Enter 0 to close it without a refund.</span></div>
+        <div class="field"><label th:for="'note' + ${c.bookingId()}">Explanation for the customer</label>
+          <input class="input" type="text" name="note" th:id="'note' + ${c.bookingId()}" required minlength="10" maxlength="400"></div>
+        <button class="btn" type="submit">Record this decision</button>
+      </form>
+    </article>
+  </div>
+
+  <th:block th:unless="${unfinished.isEmpty()}">
+    <h2 style="font-size:var(--step-1);margin-top:var(--sp-7)">Not finished</h2>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Booking</th><th>Customer</th><th class="num">Amount</th><th>State</th><th></th></tr></thead>
+      <tbody><tr th:each="u : ${unfinished}">
+        <td class="mono" th:text="${u.reference()}">SS</td><td th:text="${u.customer()}">Name</td>
+        <td class="num" th:text="'₹' + ${#numbers.formatDecimal(u.amount(),1,'COMMA',2,'POINT')}">₹0</td>
+        <td><span class="state" th:classappend="${u.failed()} ? 'tone-off' : 'tone-pending'" th:text="${u.failed()} ? 'Failed' : (${u.sent()} ? 'With the bank' : 'Waiting for Razorpay')">State</span></td>
+        <td><form method="post" th:if="${u.failed()}" th:action="@{'/admin/refunds/retry/' + ${u.id()}}"><button class="btn btn-ghost btn-sm" type="submit">Try again</button></form></td>
+      </tr></tbody></table></div>
+    <p class="hint">Waiting refunds are checked every few minutes by themselves.</p>
+  </th:block>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

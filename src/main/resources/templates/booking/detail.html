@@ -3,6 +3,7 @@
 <head>
   <th:block th:replace="~{fragments/head :: head('Booking ' + ${b.reference}, 'Booking detail.')}"></th:block>
   <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/warehouse.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -38,7 +39,7 @@
         <dd th:text="${#numbers.formatInteger(b.areaSqft,0,'COMMA')} + ' sq ft'">900 sq ft</dd></div>
       <div><dt>Goods</dt><dd th:text="${b.goodsCategory ?: 'Not stated'}">Packaged garments</dd></div>
       <div><dt>Total</dt>
-        <dd th:text="'₹' + ${#numbers.formatInteger(b.priceTotal,0,'COMMA')}">₹39,040</dd></div>
+        <dd th:text="'₹' + ${#numbers.formatDecimal(b.priceTotal,1,'COMMA',2,'POINT')}">₹39,040.00</dd></div>
       <div th:if="${b.customerName != null}"><dt>Customer</dt>
         <dd th:text="${b.customerName}">Name</dd></div>
     </dl>
@@ -52,9 +53,21 @@
     <div class="alert alert-warn" th:if="${b.cancellationReason != null}">
       <div><strong>Cancellation</strong><span th:text="${b.cancellationReason}"></span></div>
     </div>
-    <div class="alert alert-info" th:if="${b.canCancel and freeCancellation}">
-      <div>This booking is inside the free cancellation window.</div>
+    <div class="alert alert-info" th:if="${b.canCancel and b.status == 'CONFIRMED'}">
+      <div th:text="${freeCancellation} ? 'Cancel now and everything paid is refunded.' : 'The free cancellation period has passed. If the customer cancels now, an administrator decides how much is refunded.'">Terms</div>
     </div>
+    <div class="alert alert-warn" th:if="${b.canPay and payBy != null}">
+      <div>Pay by <strong style="display:inline" th:text="${#temporals.format(payBy.atZone(@paymentMode.zone()),'d MMM yyyy, HH:mm')} + ' IST'">soon</strong>, or the space goes back to other customers.</div>
+    </div>
+    <div class="alert alert-info" th:if="${b.canPay and !@paymentMode.on}"><div th:text="${@paymentMode.notice()}">Off</div></div>
+    <p th:each="l : ${payments}">
+      <strong th:text="'₹' + ${#numbers.formatDecimal(l.amount(),1,'COMMA',2,'POINT')} + ' paid'">₹0 paid</strong>
+      <span th:text="'on ' + ${#temporals.format(l.paidAt(),'d MMM yyyy')}">on</span>
+      <span class="state tone-info" th:if="${l.test()}">Test</span>
+      <span class="muted mono" th:text="${l.providerId()}">pay_</span><br>
+      <span th:if="${l.refunded().signum() > 0}" th:text="'₹' + ${#numbers.formatDecimal(l.refunded(),1,'COMMA',2,'POINT')} + ' refunded'">refunded</span>
+      <span th:if="${l.refundNote()}" th:text="${l.refundNote()}">note</span>
+    </p>
 
     <hr class="divider">
     <div th:replace="~{fragments/booking :: bookingActions(${b})}"></div>

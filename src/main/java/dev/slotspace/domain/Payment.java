@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 /** No card data is ever stored; only provider references and status. */
 @Getter
@@ -50,6 +51,10 @@ public class Payment extends BaseEntity {
     @Column(name = "signature_verified", nullable = false)
     private boolean signatureVerified = false;
 
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
+    /** The last attempt that failed. The order can still be paid. */
     @Column(name = "failure_reason", length = 512)
     private String failureReason;
 }

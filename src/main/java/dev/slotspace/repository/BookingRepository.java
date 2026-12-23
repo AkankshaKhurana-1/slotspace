@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -19,6 +20,28 @@ import java.util.Optional;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     Optional<Booking> findByReference(String reference);
+
+    /** Every status change starts here, so a cancellation and a payment cannot cross. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id")
+    Optional<Booking> lockById(@Param("id") Long id);
+
+    @Query("select b.id from Booking b where b.reference = :reference")
+    Optional<Long> findIdByReference(@Param("reference") String reference);
+
+    /** Approved, unpaid and out of time. */
+    @Query("""
+           select b.id from Booking b
+           where b.status in ('OWNER_APPROVED', 'PAYMENT_PENDING') and b.payBy < :now
+           """)
+    List<Long> findLapsed(@Param("now") Instant now);
+
+    /** Approved before payments were possible, so never told when to pay. */
+    @Query("select b.id from Booking b where b.status in ('OWNER_APPROVED', 'PAYMENT_PENDING') and b.payBy is null")
+    List<Long> findWithoutDeadline();
+
+    @Query("select b from Booking b where b.status = 'REFUND_PENDING' order by b.cancelledAt, b.id")
+    List<Booking> findAwaitingRefund();
 
     Page<Booking> findByCustomerIdOrderByCreatedAtDesc(Long customerId, Pageable pageable);
 
@@ -85,11 +108,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     boolean existsByCustomerIdAndWarehouseIdAndStatus(Long customerId, Long warehouseId, BookingStatus status);
 
-    @Query("""
-           select b from Booking b
-           where b.status = 'CONFIRMED' and b.endDate < :today
-           """)
-    List<Booking> findDueForCompletion(@Param("today") LocalDate today);
+    @Query("select b.id from Booking b where b.status = 'CONFIRMED' and b.endDate < :today")
+    List<Long> findDueForCompletion(@Param("today") LocalDate today);
 
     @Query("""
            select function('to_char', b.createdAt, 'YYYY-MM') as bucket, count(b), coalesce(sum(b.priceTotal),0)

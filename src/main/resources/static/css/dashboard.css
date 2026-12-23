@@ -66,3 +66,9 @@
   .bk-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
   .timeline li { grid-template-columns: 1fr; gap: var(--sp-1); }
 }
+
+.cancel-box summary { list-style: none; }
+.cancel-box summary::-webkit-details-marker { display: none; }
+.cancel-box[open] { padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); }
+.cancel-box[open] summary { margin-bottom: var(--sp-4); }
+.btn-danger { color: var(--danger); }

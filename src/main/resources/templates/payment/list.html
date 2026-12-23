@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Payments', 'What you have paid.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <div class="dash-head"><h1>Payments</h1></div>
+  <div class="card empty" th:if="${lines.isEmpty()}"><h3>Nothing paid yet</h3>
+    <p class="secondary">Payments appear here once a booking is confirmed.</p></div>
+  <div class="table-wrap" th:unless="${lines.isEmpty()}">
+    <table class="data">
+      <thead><tr><th>Booking</th><th>Paid on</th><th class="num">Amount</th><th class="num">Refunded</th><th>Razorpay payment</th></tr></thead>
+      <tbody><tr th:each="l : ${lines}">
+        <td><a class="mono" th:href="@{'/bookings/' + ${l.reference()}}" th:text="${l.reference()}">SS</a><div class="muted" th:text="${l.warehouse()}">Warehouse</div></td>
+        <td th:text="${#temporals.format(l.paidAt(),'d MMM yyyy')}">date</td>
+        <td class="num" th:text="'₹' + ${#numbers.formatDecimal(l.amount(),1,'COMMA',2,'POINT')}">₹0</td>
+        <td class="num"><span th:text="${l.refunded().signum() == 0} ? '—' : '₹' + ${#numbers.formatDecimal(l.refunded(),1,'COMMA',2,'POINT')}">—</span><div class="muted" th:if="${l.refundNote()}" th:text="${l.refundNote()}">note</div></td>
+        <td><span class="mono" th:text="${l.providerId()}">pay_</span> <span class="state tone-info" th:if="${l.test()}">Test</span></td>
+      </tr></tbody>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+</body>
+</html>

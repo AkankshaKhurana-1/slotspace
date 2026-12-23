@@ -2,9 +2,39 @@ package dev.slotspace.repository;
 
 import dev.slotspace.domain.Refund;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface RefundRepository extends JpaRepository<Refund, Long> {
-    List<Refund> findByPaymentId(Long paymentId);
+
+    List<Refund> findByPaymentIdOrderByIdAsc(Long paymentId);
+
+    @Query("select r from Refund r where r.payment.id = :id and r.status in ('PENDING', 'PROCESSED')")
+    Optional<Refund> findLiveFor(@Param("id") Long paymentId);
+
+    @Query("select r.payment.booking.id from Refund r where r.id = :id")
+    Optional<Long> findBookingId(@Param("id") Long refundId);
+
+    @Query("select r.id from Refund r where r.status = 'PENDING' and r.payment.testMode = :testMode")
+    List<Long> findPending(@Param("testMode") boolean testMode);
+
+    @Query("""
+           select r from Refund r join fetch r.payment p join fetch p.booking b
+             join fetch b.customer join fetch b.warehouse
+           where r.status in ('PENDING', 'FAILED') order by r.id
+           """)
+    List<Refund> findUnfinished();
+
+    /** Returns 1 to the single caller that may now talk to the provider about this refund. */
+    @Modifying
+    @Query("""
+           update Refund r set r.attemptedAt = :now
+           where r.id = :id and r.status = 'PENDING' and (r.attemptedAt is null or r.attemptedAt < :stale)
+           """)
+    int claim(@Param("id") Long id, @Param("now") Instant now, @Param("stale") Instant stale);
 }

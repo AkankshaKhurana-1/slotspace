@@ -43,8 +43,8 @@
           <hr class="divider">
           <p class="muted" style="font-size:var(--step--2)">
             <strong>[COMMISSION RATE]</strong> — the commercial rate is not set in
-            this build. It is a single configured figure, applied at confirmation
-            and shown on every payout line.
+            this build, and neither commission nor payouts to owners are handled by
+            it yet.
           </p>
         </div>
       </div>
@@ -68,10 +68,8 @@
 
       <div class="alert alert-warn" style="margin-top:var(--sp-6)">
         <div>
-          <strong>Payments run in test mode</strong>
-          This installation is connected to a payment gateway in test mode. No
-          live transaction is processed and no money moves. SlotSpace does not
-          operate an escrow account.
+          <strong th:text="${@paymentMode.notice()}">Payments run in test mode.</strong>
+          SlotSpace does not operate an escrow account.
         </div>
       </div>
     </div>

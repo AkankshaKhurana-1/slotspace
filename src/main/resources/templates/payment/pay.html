@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{fragments/head :: head('Pay for ' + ${p.reference()}, 'Pay for your booking.')}"></th:block>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/header :: siteHeader('', false)}"></header>
+<main id="main" class="shell dash" style="max-width:760px">
+  <div th:replace="~{fragments/header :: flash}"></div>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/bookings">Bookings</a><span aria-hidden="true">›</span>
+    <a class="mono" th:href="@{'/bookings/' + ${p.reference()}}" th:text="${p.reference()}">SS-0001</a><span aria-hidden="true">›</span>
+    <span>Pay</span>
+  </nav>
+  <h1>Pay to confirm</h1>
+
+  <div class="card">
+    <dl class="facts">
+      <dt>Warehouse</dt><dd th:text="${p.warehouse()}">Warehouse</dd>
+      <dt>Zone</dt><dd th:text="${p.zone()}">A1</dd>
+      <dt>Dates</dt><dd th:text="${#temporals.format(p.from(),'d MMM yyyy')} + ' to ' + ${#temporals.format(p.to(),'d MMM yyyy')}">Dates</dd>
+      <dt th:if="${p.payBy()}">Pay by</dt><dd th:if="${p.payBy()}" th:text="${#temporals.format(p.payBy().atZone(@paymentMode.zone()),'d MMM yyyy, HH:mm')} + ' IST'">Soon</dd>
+      <dt>Total</dt><dd><strong style="font-size:var(--step-2)" th:text="'₹' + ${#numbers.formatDecimal(p.amount(),1,'COMMA',2,'POINT')}">₹0.00</strong></dd>
+    </dl>
+
+    <div class="alert alert-warn" th:if="${p.problem()}" style="margin-top:var(--sp-5)"><div th:text="${p.problem()}">Problem</div></div>
+
+    <th:block th:unless="${p.problem()}">
+      <div class="alert alert-info" th:if="${@paymentMode.test}" style="margin-top:var(--sp-5)">
+        <div><strong>Test mode: no real money moves</strong>Use one of Razorpay's test cards. A real card will not be charged.</div></div>
+      <div class="alert alert-warn" th:if="${p.lastFailure()}"><div><strong>The last attempt did not go through</strong><span th:text="${p.lastFailure()}">Why</span></div></div>
+
+      <button class="btn btn-lg" type="button" id="pay" style="margin-top:var(--sp-5)"
+              th:data-order="@{'/payments/' + ${p.reference()} + '/order'}"
+              th:text="'Pay ₹' + ${#numbers.formatDecimal(p.amount(),1,'COMMA',2,'POINT')}">Pay</button>
+      <p class="err" id="pay-error" role="alert"></p>
+      <noscript><p class="err">Paying needs JavaScript, because the card form belongs to Razorpay and not to this site.</p></noscript>
+      <p class="muted">You pay in Razorpay's own window. Your card details never reach SlotSpace.
+        SlotSpace is not an escrow service. See the <a href="/terms">cancellation and refund terms</a>.</p>
+
+      <form id="finish" method="post" th:action="@{'/payments/' + ${p.reference()} + '/finish'}" hidden>
+        <input type="hidden" name="razorpay_order_id"><input type="hidden" name="razorpay_payment_id"><input type="hidden" name="razorpay_signature">
+      </form>
+    </th:block>
+  </div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+<script src="/js/app.js"></script>
+<th:block th:unless="${p.problem()}"><script src="https://checkout.razorpay.com/v1/checkout.js"></script><script src="/js/pay.js"></script></th:block>
+</body>
+</html>

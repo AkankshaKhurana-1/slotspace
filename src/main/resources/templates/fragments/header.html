@@ -50,10 +50,12 @@
           <div class="sep"></div>
           <a sec:authorize="hasRole('CUSTOMER')" href="/dashboard" role="menuitem">Dashboard</a>
           <a sec:authorize="hasRole('CUSTOMER')" href="/bookings" role="menuitem">My bookings</a>
+          <a sec:authorize="hasRole('CUSTOMER')" href="/payments" role="menuitem">Payments</a>
           <a sec:authorize="hasRole('CUSTOMER')" href="/saved" role="menuitem">Saved warehouses</a>
           <a sec:authorize="hasRole('OWNER')" href="/owner" role="menuitem">Owner dashboard</a>
           <a sec:authorize="hasRole('OWNER')" href="/owner/warehouses" role="menuitem">My warehouses</a>
-          <a sec:authorize="hasRole('ADMIN')" href="/admin" role="menuitem">Admin</a>
+          <a sec:authorize="hasRole('ADMIN')" href="/admin/verification" role="menuitem">Verification queue</a>
+          <a sec:authorize="hasRole('ADMIN')" href="/admin/refunds" role="menuitem">Refunds</a>
           <div class="sep"></div>
           <a href="/profile" role="menuitem">Profile</a>
           <form th:action="@{/logout}" method="post">

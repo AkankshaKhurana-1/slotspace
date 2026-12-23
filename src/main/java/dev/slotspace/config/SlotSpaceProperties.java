@@ -40,9 +40,13 @@ public class SlotSpaceProperties {
                     + "and results are labelled accordingly. Set SLOTSPACE_AI_ENABLED=true with "
                     + "SLOTSPACE_AI_API_KEY to use a language model.");
         }
+        payment.razorpay.validate();
         if (!payment.razorpay.enabled) {
-            log.warn("Razorpay is disabled: bookings stop at PAYMENT_PENDING and no payment is "
-                    + "simulated. Set SLOTSPACE_RAZORPAY_ENABLED=true with test keys to enable it.");
+            log.warn("Razorpay is switched off: bookings stop after the owner approves and nothing "
+                    + "is simulated. Set SLOTSPACE_RAZORPAY_ENABLED=true with test keys to enable it.");
+        } else if (payment.razorpay.webhookSecret.isBlank()) {
+            log.warn("No SLOTSPACE_RAZORPAY_WEBHOOK_SECRET: webhooks are refused, and a payment whose "
+                    + "browser closed early is only found by the check that runs every few minutes.");
         }
     }
 
@@ -85,8 +89,28 @@ public class SlotSpaceProperties {
             private String webhookSecret = "";
             private boolean testMode = true;
 
+            /** Changed only to test against a stand-in. */
+            private String apiUrl = "https://api.razorpay.com";
+
             public boolean isConfigured() {
                 return enabled && !keyId.isBlank() && !keySecret.isBlank();
+            }
+
+            /** Refuses half a configuration, and above all an unintended live key. */
+            void validate() {
+                if (!enabled) {
+                    return;
+                }
+                if (!isConfigured()) {
+                    throw new IllegalStateException("SLOTSPACE_RAZORPAY_ENABLED=true needs "
+                            + "SLOTSPACE_RAZORPAY_KEY_ID and SLOTSPACE_RAZORPAY_KEY_SECRET.");
+                }
+                if (!keyId.startsWith(testMode ? "rzp_test_" : "rzp_live_")) {
+                    throw new IllegalStateException(testMode
+                            ? "Payments are in test mode but the Razorpay key is not a test key. "
+                              + "Use an rzp_test_ key, or set SLOTSPACE_RAZORPAY_TEST_MODE=false to take real money."
+                            : "SLOTSPACE_RAZORPAY_TEST_MODE=false needs an rzp_live_ key.");
+                }
             }
         }
     }
@@ -116,6 +140,7 @@ public class SlotSpaceProperties {
     public static class Booking {
         private int cancellationFreeHours = 48;
         private int maxBookingDays = 730;
+        private int paymentWindowHours = 48;
     }
 
     @Getter

@@ -101,17 +101,30 @@ Left disabled, requirement extraction falls back to a deterministic local
 parser and every result is labelled as such in the interface. The fallback is
 never presented as a live model answer.
 
-### Razorpay (test mode)
+### Razorpay
 
 ```bash
 SLOTSPACE_RAZORPAY_ENABLED=true
 SLOTSPACE_RAZORPAY_KEY_ID=rzp_test_...
 SLOTSPACE_RAZORPAY_KEY_SECRET=...
 SLOTSPACE_RAZORPAY_WEBHOOK_SECRET=...
+SLOTSPACE_PAYMENT_WINDOW_HOURS=48     # how long an unpaid approval holds a zone
 ```
 
-Without keys the booking flow stops at `PAYMENT_PENDING`. No success is faked.
-Signatures are verified server-side; a browser-reported success is never trusted.
+1. In the Razorpay dashboard, switch to Test Mode and generate an API key.
+2. Under Webhooks, add `https://<your site>/api/payments/webhook/razorpay` with a
+   secret of your choosing, and the events `payment.authorized`,
+   `payment.captured`, `payment.failed`, `order.paid`, `refund.processed` and
+   `refund.failed`.
+3. Restart. Pay with one of Razorpay's published test cards.
+
+On a laptop Razorpay cannot reach the webhook. Payments still confirm, from the
+browser or from a check that runs every five minutes.
+
+Without keys, bookings stop once the owner approves, and every page says that
+payments are off. A payment counts only when Razorpay itself says it was
+captured, for the exact amount. Taking real money needs both a live key and
+`SLOTSPACE_RAZORPAY_TEST_MODE=false`; either alone stops startup.
 
 ### File storage
 

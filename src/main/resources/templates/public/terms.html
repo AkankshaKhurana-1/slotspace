@@ -66,9 +66,10 @@
       <h2>7. Payments</h2>
       <p>
         Payments are processed by a third-party gateway. SlotSpace does not
-        operate an escrow account and does not hold customer funds in one. In
-        this installation the gateway runs in test mode and no live transaction
-        is processed.
+        operate an escrow account and does not hold customer funds in one.
+        <span th:text="${@paymentMode.notice()}">Payments run in test mode.</span>
+        An approved booking that is not paid for in time lapses, and its space
+        becomes available to others.
       </p>
 
       <h2>8. Liability</h2>

@@ -125,7 +125,9 @@ slotspace:
       key-id: ${SLOTSPACE_RAZORPAY_KEY_ID:}
       key-secret: ${SLOTSPACE_RAZORPAY_KEY_SECRET:}
       webhook-secret: ${SLOTSPACE_RAZORPAY_WEBHOOK_SECRET:}
-      test-mode: true
+      # Real money needs this set to false AND a live key. Either alone stops startup.
+      test-mode: ${SLOTSPACE_RAZORPAY_TEST_MODE:true}
+      api-url: ${SLOTSPACE_RAZORPAY_API_URL:https://api.razorpay.com}
   storage:
     provider: ${SLOTSPACE_STORAGE_PROVIDER:local}
     local-path: ${SLOTSPACE_STORAGE_PATH:./storage}
@@ -138,5 +140,7 @@ slotspace:
   booking:
     cancellation-free-hours: 48
     max-booking-days: 730
+    # How long an approved booking may hold a zone without being paid for.
+    payment-window-hours: ${SLOTSPACE_PAYMENT_WINDOW_HOURS:48}
   seed:
     enabled: ${SLOTSPACE_SEED_ENABLED:true}

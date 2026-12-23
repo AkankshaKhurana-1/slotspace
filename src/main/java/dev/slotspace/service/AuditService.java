@@ -59,7 +59,9 @@ public class AuditService {
     public void recordWithin(Long actorId, String action, String entityType, Long entityId,
                              Map<String, ?> details) {
         AuditLog entry = new AuditLog();
-        entry.setActor(users.getReferenceById(actorId));
+        if (actorId != null) {   // null when the platform itself acted
+            entry.setActor(users.getReferenceById(actorId));
+        }
         entry.setAction(action);
         entry.setEntityType(entityType);
         entry.setEntityId(entityId);

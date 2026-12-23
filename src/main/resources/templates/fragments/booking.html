@@ -38,11 +38,13 @@
     <input type="hidden" name="reason" value="">
     <button class="btn btn-ghost" type="submit">Decline</button>
   </form>
-  <a th:if="${b.canPay}" class="btn" th:href="@{'/payments/' + ${b.reference}}">Pay to confirm</a>
+  <a th:if="${b.canPay and @paymentMode.on}" class="btn" th:href="@{'/payments/' + ${b.reference}}">Pay to confirm</a>
   <form th:if="${b.canCancel}" method="post" th:action="@{'/bookings/' + ${b.id} + '/cancel'}" data-guard>
-    <button class="btn btn-ghost" type="submit">Cancel booking</button>
+    <details class="cancel-box"><summary class="btn btn-ghost">Cancel booking</summary>
+      <div class="field"><label for="cancel-reason">Reason <span class="muted">(shown to the other side)</span></label>
+        <input class="input" type="text" id="cancel-reason" name="reason" maxlength="400"></div>
+      <button class="btn btn-ghost btn-danger" type="submit">Yes, cancel it</button></details>
   </form>
-  <a th:if="${b.canReview}" class="btn btn-ghost" th:href="@{'/reviews/new?booking=' + ${b.reference}}">Write a review</a>
 </div>
 
 </body>

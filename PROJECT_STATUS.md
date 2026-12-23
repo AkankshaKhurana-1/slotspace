@@ -176,7 +176,11 @@ preview — that is what is built.
 |---|---|---|
 | Listing verification by an administrator | Done | `/admin/verification`: queue, review page, five decisions, history. 19 unit tests, and the whole loop driven in a browser as administrator, owner, customer and visitor |
 | Notifications page (`/notifications`) | Done | The bell led nowhere before; decisions and contact messages are read here |
-| Payments, reviews, disputes, audit log screen | **Not started** | Audit entries are written; only a listing's own history is shown |
+| Paying for a booking | Built, **not tried with real Razorpay** | 58 browser and API checks against a stand-in that signs as Razorpay does: forged claims, replayed and lost webhooks, wrong amounts, outages, late money. No keys have been available, and `checkout.js` itself has never loaded here |
+| Refunds (`/admin/refunds`) | Built, same caveat | Full, partial and none; the published terms are enforced; failed ones can be retried |
+| Unpaid approvals lapse; finished stays complete | Done | Checked every five minutes. Neither happened before |
+| Owner payouts and commission | **Not started** | Money stays in the platform's Razorpay account. The commission rate is undecided |
+| Reviews, disputes, audit log screen | **Not started** | Audit entries are written; only a listing's own history is shown |
 
 **How a listing goes live.** Only by an administrator approving one that is
 waiting. Every decision needs a written note, is refused if the owner changed
@@ -211,7 +215,7 @@ recorded. Not scanned for viruses.
 - Flyway migrates an empty database to v2 and Hibernate validates every entity against it.
 - The exclusion constraint rejects an overlapping confirmed booking, allows a
   cancelled one on the same dates, and allows an adjacent one.
-- 95 unit tests pass (`mvn test`).
+- 113 unit tests pass (`mvn test`).
 - `GET /` returns 200 with real seeded data and no browser console errors.
 - `/actuator/health` is UP.
 - The owner's editor was driven in a real browser: a zone dragged 160 px across
@@ -223,10 +227,10 @@ recorded. Not scanned for viruses.
 
 ## Known gaps and limitations
 
-- The storage assistant, payments and the remaining admin screens are not built yet; see the phase tables above.
-- Times are shown in the server's time zone, not the reader's.
+- The storage assistant, reviews, disputes, payouts and the remaining admin screens are not built yet; see the phase tables above.
+- Times are shown in Indian time for everyone.
 - No LLM key is configured, so AI features will use the labelled local fallback.
-- No Razorpay keys, so the payment step is structural only — nothing is simulated.
+- No Razorpay keys have been available, so payments have only met a stand-in. Nothing is simulated in the application itself.
 - No SMTP, so notifications are in-app only and nothing claims an email was sent.
 - Warehouse coordinates in the seed are real city centres stored as `APPROXIMATE`.
   They are not surveyed addresses and are not presented as such.

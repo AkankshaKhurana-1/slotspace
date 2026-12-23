@@ -42,7 +42,7 @@
     </div>
     <div class="footer-bottom">
       <span>&copy; <span th:text="${#temporals.format(#temporals.createNow(),'yyyy')}">2026</span> SlotSpace</span>
-      <span>Payments run in test mode. No live transaction is processed.</span>
+      <span th:text="${@paymentMode.notice()}">Payments run in test mode.</span>
     </div>
   </div>
 </footer>

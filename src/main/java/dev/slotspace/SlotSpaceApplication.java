@@ -15,6 +15,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 public class SlotSpaceApplication {
     public static void main(String[] args) {
+        // Listings, stays and deadlines are all in India, so "today" and every time
+        // shown are Indian wherever the server runs. The database keeps UTC.
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
         SpringApplication.run(SlotSpaceApplication.class, args);
     }
 }

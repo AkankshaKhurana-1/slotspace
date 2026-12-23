@@ -139,6 +139,16 @@ class SpaceAllocationEngineTest {
     }
 
     @Test
+    @DisplayName("the price is the published formula to the paisa")
+    void priceIsExact() {
+        WarehouseZone zone = zone("P1", "60", "40", "2200", 200, AccessPath.AISLE);
+        zone.setPricePerSqftMonth(new BigDecimal("18.50"));
+        assertThat(engine.price(zone, new BigDecimal("1200"), 60)).isEqualByComparingTo("44400.00");
+        zone.setPricePerSqftMonth(new BigDecimal("16.00"));
+        assertThat(engine.price(zone, new BigDecimal("500"), 45)).isEqualByComparingTo("12000.00");
+    }
+
+    @Test
     @DisplayName("an inactive zone is never offered")
     void rejectsInactiveZone() {
         WarehouseZone zone = zone("C1", "40", "30", "1000", 200, AccessPath.AISLE);

@@ -11,6 +11,7 @@ import dev.slotspace.security.CurrentUser;
 import dev.slotspace.service.booking.BookingService;
 import dev.slotspace.service.booking.BookingViewAssembler;
 import dev.slotspace.service.allocation.AllocationRequest;
+import dev.slotspace.service.payment.PaymentService;
 import dev.slotspace.support.ValidationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,13 +37,16 @@ public class BookingController {
     private final BookingViewAssembler views;
     private final WarehouseZoneRepository zones;
     private final GoodsCategoryRepository goods;
+    private final PaymentService payments;
 
     public BookingController(BookingService bookings, BookingViewAssembler views,
-                             WarehouseZoneRepository zones, GoodsCategoryRepository goods) {
+                             WarehouseZoneRepository zones, GoodsCategoryRepository goods,
+                             PaymentService payments) {
         this.bookings = bookings;
         this.views = views;
         this.zones = zones;
         this.goods = goods;
+        this.payments = payments;
     }
 
     // ---- list ---------------------------------------------------------
@@ -124,6 +128,10 @@ public class BookingController {
         model.addAttribute("b", detail.booking());
         model.addAttribute("timeline", detail.timeline());
         model.addAttribute("freeCancellation", detail.freeCancellation());
+        model.addAttribute("payBy", detail.payBy());
+        // What was paid is between the customer and the platform.
+        model.addAttribute("payments", me.getRole() == Role.OWNER
+                ? java.util.List.of() : payments.linesFor(detail.booking().id()));
         return "booking/detail";
     }
 

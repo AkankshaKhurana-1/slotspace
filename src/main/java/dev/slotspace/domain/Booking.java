@@ -67,6 +67,14 @@ public class Booking extends BaseEntity {
     @Column(name = "owner_decision_at")
     private Instant ownerDecisionAt;
 
+    /** When an unpaid approval lapses. Null until payments are possible at all. */
+    @Column(name = "pay_by")
+    private Instant payBy;
+
+    /** Decided at the moment of cancelling, from the published terms. */
+    @Column(name = "full_refund_due", nullable = false)
+    private boolean fullRefundDue = false;
+
     @Column(name = "owner_decision_note", length = 512)
     private String ownerDecisionNote;
 

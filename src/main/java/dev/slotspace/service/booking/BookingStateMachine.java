@@ -19,7 +19,8 @@ import java.util.Set;
  *     ├─reject──▶ REJECTED     ├─cancel──▶ CANCELLED              └─fail/expire──▶ CANCELLED / EXPIRED
  *     └─cancel──▶ CANCELLED    └─expire──▶ EXPIRED
  *
- * CONFIRMED ──cancel──▶ REFUND_PENDING ──▶ REFUNDED
+ * CONFIRMED ──cancel──▶ REFUND_PENDING ──refund──▶ REFUNDED
+ *                             └─no refund due──▶ CANCELLED
  * </pre>
  */
 @Component
@@ -46,7 +47,7 @@ public class BookingStateMachine {
                 BookingStatus.CANCELLED));
 
         ALLOWED.put(BookingStatus.REFUND_PENDING, EnumSet.of(
-                BookingStatus.REFUNDED, BookingStatus.CONFIRMED));
+                BookingStatus.REFUNDED, BookingStatus.CANCELLED));
 
         ALLOWED.put(BookingStatus.COMPLETED, EnumSet.noneOf(BookingStatus.class));
         ALLOWED.put(BookingStatus.REJECTED, EnumSet.noneOf(BookingStatus.class));
