@@ -55,7 +55,7 @@ public class PaymentController {
         } catch (GatewayException e) {
             log.error("Could not open an order for {}", reference, e);
             return ResponseEntity.status(502).body(Map.of("message",
-                    "The payment provider is not answering. Nothing was charged. Please try again shortly."));
+                    "Payments are not working at the moment. Nothing was charged. Please try again later."));
         }
     }
 

@@ -205,7 +205,7 @@ which the brief allows.
 |---|---|---|
 | Listing verification by an administrator | Done | `/admin/verification`: queue, review page, five decisions, history. 19 unit tests, and the whole loop driven in a browser as administrator, owner, customer and visitor |
 | Notifications page (`/notifications`) | Done | The bell led nowhere before; decisions and contact messages are read here |
-| Paying for a booking | Built, **not tried with real Razorpay** | 58 browser and API checks against a stand-in that signs as Razorpay does: forged claims, replayed and lost webhooks, wrong amounts, outages, late money. No keys have been available, and `checkout.js` itself has never loaded here |
+| Paying for a booking | Built, **no payment made with real Razorpay** (no key). Its service answers and its script loads on the pay page; a wrong key is refused and reported as such | 58 browser and API checks against a stand-in that signs as Razorpay does: forged claims, replayed and lost webhooks, wrong amounts, outages, late money. No keys have been available, and `checkout.js` itself has never loaded here |
 | Refunds (`/admin/refunds`) | Built, same caveat | Full, partial and none; the published terms are enforced; failed ones can be retried |
 | Unpaid approvals lapse; finished stays complete | Done | Checked every five minutes. Neither happened before |
 | Commission and owner payouts (`/admin/payouts`, `/owner/earnings`) | Done, as a record | The application works out what each owner is due; an administrator makes the bank transfer and records it. 28 browser checks with stand-in live payments |
@@ -307,7 +307,7 @@ keep their own.
 
 | Item | Evidence |
 |---|---|
-| Tests in the repository | 239 unit tests (`mvn test`) and 84 that drive the whole application against PostgreSQL (`mvn verify`), including the owner's and customer's journeys, twelve simultaneous attempts on one zone, forged payments and who may open what |
+| Tests in the repository | 241 unit tests (`mvn test`) and 84 that drive the whole application against PostgreSQL (`mvn verify`), including the owner's and customer's journeys, twelve simultaneous attempts on one zone, forged payments and who may open what |
 | Continuous integration | GitHub runs `mvn verify` and builds the container on every push |
 | Public API | `/api/public/**`, read-only and documented at `/swagger-ui.html` |
 | Every page crawled | 126 page views as visitor, customer, owner and administrator, at three widths: no broken link, script error, sideways scrolling or WCAG 2.1 AA fault that the axe checker can find |

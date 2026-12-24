@@ -141,6 +141,10 @@ SLOTSPACE_PAYMENT_WINDOW_HOURS=48     # how long an unpaid approval holds a zone
    `refund.failed`.
 3. Restart. Pay with one of Razorpay's published test cards.
 
+Leave the webhook secret empty until the site has a public address. If the pay
+button says payments are not working, the log says why; "did not accept our key"
+means the ID and secret are not an active pair.
+
 On a laptop Razorpay cannot reach the webhook. Payments still confirm, from the
 browser or from a check that runs every five minutes.
 

@@ -120,4 +120,16 @@ class RazorpayGatewayTest {
         assertThat(seen.get(0)).contains("POST /v1/payments/pay_ABC123/refund").contains("\"slotspace_refund\":\"42\"");
         assertThat(r.refundId()).isEqualTo(42L);
     }
+
+    @ParameterizedTest
+    @ValueSource(ints = {401, 403})
+    @DisplayName("a key that is not accepted says so, and does not count as the refund being refused")
+    void aWrongKeyIsNotARefusal(int code) {
+        status = code;
+        answer = "{\"error\":{\"description\":\"Authentication failed\"}}";
+        assertThatThrownBy(() -> gateway.refund("pay_ABC1234", 100, 7L))
+                .isInstanceOfSatisfying(GatewayException.class, e -> assertThat(e.isRefused()).isFalse())
+                .hasMessageContaining("SLOTSPACE_RAZORPAY_KEY_ID").hasMessageContaining("Authentication failed")
+                .hasMessageNotContaining("rzp_test_abc").hasMessageNotContaining("secret\"");
+    }
 }

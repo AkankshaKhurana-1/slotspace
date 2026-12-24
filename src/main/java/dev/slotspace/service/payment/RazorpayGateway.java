@@ -141,6 +141,14 @@ public class RazorpayGateway implements PaymentGateway {
             }
             return answer;
         } catch (RestClientResponseException e) {
+            int status = e.getStatusCode().value();
+            if (status == 401 || status == 403) {
+                // About our key, not about what was asked: the same request can
+                // succeed once the key is put right, so it is not a refusal.
+                throw new GatewayException("The payment provider did not accept our key (" + status + " to " + method + " "
+                        + path + "). SLOTSPACE_RAZORPAY_KEY_ID and SLOTSPACE_RAZORPAY_KEY_SECRET must be a pair that is "
+                        + "still active: " + e.getResponseBodyAsString(), false, e);
+            }
             // The provider's own words help an administrator; they carry no credentials.
             throw new GatewayException("The payment provider answered " + e.getStatusCode().value()
                     + " to " + method + " " + path + ": " + e.getResponseBodyAsString(),
